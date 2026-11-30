@@ -834,7 +834,7 @@ Options: (a) Keep `nil` and `??` as they are. `Option[T]` is an ordinary enum ne
 
 **Status:** Answered
 
-The [Primitive Impls Proposal] gave `unit` its impls. Today `toString` is `"nil"`, `equals` is `true`, `cmp` is `0` and `default` is `()`. Options: (a) keep all four. (b) keep only `Default`. (c) remove the impls. `$"{()}"` is rejected today, which (a) would suggest allowing. The answer should agree with [Q-unit-empty].
+The [Primitive Impls Proposal] gave `unit` its impls. Today `toString` is `"nil"`, `equals` is `true`, `cmp` is `0` and `default` is `()`. Options: (a) keep all four. (b) keep only `Default`. (c) remove the impls. `$"{()}"` is rejected today, which (a) would suggest allowing. `unit` is not the empty tuple ([Q-unit-empty]).
 
 #### Answer
 

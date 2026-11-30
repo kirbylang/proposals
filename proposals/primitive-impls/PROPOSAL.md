@@ -253,7 +253,7 @@ Two smaller limits have no proposal:
   a list.
 - [Trait Types Proposal] — whether a primitive converts to a trait type
   ([Q-primitives]).
-- [Tuples Proposal] — whether `unit` is the empty tuple ([Q-unit-empty]).
+- [Tuples Proposal] — `unit` is not the empty tuple ([Q-unit-empty]).
 - [Strings Proposal] — `Ord` for `string`.
 - [String Interpolation Proposal] — which placeholder types convert.
 - [Enums Proposal] — an enum value is an object and not a plain number, so its

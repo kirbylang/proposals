@@ -96,7 +96,7 @@ let entry: (string, f64) = ("apples", 3);
 - `values.0`, `values.1`, and so on read an item by position. The position is written in the source, not calculated, so the compiler knows which item is read and what its type is.
 - A position past the end is a compile error. The issue suggests wording like "does not have field `4`".
 - `values[0]` is a compile error: "Tuples can not be indexed". There is already a compile time error of this kind for structs: `let s = S { x: 1 }; @println(s[0]);` reports `Can't index into a S.`
-- Whether an item can be assigned to, like `values.0 = 5`, is [Q-mutability].
+- An item cannot be assigned to: `values.0 = 5` is a compile error ([Q-mutability]).
 
 ### Equality
 
@@ -111,7 +111,7 @@ How each item is compared is [Q-equality].
 
 ### Length
 
-The sketch asks for the number of items. Kirby has `@strLen`, typed `fun (string) => i64`, and `@listLen`, typed `fun ([T]) => i64` (`src/native_signatures.c`). There is also `@arrLen`, typed `fun ([T; N]) => i64`, for the fixed size array. None of them accepts a tuple. Whether a tuple gets a length native of its own is [Q-len].
+A tuple has no length native. Its length is part of its type ([Q-len]).
 
 ### Goals and Non Goals
 
@@ -121,7 +121,6 @@ What this proposal covers:
 - Tuple types, compared by their parts
 - Reading an item by position, checked at compile time
 - `==` and `!=` between tuples of the same type
-- A length native for tuples, if [Q-len] keeps it
 
 The following is intentionally left out of scope for this proposal:
 
@@ -130,6 +129,9 @@ The following is intentionally left out of scope for this proposal:
 - Methods and `impl` blocks on tuples. See the [Collection Methods Proposal].
 - Naming the items of a tuple
 - Reading an item by a position that is calculated at run time
+- Assigning to an item
+- A length native
+- An empty tuple, and writing the `unit` type as `()`
 - Joining or splitting tuples
 - Tuple types inside other types, like `[(f64, f64)]` or `Box[(f64, f64)]`. See the [Generic Types Proposal].
 
@@ -141,22 +143,23 @@ This plan is preliminary. It names the parts of the code that are expected to ch
 
 - In `grouping()` in `src/parser.c`, after the first expression, a `,` starts a tuple literal instead of expecting `)`.
 - The type parser accepts `(` at the start of a type.
-- `.` followed by a number is accepted as a property access. There is a scanner problem here. `number()` in `src/scanner.c` reads digits and then an optional `.` and more digits, so `pair.0.1` is scanned as `pair`, `.`, and the single number `0.1` (verified with `krb lex`). See [Q-nested-access].
+- `.` followed by a number is accepted as a property access. The scanner needs a change here. `number()` in `src/scanner.c` reads digits and then an optional `.` and more digits, so `pair.0.1` is scanned as `pair`, `.`, and the single number `0.1` (verified with `krb lex`). After a `.` token it should read only whole number digits ([Q-nested-access]).
 
 #### Part 2: AST and type checker
 
 - New AST node kinds for a tuple literal and a tuple type. The property access node accepts a number as its name.
 - A new type kind, `TYPE_TUPLE`, in `src/types.h`. It holds the item types. `typesEqual` and `typeToString` in `src/types.c` get a case for it.
 - `typchkInferGet` allows `.name` on a struct, and on a value with methods (primitives, lists and arrays). It needs a tuple branch that checks the position and returns the item's type.
+- Assigning to a tuple item is rejected.
 - `==` and `!=` are allowed when both sides are the same tuple type.
 
 #### Part 3: Compiler and virtual machine
 
-- A new kind of heap object for a tuple (see [Q-representation]), which the garbage collector in `src/gc.c` must know how to visit, the same as `ObjArray`.
+- A new kind of heap object, `ObjTuple` ([Q-representation]), which the garbage collector in `src/gc.c` must know how to visit, the same as `ObjArray`.
 - One opcode to build a tuple from the top N values on the stack, and one to read the item at a fixed position.
 - The array opcode `OP_ARRAY` carries its count in one byte, and an array literal with more than 255 items is a compile error (`Too many elements in array literal.`). A tuple opcode built the same way would have the same limit.
 - `valuesEqual` in `src/value.c` compares objects by identity. Tuple equality needs an item by item comparison.
-- `@print`, `@println` and `@typeof` each get a tuple case, and so does a length native if [Q-len] adds one. The proposed print format is `(1, 2)`, matching how arrays print (`[1, 2, 3]`), and `(1,)` for one item.
+- `@print`, `@println` and `@typeof` each get a tuple case. The proposed print format is `(1, 2)`, matching how arrays print (`[1, 2, 3]`), and `(1,)` for one item.
 
 #### Part 4: Docs and tooling
 
@@ -169,12 +172,11 @@ This plan is preliminary. It names the parts of the code that are expected to ch
 
 - Every new form is a compile error today (see Problem Statement), so no valid program changes meaning. `(x)` and `()` are unchanged.
 - `==` on two objects compares identity. `@println([1, 2] == [1, 2]);` prints `false`. Tuples would be the first object type whose `==` looks inside it, so tuples and arrays would behave differently. See [Q-equality].
-- A length native may be added ([Q-len]).
 
 ### Related Proposals
 
 - [Collection Methods Proposal] — treats tuples as a possible collection type. Both proposals spell the type `(f64, string)` ([Q-type-spelling]). The question there about whether collection types are one category or two ([Q-category]) is informed by this proposal: a tuple has a fixed size and its item types are known at compile time.
-- [Primitive Impls Proposal] — `unit` has impls ([Q-unit]). The [Enums Proposal] Part C removes `nil` and `unit`'s `Display`, and `()` then prints as `()` ([Q-unit-methods]). Whether `unit` is the empty tuple is [Q-unit-empty] here, and the answers should agree.
+- [Primitive Impls Proposal] — `unit` has impls ([Q-unit]). The [Enums Proposal] Part C removes `nil` and `unit`'s `Display`, and `()` then prints as `()` ([Q-unit-methods]). `unit` is not the empty tuple ([Q-unit-empty]).
 - [Generic Types Proposal] — 10.4 is about `==` on objects, which tuple equality depends on. Tuple types also need to be handled by the type substitution helper in 3.6. See 10.9 there.
 - [Tuple Structs Proposal] — depends on this proposal for reading an item by position.
 - [Destructuring Proposal] — tuple patterns like `let (a, b) = t;` depend on this proposal.
@@ -297,17 +299,19 @@ let t: (f64, string) = (1, 2);
 
 Compile error that item 1 expected `string` and got `i64`. Exit code 65.
 
-##### NEW: tests/run/tuples/tuple_len.krb
-
-Only if [Q-len] adds a length native. It is called `@tupleLen` here.
+##### NEW: tests/run/tuples/tuple_item_assign.krb
 
 ```kirby
-@println(@tupleLen((1, 2, 3)));
+fun main(): unit {
+    var t = (1, 2);
+
+    t.0 = 5;
+}
 ```
 
 ###### Expected Outcome
 
-Prints `3`.
+Compile error saying tuple items can not be assigned, even through a `var`. Exit code 65.
 
 ## Questions
 
@@ -315,7 +319,7 @@ Prints `3`.
 
 <!-- [Q-nested-access]: #q-how-should-pair01-be-scanned -->
 
-**Status:** Open
+**Status:** Answered
 
 Reading an item of an item, like `nested.0.1`, is the natural way to use nested tuples. It does not work with the current scanner, which reads `0.1` as one number (verified: `a.0.1` scans as `a`, `.`, `0.1`).
 
@@ -323,13 +327,27 @@ Options: (a) after a `.` token, the scanner reads only whole number digits, so `
 
 [Tuple Structs Proposal] needs the same answer for `self.0.1`.
 
+#### Answer
+
+(a). After a `.` token the scanner reads only whole number digits, so
+`nested.0.1` is `nested`, `.`, `0`, `.`, `1`. [Swift][swift-lexer] and
+[Gleam][gleam-lexer] solve it in the scanner this way. No valid program has a
+decimal number straight after a `.`. Rust instead [splits the number in the
+parser][rust-parser], which is not followed here.
+
 ### **Q:** What is a tuple at run time?
 
 <!-- [Q-representation]: #q-what-is-a-tuple-at-run-time -->
 
-**Status:** Open
+**Status:** Answered
 
 Options: (a) A new kind of heap object that holds a fixed list of items. `ObjArray` (from the [Lists Proposal]) is already a heap object whose count never changes, with no `capacity`, so this would be a second object of the same shape. Every place that looks at objects (`@typeof`, printing, `==`, the garbage collector) gets an explicit tuple case. (b) Reuse `ObjArray` and rely on the type checker to stop a tuple being used as an array. This is the least new code, but at run time a tuple and an array look the same, so `@typeof` and `@println` cannot tell them apart. The `@arr*` natives take `[T; N]`, so the type checker stops `@arrLen(tuple)`, but nothing at run time would. (c) A struct that the compiler generates with fields named `0`, `1`, and so on, which shares work with [Tuple Structs Proposal]. But tuple types are compared by their parts and struct types by name, so each tuple type would need its own generated struct.
+
+#### Answer
+
+(a). A tuple is its own kind of heap object, `ObjTuple`, so the virtual machine
+can tell it apart from an array. Other languages do the same: CPython has
+[its own tuple object][cpython-tuple] and Rune has [its own tuple type][rune-tuple].
 
 ### **Q:** How does tuple equality compare items?
 
@@ -347,21 +365,35 @@ Changing arrays is out of scope here. The [Collection Methods Proposal] will mak
 
 <!-- [Q-unit-empty]: #q-is-unit-the-empty-tuple -->
 
-**Status:** Open
+**Status:** Answered
 
 Options: (a) No. `unit` and `()` stay as they are and no tuple type has zero items. (b) Yes. `()` becomes the tuple with no items and `unit` becomes another way to write its type.
 
 At run time `()` is `nil` today. Making it a tuple object would change how `nil ?? x` behaves. (a) avoids that, and matches the [Primitive Impls Proposal] treating `unit` as a primitive.
 
+#### Answer
+
+(a). There is no empty tuple. `()` is the unit value and is expected to become
+the way the `unit` type is written too. It is still not a tuple. OCaml also
+writes its unit value `()` and calls the type `unit`. Renaming the type is not
+part of this proposal.
+
 ### **Q:** Can an item of a tuple be assigned to?
 
 <!-- [Q-mutability]: #q-can-an-item-of-a-tuple-be-assigned-to -->
 
-**Status:** Open
+**Status:** Answered
 
 The sketch does not say. Array items can be assigned today, even through a `let` binding: `let a = [1, 2]; a[0] = 9;` works (verified). `let` only stops the name being pointed somewhere else. Struct fields can be assigned only when declared with `var`: `let s = S { x: 1 }; s.x = 2;` works for a `var x` field and is a run time error (`Field 'x' is immutable`) for any other.
 
 Options: (a) Tuple items cannot be assigned. `(1, 2)` never changes, which makes item by item equality safer. (b) Items can be assigned, like struct fields. [Tuple Structs Proposal] makes fields immutable unless marked `var`, the same as regular struct fields, so the two proposals should agree.
+
+#### Answer
+
+(a). Tuple items cannot be assigned at first, and `values.0 = 5` is a compile
+error. Rust allows it on a `mut` binding, and Kirby has no `mut`. As with an
+immutable struct field, only the item cannot be reassigned. A list held in a
+tuple can still be pushed to.
 
 ### **Q:** Is a tuple type written `(A, B)` or `Tuple[A, B]`?
 
@@ -379,9 +411,13 @@ The sketch writes `(number, number)`. A spelling like `Tuple[f64, string]` was a
 
 <!-- [Q-len]: #q-should-a-tuple-have-a-length-native -->
 
-**Status:** Open
+**Status:** Answered
 
 The sketch asks for it. But the length of a tuple is part of its type and is always known at compile time, so the answer is never a surprise. Options: (a) add a native such as `@tupleLen`. `@arrLen` can't simply take a tuple,, because its signature is `fun ([T; N]) => i64`. (b) Leave it out, and keep `@strLen` and `@listLen` for values whose length can change.
+
+#### Answer
+
+(b). There is no length native. The length is part of the tuple's type.
 
 ## Glossary
 
@@ -436,6 +472,11 @@ These are both technical and non-technical terms used throughout the proposal.
 
 <!-- External -->
 
+[cpython-tuple]: https://github.com/python/cpython/blob/21f63a8894668b1e7eb466702d4208e3a5f15c14/Include/cpython/tupleobject.h#L5
+[rune-tuple]: https://github.com/rune-rs/rune/blob/c1fc9bf9d389c8ea78b5f467f1ddfd539ce531b3/crates/rune/src/runtime/tuple.rs#L146-L151
+[swift-lexer]: https://github.com/swiftlang/swift/blob/edc9ab60fa8631c8b25169cedf7a402a7c9a0837/lib/Parse/Lexer.cpp#L1207-L1212
+[gleam-lexer]: https://github.com/gleam-lang/gleam/blob/160e954668d1afc92670d7e4d005a7f81002ac73/compiler-core/src/parse/lexer.rs#L1211-L1224
+[rust-parser]: https://github.com/rust-lang/rust/blob/b2238fc4e6a5d91a6199868df5c3b75694832bd6/compiler/rustc_parse/src/parser/expr.rs#L631-L677
 [Issue #33]: https://github.com/kirbylang/kirbylang/issues/33
 
 <!-- Questions -->

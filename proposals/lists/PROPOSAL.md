@@ -231,7 +231,7 @@ The compiler emits a new opcode, `OP_ARRAY` (43), for an array literal, with the
 ### Related Proposals
 
 - [Generic Types Proposal] — says `[T]` becomes a list later and `[T; n]` is a fixed size array. This proposal is that plan. Size parameters in user code (`[T; N]`) are left out here and would need that proposal to accept them. The native size placeholder is a smaller version of the same idea.
-- [Tuples Proposal] — says `[T; n]` is planned, and uses it to explain why a tuple type is written `(A, B)`. The two types are alike in having a fixed size and unalike in having one item type versus many. Its [Q-len] asks for a tuple length native, and `@arrLen` is the nearest example.
+- [Tuples Proposal] — says `[T; n]` is planned, and uses it to explain why a tuple type is written `(A, B)`. The two types are alike in having a fixed size and unalike in having one item type versus many. It has no length native like `@arrLen` ([Q-len]).
 - [Collection Methods Proposal] — the "third shape" in [Q-category] is the array. Methods on a list can change its length, and methods on an array cannot. That proposal's mechanism has to name `[T]` and `[T; n]` as different receivers, and its examples of typed natives (`@arrMap`) are `@listMap` after this proposal.
 - [Destructuring Proposal] — says an array's length is not part of its type. After this proposal, destructuring an array `[T; n]` can check the pattern length at compile time, and destructuring a list still checks at run time with `@listLen`.
 - [For-Each Proposal] — a loop over either type should work through one rule. The natives that change a list while it is read are `@list*` after this proposal, and an array cannot change length at all.
@@ -377,7 +377,7 @@ Left out of this version. It can be its own change.
 
 **Status:** Answered
 
-Options: (a) Reuse `ObjArray` for both, with the length fixed by the type checker. Least new code. At run time the two look alike, so `@typeof` cannot tell them apart. (b) A second object kind with no `capacity` field, which saves memory and gives `@typeof` something to say. The garbage collector (`src/gc.c`) and printing each get a new case. The [Tuples Proposal] asks the same question for tuples.
+Options: (a) Reuse `ObjArray` for both, with the length fixed by the type checker. Least new code. At run time the two look alike, so `@typeof` cannot tell them apart. (b) A second object kind with no `capacity` field, which saves memory and gives `@typeof` something to say. The garbage collector (`src/gc.c`) and printing each get a new case. The [Tuples Proposal] asked the same question for tuples, and gives them their own object.
 
 #### Answer
 

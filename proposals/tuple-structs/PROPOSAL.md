@@ -199,7 +199,7 @@ This plan is preliminary. It names the parts of the code that are expected to ch
 
 #### Part 2: Reading a field by position
 
-- Reading `.0` is shared with the [Tuples Proposal], Part 1. This proposal depends on it, including the fix for `self.0.1` ([Q-nested-access-tuples]).
+- Reading `.0` is shared with the [Tuples Proposal], Part 1. This proposal depends on it, including the scanner change that makes `self.0.1` work ([Q-nested-access-tuples]).
 
 #### Part 3: Type checker
 
@@ -228,7 +228,7 @@ This plan is preliminary. It names the parts of the code that are expected to ch
 
 ### Related Proposals
 
-- [Tuples Proposal] — this proposal depends on it for reading an item by position, and for the answer to [Q-nested-access-tuples]. If tuple items can be assigned to ([Q-mutability-tuples]), the rules for the two proposals should agree.
+- [Tuples Proposal] — this proposal depends on it for reading an item by position, and for the answer to [Q-nested-access-tuples]. Tuple items cannot be assigned to ([Q-mutability-tuples]), which matches a field here that is not marked `var`.
 - [Destructuring Proposal] — `let Value(v) = x;` is a destructuring pattern. It depends on this proposal.
 - [Pattern Matching Proposal] — tuple struct patterns depend on this proposal.
 - [Enums Proposal] — a variant like `Bool(bool)` is a close relative of a tuple struct. Both need positional fields, and the two should share how they are stored and how they are written. A variant is written with the enum's name and `::`, as in `Shape::Circle(1)`.
@@ -420,7 +420,7 @@ Yes. The sketch makes a tuple struct field immutable unless it is marked `var`. 
 
 Immutable only means the field cannot be reassigned. The value in it can still change, so a list in an immutable field can be pushed to.
 
-The [Tuples Proposal] asks a related question about tuple items ([Q-mutability-tuples]).
+Tuple items cannot be assigned to ([Q-mutability-tuples]).
 
 ### **Q:** When are visibility and mutability checked?
 
