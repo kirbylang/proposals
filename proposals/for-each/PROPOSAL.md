@@ -309,9 +309,9 @@ Does not compile. The error says `n` can not be assigned to ([Q-binding]).
 
 **Status:** Open
 
-`in` is a valid variable name today (`var in = 1;` works, verified). This is the same choice `enum` has ([Q-keyword-enum]) and `match` has ([Q-keyword-match]): (a) reserve it, like every other keyword, and any program that uses `in` as a name stops compiling. (b) Treat it as a keyword only where a for-each head can have it, after the first name in a `for (` head. Nothing breaks, and the parser has a special case.
+`in` is a valid variable name today (`var in = 1;` works, verified). This is the same choice `enum` had ([Q-keyword-enum], which reserves it) and `match` has ([Q-keyword-match]): (a) reserve it, like every other keyword, and any program that uses `in` as a name stops compiling. (b) Treat it as a keyword only where a for-each head can have it, after the first name in a `for (` head. Nothing breaks, and the parser has a special case.
 
-All three proposals should make the same choice.
+`enum` being reserved does not decide `in` or `match`. Those two should make the same choice.
 
 ### **Q:** Can the loop variable be assigned to, and can it have a type?
 

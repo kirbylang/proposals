@@ -2,7 +2,7 @@
 status: Draft
 category: feature
 created: 2026-09-20
-from_commit: 2f96a2e
+from_commit: 9726657a
 ---
 
 # Proposal: Enums
@@ -105,14 +105,14 @@ Several things that already exist shape the design. Each was verified:
 
 - **`enum` is a valid variable name.** `var enum = 1;` works. No `.krb` file in the repository uses it.
 - **Declarations are top level only.** A `struct`, `impl`, `trait`, or `type` inside a function or block is a compile error: `'struct', 'impl', 'trait', and 'type' are declarations and can only appear at the top level.` The check is in `declaration()` in `src/parser.c`.
-- **`impl` and traits work on structs only.** `impl Colors` for a name that is not a struct reports `Unknown type 'Colors'.`, and `docs/TYPES.md` lists "Traits can only be implemented for structs currently" as a limitation. The sketch needs `impl Display for Colors`.
-- **The type checker has no enum kind.** There are ten kinds of type in `src/types.h`. Struct types are compared by name, and this proposal expects enum types to work the same way.
+- **`impl` has no way to name an enum.** `impl Colors` for a name that is not a type reports `Unknown type 'Colors'.` The sketch needs `impl Display for Colors`.
+- **The type checker has no enum kind.** The kinds are listed in `TypeKind` in `src/types.h`. Struct types are compared by name, and enum types should work the same way.
 - **A value has no room for a tag.** A value is a bool, `nil`, a number, or a pointer to a heap object (`src/value.h`). Objects are the only kind that can carry extra data.
 - **`Type.name` is already the way to reach a static method.** `Point.origin()` and `Struct.new(123)` work today. `Colors.Red` in the sketch looks the same. There is no `::` token.
 - **Array types are written `[T]`.** `struct Node { pub var args: [Node]; }` compiles and checks its items: `Node { args: [1] }` reports `Expected Node, got i64.` A struct can also refer to itself directly as a field type: `struct Node { pub var next: Node; }` compiles. Generic arguments work for structs a program declares ([PR #169]): `struct Box[T]` and `Box[Node]` compile.
 - **`==` on a struct calls its `Eq` `equals` method** ([PR #176](https://github.com/kirbylang/kirbylang/pull/176); see the [Generic Types Proposal] Part 1.4). `==` on other objects, such as arrays, compares identity.
-- **`nil` has the type `unit`.** `let x: f64 = nil;` reports `Expected f64, got unit.` So `nil` cannot stand for a missing `f64` in the type system today. `??` exists, and is accepted on a typed value (`let x: f64 = 1; @println(x ?? 2);` prints `1`).
-- **The standard library is small.** `stdlib/stdlib.krb` holds one struct, `Date`, and its `Display`, `Ord` and `Eq` impls. It is built into `krb` and runs before user code (`src/main.c`).
+- **`nil` has the type `unit`.** `let x: f64 = nil;` reports `Expected f64, got unit.` So `nil` cannot stand for a missing `f64` in the type system today. `??` exists, and is accepted on a typed value.
+- **A struct without `Display` still prints.** `@println(S {})` writes `S instance`.
 
 ## Proposed Changes
 
@@ -126,20 +126,60 @@ enum Colors {
 }
 ```
 
-- An enum is declared at the top level with `enum`, a name, and a list of variants in braces. A trailing comma is allowed, as in the sketch.
-- `Colors.Red` is a value of type `Colors`. The type is compared by name, the same as a struct: two enums with the same variants are different types.
-- `impl Colors { ... }` and `impl Trait for Colors { ... }` work as they do for structs.
-- `==` and `!=` between two values of the same enum are true when they are the same variant. This works without writing an `impl Eq` ([Q-equality]).
-- How a variant is written and named is [Q-variant-access]. What a value is at run time is [Q-representation]. Whether a variant has a visible number, like the `// 0` comments in the sketch, is [Q-discriminants]. How a value prints is [Q-print].
+#### Declaring
 
-A `Display` for an enum can be written by hand with `if` before `match` exists:
+- An enum is declared at the top level with `enum`, a name, and a list of variants in braces. A trailing comma is allowed, as in the sketch.
+- `enum` becomes a reserved word ([Q-keyword]).
+- An enum needs at least one variant ([Q-empty]). Two variants cannot have the same name.
+- An enum can be used before the line that declares it, the same as a struct.
+- The type is compared by name, the same as a struct: two enums with the same variants are different types.
+
+#### Writing a variant
+
+- A variant is written with `::`, as in `Colors::Red`. `Colors.Red` is an error, and so is assigning to a variant ([Q-variant-access]).
+- A type alias of an enum, and `Self` inside the enum's `impl` blocks, also work before `::`.
+
+#### Methods and traits
+
+- `impl Colors { ... }` and `impl Trait for Colors { ... }` work as they do for structs.
+- A static method cannot have the name of a variant, including a method that comes from a trait. An instance method can.
+- Operators other than `==` and `!=` need their trait, as for structs.
+
+#### Equality
+
+- `==` and `!=` between two values of the same enum are true when they are the same variant. This works without writing an `impl Eq` ([Q-equality]).
+- Every enum counts as implementing `Eq`: it can be used where a `T: Eq` is needed, it has `.equals`, and `impl Ord` does not need a written `impl Eq`.
+- A written `impl Eq` replaces how the enum compares.
+
+#### Printing
+
+- Printing an enum and interpolating it both need `impl Display`. Without one it is a compile error, for the enum on its own, in a list or array, or through a type parameter with no `Display` bound ([Q-print]).
 
 ```kirby
 impl Display for Colors {
   fun toString(self): string =
-    if (self == Colors.Red) "Red" else if (self == Colors.Green) "Green" else "Blue";
+    if (self == Colors::Red) "Red" else if (self == Colors::Green) "Green" else "Blue";
 }
 ```
+
+#### Numbers
+
+An enum has numbers if it writes a number type, or gives any variant a value. Otherwise it has none ([Q-discriminants]).
+
+```kirby
+enum(u8) A { Red, Green }     // u8: 0, 1
+enum B { Red = 4, Green }     // i64: 4, 5
+enum C { Red = 4u8, Green }   // u8: 4, 5
+enum D { Red, Green }         // no numbers
+```
+
+- The number type is a whole number type, written as `enum(u8) Colors`.
+- With no type written, a suffixed value sets the type. With no suffix either, it is `i64`.
+- A value is written with `=`. It is a number literal with an optional `-`, not an expression. A suffix must match the enum's number type, and the number must fit in it.
+- The first variant is `0` unless it has a value. A variant without a value is one more than the variant before it.
+- No two variants share a number.
+- `as` casts a variant to any whole number type that can hold every number of the enum. Any other cast of an enum is a compile error, and so is casting an enum with no numbers. All of this is checked at compile time.
+- A number cannot be turned into a variant.
 
 ### Part B: Variants that carry values
 
@@ -158,7 +198,8 @@ enum Shape {
 - A single enum can mix plain, tuple-like, and struct-like variants, as `AstNode` does.
 - The values in a variant are always public, as in Rust, so a pattern can read them from anywhere. They cannot be assigned. This holds for both shapes ([Q-variant-fields]).
 - An enum can refer to itself, as `body: AstNode` does. Structs can already do this.
-- A value is built with the enum and variant names: `Shape.Circle(1)`, `Shape.Rect { width: 1, height: 2 }`. How this is written is [Q-variant-fields].
+- A value is built with the enum and variant names: `Shape::Circle(1)`, `Shape::Rect { width: 1, height: 2 }` ([Q-variant-fields]).
+- How `==` works on variants with values is [Q-equality-payload]. Whether such an enum can have numbers is [Q-payload-numbers].
 - The values inside a variant can only be read with a pattern, because the value might be a different variant. This is why Part B depends on the [Pattern Matching Proposal]: without it a value can be built and can never be taken apart.
 - `Array[AstNode]` in the sketch is written `[AstNode]`, which needs no generics and checks the items.
 
@@ -177,7 +218,7 @@ enum Option[T] {
 - Part C depends entirely on the [Generic Types Proposal]. It is listed here so Parts A and B are designed so it can follow.
 - Once `Option[T]` exists, the natives that the changelog lists as pending it (`@argv`, `@prompt`, `@stdin`, `@strIndexOf`) could be given types.
 - Part C also removes `nil` ([Q-option-nil]). `@argv`, `@prompt` and `@stdin` return an `Option[T]` where they return `nil` today, and `@isNil` is removed. `unit` loses its `Display` impl at the same time ([Q-unit-methods]). C code has to be able to build an `Option` for this, which bears on [Q-option-home].
-- The sketch lists `Err` before `Ok` in `Result`, where Rust lists `Ok` first. That only matters if the order of variants can be seen ([Q-discriminants]).
+- The sketch lists `Err` before `Ok` in `Result`, where Rust lists `Ok` first. The order only matters to a program if the enum has numbers ([Q-discriminants]).
 
 ### Goals and Non Goals
 
@@ -185,6 +226,8 @@ What this proposal covers:
 
 - `enum` declarations with plain variants, and `impl` and trait impls on enums
 - `==` and `!=` on enums
+- Numbers on variants, and casting a variant to its number
+- Requiring `Display` to print an enum
 - Variants with values, in both shapes, and enums that refer to themselves
 - Enums with type parameters, once generics exist
 - `??` on an `Option[T]`
@@ -195,7 +238,7 @@ The following is intentionally left out of scope for this proposal:
 
 - `match` and checking that every variant is handled. See the [Pattern Matching Proposal].
 - Generating `Display` or `Eq` for an enum. The sketch writes `Display` by hand. See the [Macros Proposal].
-- Turning an enum into a number and back
+- Turning a number into a variant
 - Using a variant without writing the enum's name in front of it. See [Q-bare-variants] and the [Modules Proposal].
 - Declaring an enum inside a function or block. The top level rule for declarations stays.
 - The `Result` type's uses: natives that return it and the `?` operator. See the [Result Proposal].
@@ -206,21 +249,23 @@ This plan is preliminary. It names the parts of the code that are expected to ch
 
 #### Part 1: Scanner and parser (A)
 
-- A new keyword token, `TOKEN_ENUM`, in `src/token.h`, recognised in `identifierType` in `src/scanner.c` (see [Q-keyword]).
-- An `enumDeclaration` next to `structDeclaration` in `src/parser.c`, and a new AST node for it.
+- A new keyword token, `TOKEN_ENUM`, in `src/token.h`, recognised in `identifierType` in `src/scanner.c`, and a new token, `TOKEN_COLON_COLON`, for `::`.
+- An `enumDeclaration` next to `structDeclaration` in `src/parser.c`, and new AST nodes for a declaration and for a variant.
 - `declaration()` checks a list of four keywords to give the top level error. `enum` joins that list, and the message changes to name it.
 
 #### Part 2: Type checker (A)
 
-- A new type kind, `TYPE_ENUM`, in `src/types.h`. It is compared by name and holds its variants.
-- `Colors.Red` is checked as a value of type `Colors`, and an unknown variant is a compile error.
-- `impl` and `impl Trait for` accept an enum as the target. Today the target must be a struct, and the type records which traits it implements. An enum type needs the same record.
-- `==` and `!=` are allowed between two values of one enum type ([Q-equality]).
+- An enum type reuses the struct type in `src/types.h`, marked as an enum and holding its variants and their numbers. `impl`, `impl Trait for`, and comparing by name then share the struct code.
+- `Colors::Red` is checked as a value of type `Colors`, and an unknown variant is a compile error.
+- `==` and `!=` are allowed between two values of one enum type, and every enum implements `Eq` ([Q-equality]).
+- Printing an enum without `Display` is an error ([Q-print]).
+- The numbers are checked, and so are casts.
 
 #### Part 3: Compiler and virtual machine (A)
 
-- Declaring an enum, and creating its variants, according to [Q-representation].
-- If variants are heap objects, the garbage collector in `src/gc.c` visits them, and `@print`, `@println` and `@typeof` each get a case.
+- An enum is a struct object with a table of variants. Each plain variant is one object, created with the enum ([Q-representation]). The garbage collector in `src/gc.c` visits them.
+- New instructions create a variant (`OP_VARIANT`), set its number (`OP_VARIANT_NUMBER`), and read it (`OP_GET_VARIANT`).
+- The compiler gives each enum an `Eq` `equals` method, which a written `impl Eq` replaces.
 
 #### Part 4: Variants with values (B)
 
@@ -239,7 +284,7 @@ This plan is preliminary. It names the parts of the code that are expected to ch
 
 #### Part 6: Docs and tooling
 
-- `docs/TYPES.md` gets an Enums section, and the limitation about traits only being for structs changes. `docs/CHANGELOG.md` gets an entry.
+- `docs/TYPES.md` gets an Enums section. `docs/CHANGELOG.md` gets an entry. The book in `book/src/` describes enums and the new token and instructions.
 - `enum` in the VS Code grammar (`vsc/syntaxes/kirby.tmLanguage.json`), and a hover.
 
 ## Impacts
@@ -248,26 +293,28 @@ This plan is preliminary. It names the parts of the code that are expected to ch
 
 - `enum` becomes a reserved word ([Q-keyword]). It is a valid variable name today, so a program that uses it as one would stop compiling. Nothing in this repository does.
 - The top level declaration error message changes to include `enum`.
-- `impl` and traits are no longer only for structs. The limitation in `docs/TYPES.md` changes.
-- `Type.name` starts to mean a variant as well as a static method ([Q-variant-access]).
-- Existing structs, and everything in the Problem Statement, are unchanged.
+- `impl` and `impl Trait for` accept an enum.
+- `::` becomes a token. It is used only to name a variant. Static methods stay on `.`.
+- An enum without `Display` cannot be printed, while a struct without one prints as `S instance` today.
+- Existing structs are unchanged.
 
 ### Related Proposals
 
-- [Pattern Matching Proposal] — Part B depends on it. Part A is useful without it, using `==` and `if`. It also decides how a variant is written in a pattern ([Q-bare-variants]).
+- [Pattern Matching Proposal] — Part B depends on it. Part A is useful without it, using `==` and `if`. A pattern names a variant as `Colors::Red`, and whether the enum name can be left out is [Q-bare-variants].
 - [Destructuring Proposal] — `let` can not take an enum apart, because the value might be a different variant. That is done with `match`.
 - [Tuple Structs Proposal] — a variant like `Circle(f64)` is a close relative of a tuple struct. Both need positional values, so how they are built ([Q-constructor]) and stored should agree.
 - [Generic Types Proposal] — Part C depends on it. The type substitution helper in 3.6 needs to handle enum types, and 10.4 (`==` on objects) affects [Q-equality].
-- [Primitive Impls Proposal] — a method on a value that is a plain number is resolved from the type the checker knows, and such a value can not fill a bounded type parameter yet. Part A would share that limit if variants were numbers ([Q-representation]).
+- [Primitive Impls Proposal] — a variant is an object and not a plain number ([Q-representation]), so its methods are found as a struct's are, and it can fill a bounded type parameter. A variant cast to a number is an ordinary number.
 - [Macros Proposal] — the sketch writes `impl Display for Colors` by hand. Derive-style macros (7.7 in the [Generic Types Proposal]) could write it. The macros question about what form syntax takes ([Q-syntax]) could be answered by an enum much like `AstNode`.
 - [Modules Proposal] — how an enum and its variants are made visible outside a file.
 - [Debugger Proposal] — its variables view shows arrays and struct values, so a new kind of object needs a display.
 - [Collection Methods Proposal] — methods that look something up, like finding an item, are natural users of `Option[T]`.
+- [String Interpolation Proposal] — an enum can be interpolated when it implements `Display`, the same rule as printing it ([Q-print]).
 - [Result Proposal] — designs how `Result[T, E]` is used: which natives return it, the `?` operator, and the error type. It needs natives written in C to create an `Option` or a `Result`, which favors option (b) or (c) of [Q-option-home].
 - [Map Proposal] — `@mapGet` returns an `Option[V]`.
 - [For-Each Proposal] — an iterator's `next()` returns an `Option[T]`, and `in` has the same reserved word question as `enum` ([Q-keyword-in]).
 - [Trait Types Proposal] — an enum can implement a trait (Part 2), so an enum value converts to a trait type the same way a struct does.
-- [Top-Level Declarations Proposal] — `enum` would join `fun`, `struct`, `impl`, `trait`, and `type` in the list of declarations a file's top level may hold. A variant value such as `Colors.Red` or `Shape.Circle(1)` only builds data, so it would count as a comptime value when its contents do, once [Q-variant-access] and [Q-variant-fields] settle how it is written. `Option` and `Result` in `stdlib/stdlib.krb` ([Q-option-home], option (a)) are declarations only, so they fit. The samples here that use top-level statements are converted the next time this proposal is edited ([Q-samples]).
+- [Top-Level Declarations Proposal] — `enum` would join `fun`, `struct`, `impl`, `trait`, and `type` in the list of declarations a file's top level may hold. A plain variant, `Colors::Red`, only builds data, so it is a comptime value. A variant with values, `Shape::Circle(1)`, would count as one when its contents do. `Option` and `Result` in `stdlib/stdlib.krb` ([Q-option-home], option (a)) are declarations only, so they fit.
 - [Formatter Proposal] — a trailing comma after the last variant is allowed here, and no list in Kirby allows one today. Whether every list should, and whether the formatter always prints one when it breaks a list over lines, is [Q-trailing-format] there. If it is answered yes, this rule becomes the general rule.
 
 ### Testing Plan
@@ -278,119 +325,226 @@ How do we know the implemented proposal works?
 
 The E2E syntax tests should cover all valid and invalid parser/compiler/runtime error cases. Tests for `match` on enums are here because that is where enums are used, and they need the [Pattern Matching Proposal].
 
-##### NEW: tests/run/enums/enum_variants_equal.krb
+##### NEW: tests/run/enums/enum_equality.krb
 
 ```kirby
-enum Colors {
-  Red,
-  Green,
-  Blue,
+enum Colors { Red, Green, Blue, }
+
+fun main(): unit {
+  @println(Colors::Red == Colors::Red);
+  @println(Colors::Red != Colors::Blue);
 }
-
-@assert(Colors.Red == Colors.Red, "Enum variants equal themselves");
-@assert(Colors.Red != Colors.Blue, "Different variants are not equal");
-
-@println("ok");
 ```
 
 ###### Expected Outcome
 
-Prints `ok`. Exit code 0.
+Prints `true` twice. Exit code 0.
 
-##### NEW: tests/run/enums/enum_impl_method.krb
+##### NEW: tests/run/enums/enum_impl.krb
 
 ```kirby
-enum Colors {
-  Red,
-  Green,
-}
+enum Colors { Red, Green }
 
 impl Colors {
-  pub fun isRed(self): bool = self == Colors.Red;
+  pub fun isRed(self): bool = self == Colors::Red;
 }
 
-@println(Colors.Red.isRed());
-@println(Colors.Green.isRed());
+fun main(): unit {
+  @println(Colors::Red.isRed());
+  @println(Colors::Green.isRed());
+}
 ```
 
 ###### Expected Outcome
 
 Prints `true` then `false`.
 
-##### NEW: tests/run/enums/enum_trait_impl.krb
+##### NEW: tests/run/enums/enum_print_with_display.krb
 
 ```kirby
-enum Colors {
-  Red,
-  Green,
-}
+enum Colors { Red, Green }
 
 impl Display for Colors {
-  fun toString(self): string = if (self == Colors.Red) "Red" else "Green";
+  fun toString(self): string = if (self == Colors::Red) "red" else "green";
 }
 
-@println(Colors.Red.toString());
+fun main(): unit {
+  @println(Colors::Red);
+  @println($"{Colors::Green}");
+}
 ```
 
 ###### Expected Outcome
 
-Prints `Red`.
+Prints `red` then `green`.
 
-##### NEW: tests/run/enums/enum_unknown_variant.krb
+##### NEW: tests/run/enums/enum_print_without_display_errors.krb
 
 ```kirby
-enum Colors {
-  Red,
+enum Colors { Red }
+
+fun main(): unit {
+  @println(Colors::Red);
+}
+```
+
+###### Expected Outcome
+
+Compile error because `Colors` does not implement `Display`. Exit code 65.
+
+##### NEW: tests/run/enums/enum_eq_impl.krb
+
+```kirby
+enum Colors { Red, Green }
+
+impl Eq for Colors {
+  fun equals(self, other: Self): bool = true;
 }
 
-@println(Colors.Purple);
+fun main(): unit {
+  @println(Colors::Red == Colors::Green);
+}
+```
+
+###### Expected Outcome
+
+Prints `true`.
+
+##### NEW: tests/run/enums/enum_numbers.krb
+
+```kirby
+enum(u16) Status { Ok = 200, Created }
+
+enum Level { Low, High }
+
+fun main(): unit {
+  @println(Status::Created as u16);
+  @println(Status::Ok as i64);
+}
+```
+
+###### Expected Outcome
+
+Prints `201` then `200`.
+
+##### NEW: tests/run/enums/enum_cast_errors.krb
+
+```kirby
+enum Plain { A }
+
+enum(u16) Status { Ok = 300 }
+
+fun main(): unit {
+  let a = Plain::A as i64;
+  let b = Status::Ok as u8;
+}
+```
+
+###### Expected Outcome
+
+Two compile errors: `Plain` has no numbers, and `u8` cannot hold `300`. Exit code 65.
+
+##### NEW: tests/run/enums/enum_number_repeat_errors.krb
+
+```kirby
+enum Colors { Red = 1, Green = 0, Blue }
+
+fun main(): unit {}
+```
+
+###### Expected Outcome
+
+Compile error because `Blue` and `Red` would both be `1`. Exit code 65.
+
+##### NEW: tests/run/enums/enum_unknown_errors.krb
+
+```kirby
+enum Colors { Red }
+
+fun main(): unit {
+  let c = Colors::Purple;
+}
 ```
 
 ###### Expected Outcome
 
 Compile error that `Colors` has no variant `Purple`. Exit code 65.
 
-##### NEW: tests/run/enums/enum_different_types_not_comparable.krb
+##### NEW: tests/run/enums/enum_dot_variant_errors.krb
 
 ```kirby
-enum A {
-  X,
-}
+enum Colors { Red }
 
-enum B {
-  X,
+fun main(): unit {
+  let c = Colors.Red;
 }
+```
 
-@println(A.X == B.X);
+###### Expected Outcome
+
+Compile error, because a variant is written with `::`. Exit code 65.
+
+##### NEW: tests/run/enums/enum_comparison_errors.krb
+
+```kirby
+enum A { X }
+
+enum B { X }
+
+fun main(): unit {
+  let same = A::X == B::X;
+}
 ```
 
 ###### Expected Outcome
 
 Compile error because the two sides are different types. Exit code 65.
 
-##### NEW: tests/run/enums/enum_variant_and_method_share_name.krb
+##### NEW: tests/run/enums/enum_static_clash_errors.krb
 
 ```kirby
-enum Colors {
-  Red,
-}
+enum Colors { Red }
 
 impl Colors {
-  pub fun Red(): Self = Colors.Red;
+  pub fun Red(): Self = Self::Red;
 }
+
+fun main(): unit {}
 ```
 
 ###### Expected Outcome
 
-Compile error that the name is already used. Exit code 65. See [Q-variant-access].
+Compile error that the name is already used by a variant. Exit code 65.
 
-##### NEW: tests/run/enums/enum_declared_in_block.krb
+##### NEW: tests/run/enums/enum_duplicate_variant_errors.krb
 
 ```kirby
-{
-  enum Colors {
-    Red,
-  }
+enum Colors { Red, Red }
+
+fun main(): unit {}
+```
+
+###### Expected Outcome
+
+Compile error that `Red` is declared twice. Exit code 65.
+
+##### NEW: tests/run/enums/enum_empty_errors.krb
+
+```kirby
+enum Colors {}
+
+fun main(): unit {}
+```
+
+###### Expected Outcome
+
+Compile error that an enum needs a variant. Exit code 65.
+
+##### NEW: tests/run/enums/enum_local_errors.krb
+
+```kirby
+fun main(): unit {
+  enum Colors { Red }
 }
 ```
 
@@ -398,10 +552,12 @@ Compile error that the name is already used. Exit code 65. See [Q-variant-access
 
 Compile error that `enum` is a declaration and can only appear at the top level. Exit code 65.
 
-##### NEW: tests/run/enums/enum_keyword_reserved.krb
+##### NEW: tests/run/enums/enum_reserved_word_errors.krb
 
 ```kirby
-var enum = 1;
+fun main(): unit {
+  var enum = 1;
+}
 ```
 
 ###### Expected Outcome
@@ -416,10 +572,12 @@ enum Value {
   Number(f64),
 }
 
-let a = Value.Bool(true);
-let b = Value.Number(1);
+fun main(): unit {
+  let a = Value::Bool(true);
+  let b = Value::Number(1);
 
-@println("built");
+  @println("built");
+}
 ```
 
 ###### Expected Outcome
@@ -433,7 +591,9 @@ enum Value {
   Number(f64),
 }
 
-let a = Value.Number("a");
+fun main(): unit {
+  let a = Value::Number("a");
+}
 ```
 
 ###### Expected Outcome
@@ -447,9 +607,11 @@ enum Shape {
   Rect { width: f64, height: f64 },
 }
 
-let r = Shape.Rect { width: 1, height: 2 };
+fun main(): unit {
+  let r = Shape::Rect { width: 1, height: 2 };
 
-@println("built");
+  @println("built");
+}
 ```
 
 ###### Expected Outcome
@@ -464,9 +626,11 @@ enum List {
   Item(f64, List),
 }
 
-let list = List.Item(1, List.Item(2, List.End));
+fun main(): unit {
+  let list = List::Item(1, List::Item(2, List::End));
 
-@println("built");
+  @println("built");
+}
 ```
 
 ###### Expected Outcome
@@ -483,13 +647,15 @@ enum Value {
 
 fun describe(v: Value): string {
   match (v) {
-    Value.Bool(b) => if (b) "yes" else "no",
-    Value.Number(n) => @numberToString(n),
+    Value::Bool(b) => if (b) "yes" else "no",
+    Value::Number(n) => @numberToString(n),
   }
 }
 
-@println(describe(Value.Bool(true)));
-@println(describe(Value.Number(3)));
+fun main(): unit {
+  @println(describe(Value::Bool(true)));
+  @println(describe(Value::Number(3)));
+}
 ```
 
 ###### Expected Outcome
@@ -506,14 +672,16 @@ enum Colors {
 
 fun name(c: Colors): string {
   match (c) {
-    Colors.Red => "Red",
+    Colors::Red => "Red",
   }
 }
+
+fun main(): unit {}
 ```
 
 ###### Expected Outcome
 
-Compile error that `Colors.Green` is not handled. Exit code 65. Needs the [Pattern Matching Proposal].
+Compile error that `Colors::Green` is not handled. Exit code 65. Needs the [Pattern Matching Proposal].
 
 ##### NEW: tests/run/enums/enum_generic_option.krb
 
@@ -523,12 +691,14 @@ enum Option[T] {
   Some(T),
 }
 
-let a: Option[f64] = Option.Some(1);
+fun main(): unit {
+  let a: Option[f64] = Option::Some(1);
 
-@println(match (a) {
-  Option.Some(n) => n,
-  Option.None => 0,
-});
+  @println(match (a) {
+    Option::Some(n) => n,
+    Option::None => 0,
+  });
+}
 ```
 
 ###### Expected Outcome
@@ -543,7 +713,9 @@ enum Option[T] {
   Some(T),
 }
 
-let a: Option[string] = Option.Some(1);
+fun main(): unit {
+  let a: Option[string] = Option::Some(1);
+}
 ```
 
 ###### Expected Outcome
@@ -556,7 +728,7 @@ Compile error that `string` was expected and `i64` was given. Exit code 65. Need
 
 <!-- [Q-variant-access]: #q-how-is-a-variant-written-and-what-else-shares-its-name -->
 
-**Status:** Open
+**Status:** Answered
 
 The sketch writes `Colors.Red`. Kirby already uses `Type.name` for static methods (`Point.origin()`, `Struct.new(123)`), and has no `::` token, so the sketch's form needs no new syntax. But a variant and a static method then share one set of names. `impl Colors { pub fun Red(): Self }` would clash with the variant `Red`, and building a variant with values, `Shape.Circle(1)`, is written exactly like calling a static method.
 
@@ -564,39 +736,61 @@ Options: (a) One shared set of names. A variant and a static method with the sam
 
 Whether a variant can be used without the enum's name is [Q-bare-variants].
 
+#### Answer
+
+(c), `Colors::Red`. `Colors.Red` does not reach a variant. Static methods stay on
+`.` for now, and `::` is expected to be used for more later, such as longer names
+through modules. A static method with the name of a variant is a compile error,
+so that `Colors::name` can later reach a static method without two things
+answering to one name. An instance method may share a variant's name. One risk is
+accepted: if `Colors::method(value)` is added later, the variant wins, and such a
+method can only be called on a value.
+
 ### **Q:** What is an enum value at run time?
 
 <!-- [Q-representation]: #q-what-is-an-enum-value-at-run-time -->
 
-**Status:** Open
+**Status:** Answered
 
 A value is a bool, `nil`, a number, or a pointer to an object. There is no room in a value for a variant name.
 
 Options: (a) Plain variants are numbers, and only variants with values are objects. No memory is used and `==` already works on numbers. But at run time `Colors.Red` is just `0`, so `@typeof` cannot tell it from a count, and a method call on it can only be resolved from the type the checker knows, the way the [Primitive Impls Proposal] does for `f64`. Two representations must also be kept in step. (b) Every variant is an object. Plain variants are created once, when the enum is declared, and shared, so `==` works by identity. A variant with values is a new object each time it is built. One representation, and a link from the object to its enum lets the virtual machine find methods, as it does for struct instances. (c) A new object for every use, even plain variants. Simplest to describe, wasteful, and `==` would need to look inside.
 
-(b) is the option that needs the fewest exceptions.
+#### Answer
+
+(b). Each plain variant is one object, created once and reused. In Part B, each
+use of a variant with values creates a new object.
 
 ### **Q:** How does equality work on enums?
 
 <!-- [Q-equality]: #q-how-does-equality-work-on-enums -->
 
-**Status:** Open
+**Status:** Answered
 
 The sketch asserts that `Colors.Red == Colors.Red` with no `impl Eq` anywhere. For structs, `==` needs an `Eq` impl to compile, and then calls its `equals` method when it runs (verified on `main` at `89a0443`; see the [Generic Types Proposal] Part 1.4).
 
 Options: (a) `==` works on any two values of one enum type with no `impl Eq`. Plain variants are equal if they are the same variant. Variants with values are equal if the variant is the same and each value is equal, item by item, as proposed for tuples ([Q-equality-tuples]). (b) The same as structs: an `impl Eq` is needed, and `==` calls its `equals`. For a variant that carries values the author writes that method by hand. (c) Only plain enums can be compared until `Eq` can be generated by a macro.
 
-(a) is closest to the sketch. The [Generic Types Proposal] 10.4 is answered: `==` on a struct calls `equals`.
+#### Answer
+
+For plain variants, (a): `==` works with no `impl Eq`. Every enum counts as
+implementing `Eq`, and a written `impl Eq` replaces how it compares. Variants with
+values are asked about in [Q-equality-payload].
 
 ### **Q:** Can a program see or set the number of a variant?
 
 <!-- [Q-discriminants]: #q-can-a-program-see-or-set-the-number-of-a-variant -->
 
-**Status:** Open
+**Status:** Answered
 
 The sketch's comments (`// 0`, `// 1`, `// 2`) suggest every variant has a number, from its position. Options: (a) No. The order has no meaning to a program, and the comments only explain the sketch. This keeps the order free to change, and makes it the simplest representation ([Q-representation]). (b) Yes, there is a way to read it, such as a native function. Then the order of variants can never change without breaking users, and `Result` would number `Err` before `Ok`, unlike Rust. (c) Yes, and a variant can be given its own number, like `Red = 5`. This is C-like, and it makes the enum a set of numbers with names, which does not fit variants that carry values.
 
-(a) is the smaller commitment. It can become (b) or (c) later.
+#### Answer
+
+(c), and only for an enum that asks for it, by writing a number type or giving a
+variant a value. The rules are in [Part A]. A variant can be cast to its number
+with `as`. A number cannot be turned into a variant. Whether an enum with values
+in its variants can have numbers is [Q-payload-numbers].
 
 ### **Q:** How are the values inside a variant declared, built, and read?
 
@@ -607,7 +801,7 @@ The sketch's comments (`// 0`, `// 1`, `// 2`) suggest every variant has a numbe
 The sketch has two shapes, and each raises questions:
 
 - **Declaring.** A struct-like variant writes `name: Type,` with commas, and a struct writes `pub var name: Type;` with semicolons. The values in a variant, in both shapes, are always public and never assignable. There is no `pub`, `let` or `var` on them. This is decided. A pattern is the only way to read a value, so a private one could only be matched inside the enum's own `impl` blocks, and a name bound by a pattern holds a copy, so there is nothing to assign to. Assigning could be added later with `var` if a way to reach the value is designed. Not decided: whether the separator should be a comma or a semicolon.
-- **Building.** A tuple-like variant is built with a call, `Shape.Circle(1)`. That is the same call syntax the [Tuple Structs Proposal] asks about ([Q-constructor]), and the changelog says to deprecate calling structs. A struct-like variant would be built with braces, `Shape.Rect { width: 1, height: 2 }`. The parser only allows a struct name before `{` today.
+- **Building.** A tuple-like variant is built with a call, `Shape::Circle(1)`. That is the same call syntax the [Tuple Structs Proposal] asks about ([Q-constructor]), and the changelog says to deprecate calling structs. A struct-like variant would be built with braces, `Shape::Rect { width: 1, height: 2 }`. The parser only allows a struct name before `{` today.
 - **Reading.** Only with a pattern. A `.0` is not offered, because the value might be a different variant.
 
 The two proposals should agree on how a call builds a value.
@@ -653,19 +847,66 @@ separate debug formatting.
 
 <!-- [Q-print]: #q-how-does-an-enum-value-print -->
 
-**Status:** Open
+**Status:** Answered
 
 `@println` uses a struct's `Display` impl when it has one. Without one, a struct value prints as its name followed by `instance` (`S instance`, verified). Options: (a) The same for enums: `Display` if there is one, and `Colors instance` otherwise. No work, and not much use without a `Display`. (b) Without a `Display`, the variant, `Colors.Red`, and for a variant with values, `Shape.Circle(1)`. Friendlier and matches how a value is written.
+
+#### Answer
+
+Neither. Printing an enum and interpolating it both need `impl Display`, and
+without one it is a compile error. The two work the same way. This also covers a
+list or array of the enum, and a type parameter with no `Display` bound.
 
 ### **Q:** Is `enum` a reserved word?
 
 <!-- [Q-keyword]: #q-is-enum-a-reserved-word -->
 
-**Status:** Open
+**Status:** Answered
 
 `enum` is a valid variable name today (`var enum = 1;` works, verified). The choice is the same one the [Pattern Matching Proposal] has for `match` ([Q-keyword-match]): (a) reserve it, like every other keyword, and any program using `enum` as a name stops compiling. (b) Treat it as a keyword only where a declaration can start. Nothing breaks, but the parser has more to decide.
 
-Both proposals, and the [For-Each Proposal] for `in` ([Q-keyword-in]), should make the same choice.
+#### Answer
+
+(a), `enum` is reserved. This does not decide `match` or `in`.
+
+### **Q:** Can an enum have no variants?
+
+<!-- [Q-empty]: #q-can-an-enum-have-no-variants -->
+
+**Status:** Answered
+
+Options: (a) No, it is a compile error. (b) Yes, as a type that has no values.
+
+#### Answer
+
+(a). An enum with no variants is a compile error.
+
+### **Q:** How does equality work on variants with values?
+
+<!-- [Q-equality-payload]: #q-how-does-equality-work-on-variants-with-values -->
+
+**Status:** Open
+
+Each use of a variant with values creates a new object ([Q-representation]), so
+comparing the objects themselves would make `Shape::Circle(1) == Shape::Circle(1)`
+false. Options: (a) `==` works with no `impl Eq`: two values are equal if the
+variant is the same and each value is equal, as proposed for tuples
+([Q-equality-tuples]). It needs every value to implement `Eq`. (b) An enum with
+values needs a written `impl Eq`, which compares with patterns.
+
+### **Q:** Can an enum with values in its variants have numbers?
+
+<!-- [Q-payload-numbers]: #q-can-an-enum-with-values-in-its-variants-have-numbers -->
+
+**Status:** Open
+
+Swift does not allow it: an [enum with a number type cannot have variants with
+values][Swift raw value tests]. Rust allows [numbers on such an enum][Rust enum
+reference] when the number type is written, but its reference describes a plain
+`as` cast only for enums whose variants hold no values.
+
+Options: (a) No. An enum has numbers or values, not both. (b) Yes, and `as` reads
+the number. (c) Yes, but such an enum cannot be cast.
 
 ## Glossary
 
@@ -677,6 +918,10 @@ These are both technical and non-technical terms used throughout the proposal.
 - **Enum**: A type whose values are each exactly one of a fixed set of named variants.
 - **Variant**: One of the named alternatives of an enum. `Red` is a variant of `Colors`.
 - **Plain variant**: A variant that carries no values.
+- **Variant number**: The whole number an enum can give each variant, read with `as`.
+- **Suffix**: The type written at the end of a number, like `u8` in `4u8`.
+- **Interpolation**: Putting a value inside a string, as in `$"{name}"`.
+- **Comptime value**: A value a file may use at its top level, because making it runs no code. See the [Top-Level Declarations Proposal].
 - **Tuple-like variant**: A variant that carries values by position, like `Circle(f64)`.
 - **Struct-like variant**: A variant that carries values by name, like `Rect { width: f64, height: f64 }`.
 - **Type parameter**: A placeholder for a type that is filled in where the enum is used, like `T` in `Option[T]`.
@@ -694,6 +939,7 @@ These are both technical and non-technical terms used throughout the proposal.
 [Glossary]: #glossary
 [Questions]: #questions
 [Related Proposals]: #related-proposals
+[Part A]: #part-a-enums-with-plain-variants
 
 <!-- Related proposals -->
 
@@ -722,13 +968,14 @@ These are both technical and non-technical terms used throughout the proposal.
 [Q-constructor]: ../tuple-structs/PROPOSAL.md#q-how-is-a-tuple-struct-constructed
 [Q-equality-tuples]: ../tuples/PROPOSAL.md#q-how-does-tuple-equality-compare-items
 [Q-syntax]: ../macros/PROPOSAL.md#q-what-form-of-syntax-value-do-macros-receive-and-return
-[Q-samples]: ../top-level-declarations/PROPOSAL.md#q-when-do-code-samples-in-other-proposals-change
 [Q-keyword-in]: ../for-each/PROPOSAL.md#q-is-in-a-reserved-word
 [Q-unit-empty]: ../tuples/PROPOSAL.md#q-is-unit-the-empty-tuple
 
 <!-- External -->
 
 [Issue #39]: https://github.com/kirbylang/kirbylang/issues/39
+[Rust enum reference]: https://doc.rust-lang.org/reference/items/enumerations.html
+[Swift raw value tests]: https://fuchsia.googlesource.com/third_party/swift/+/1862c95a58d6461091e849224696b3e35cd13dcf/test/Parse/enum.swift
 
 <!-- Questions -->
 
@@ -742,4 +989,7 @@ These are both technical and non-technical terms used throughout the proposal.
 [Q-unit-methods]: #q-what-should-units-trait-methods-return
 [Q-print]: #q-how-does-an-enum-value-print
 [Q-keyword]: #q-is-enum-a-reserved-word
+[Q-empty]: #q-can-an-enum-have-no-variants
+[Q-equality-payload]: #q-how-does-equality-work-on-variants-with-values
+[Q-payload-numbers]: #q-can-an-enum-with-values-in-its-variants-have-numbers
 [PR #169]: https://github.com/kirbylang/kirbylang/pull/169

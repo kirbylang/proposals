@@ -256,8 +256,9 @@ Two smaller limits have no proposal:
 - [Tuples Proposal] — whether `unit` is the empty tuple ([Q-unit-empty]).
 - [Strings Proposal] — `Ord` for `string`.
 - [String Interpolation Proposal] — which placeholder types convert.
-- [Enums Proposal] — an enum value that is a plain number would be called the way
-  a primitive is.
+- [Enums Proposal] — an enum value is an object and not a plain number, so its
+  methods are found as a struct's are. A variant cast to a number is an ordinary
+  number.
 - [Modules Proposal] — which module may write an impl.
 
 ### Testing Plan

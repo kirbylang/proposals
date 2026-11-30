@@ -109,7 +109,7 @@ Patterns are the ones from the [Destructuring Proposal], plus patterns that can 
 
 - **Needs nothing new.** A literal (`1`, `"a"`, `true`), a name that takes whatever value is there, and the placeholder `_`.
 - **Needs the destructuring work.** Struct and array patterns, and tuple and tuple struct patterns once those exist, all of which can be nested.
-- **Needs enums.** A variant, with or without patterns for the values it carries, like `Colors.Red` or `Shape.Circle(radius)`. See the [Enums Proposal]. Whether the enum name is needed in front of the variant is [Q-bare-variants].
+- **Needs enums.** A variant, with or without patterns for the values it carries, like `Colors::Red` or `Shape::Circle(radius)`. See the [Enums Proposal]. Whether the enum name is needed in front of the variant is [Q-bare-variants].
 - **Later candidates.** A condition on an arm (`pattern if condition`), several patterns for one arm, a range of values, and a name that also captures the whole value. See [Q-first-version].
 
 ### Checking that every case is handled
@@ -377,11 +377,11 @@ The examples in this proposal use (a).
 
 **Status:** Open
 
-The sketch writes `Red => "Red"`, with the variant name on its own. But a name on its own in a pattern already means "take the value and call it this", as in `n => n + 1`. `Red => "Red"` would then match everything, and `Red` would be a new variable. Rust has the same trap and requires the enum name (`Colors::Red`) unless the variants are brought into scope.
+The sketch writes `Red => "Red"`, with the variant name on its own. But a name on its own in a pattern already means "take the value and call it this", as in `n => n + 1`. `Red => "Red"` would then match everything, and `Red` would be a new variable. Rust has the same trap and requires the enum name unless the variants are brought into scope.
 
-Options: (a) Always write the enum name, `Colors.Red => "Red"`. It is clear and matches how the value is written elsewhere. (b) Let the checker resolve a bare name as a variant when the value being matched is an enum with a variant of that name. It is short, but a typo in a variant name silently becomes a catch-all variable. (c) A separate way to bring variants into scope, which depends on the [Modules Proposal].
+Options: (a) Always write the enum name, `Colors::Red => "Red"`. It is clear and matches how the value is written elsewhere. (b) Let the checker resolve a bare name as a variant when the value being matched is an enum with a variant of that name. It is short, but a typo in a variant name silently becomes a catch-all variable. (c) A separate way to bring variants into scope, which depends on the [Modules Proposal].
 
-The [Enums Proposal] has a related question about how variants are written when a value is built ([Q-variant-access]).
+The [Enums Proposal] writes a variant as `Colors::Red` when a value is built ([Q-variant-access]).
 
 ### **Q:** What does it mean for a `match` to handle every case?
 
@@ -438,11 +438,11 @@ Options: (a) Infer every arm and require them to be equal, the same as `if`. It 
 
 **Status:** Open
 
-`match` is a valid variable name today (`var match = 2;` works, verified), and the same is true of `enum`, which the [Enums Proposal] would reserve.
+`match` is a valid variable name today (`var match = 2;` works, verified), and the same is true of `enum`, which the [Enums Proposal] reserves. That does not decide this question.
 
 Options: (a) A reserved word, like every other keyword in Kirby's scanner. It is simple, and a program that uses `match` as a name stops compiling. (b) Only a keyword where a statement or expression is expected to start, so `match` can still be a variable name elsewhere. Nothing breaks, but the parser has more to decide, and `match (x)` could be a call of a function named `match`.
 
-The changelog can record whichever is chosen. The same choice for `_` is [Q-wildcard]. `in`, from the [For-Each Proposal], has the same question ([Q-keyword-in]), and all three should make the same choice.
+The changelog can record whichever is chosen. The same choice for `_` is [Q-wildcard]. `in`, from the [For-Each Proposal], has the same question ([Q-keyword-in]), and the two should make the same choice.
 
 ## Glossary
 

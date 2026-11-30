@@ -204,7 +204,8 @@ names of `var`s, and assignments.
 
 Other proposals add forms that only build data: tuple literals, tuple struct
 values, and enum variants. They would join this table on the same grounds as
-struct literals, once each proposal settles how its form is written. A `let` or
+struct literals, once each proposal settles how its form is written. The
+[Enums Proposal] writes a plain variant as `Colors::Red`. A `let` or
 `var` with a pattern is a declaration like any other, and its initializer
 follows the same rule. See [Related Proposals].
 
@@ -639,9 +640,10 @@ the same way. The docs to update are `docs/CLI.md` and `book/src/cli.md`
   pass in Part 3, which write compile errors too. That proposal is updated to
   say so.
 - [Enums Proposal] — `enum` would join the declarations a top level may hold.
-  A variant value only builds data, so it would be a comptime value when its
-  contents are, once [Q-variant-access] and [Q-variant-fields] settle how it is
-  written. That proposal is updated to say so.
+  A plain variant, written `Colors::Red` ([Q-variant-access]), only builds
+  data, so it is a comptime value. A variant with values would be one when its
+  contents are, once [Q-variant-fields] settles how it is built. That proposal
+  is updated to say so.
 - [Tuples Proposal], [Tuple Structs Proposal] — a tuple literal and a tuple
   struct value only build data, so they would be comptime values when their
   contents are ([Q-constructor] for the second). A tuple struct declaration is

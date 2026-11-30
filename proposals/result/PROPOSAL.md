@@ -148,7 +148,7 @@ fun readNumber(path: string): Result[i64, string] {
 - The scanner today makes a lone `?` an error token (`case '?'` in `src/scanner.c` returns `TOKEN_ERROR` unless a second `?` follows). `??` is the nullish operator and stays as it is. Two `?` in a row always read as `??`, so `f()??` needs a space to try twice.
 - `?` at the top level of a script, outside any function, is [Q-try-top-level].
 - Whether `?` also works on `Option` is [Q-try-option]. Whether it is a postfix `?` or a `try` word is [Q-try-syntax].
-- The samples write `Ok(value)` and `Err(error)` without the enum name for readability. How a variant is written is [Q-variant-access] in the [Enums Proposal], and whether patterns can drop the enum name is [Q-bare-variants].
+- The samples write `Ok(value)` and `Err(error)` without the enum name for readability. The [Enums Proposal] writes a variant in full, as `Result::Ok(value)` ([Q-variant-access]), and whether patterns can drop the enum name is [Q-bare-variants].
 
 ### Part D: Taking a `Result` apart
 
@@ -198,7 +198,7 @@ This plan is preliminary. It names the parts of the code that are expected to ch
 
 ### Related Proposals
 
-- [Enums Proposal] — defines `Result[T, E]` and `Option[T]`. This proposal needs natives to create them ([Q-option-home]) and uses `Option` for `@getenv`. Variant order (`Err` before `Ok` in the sketch) only matters if it can be seen ([Q-discriminants]).
+- [Enums Proposal] — defines `Result[T, E]` and `Option[T]`. This proposal needs natives to create them ([Q-option-home]) and uses `Option` for `@getenv`. Variant order (`Err` before `Ok` in the sketch) only matters to a program if the enum has numbers ([Q-discriminants]).
 - [Generic Types Proposal] — `Result[T, E]` needs generic enums. 10.9 there covers enum types in substitution.
 - [Pattern Matching Proposal] — the way to take a `Result` apart, and the model for how `?` compiles.
 - [Strings Proposal] — `@strFromBytes` and `@strFromCode` return a `Result`. The [String Encoding Proposal] ([Q-invalid-input]) asks the same question about reading invalid text.
