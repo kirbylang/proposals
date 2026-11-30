@@ -1412,7 +1412,7 @@ implement it and keep built-in equality otherwise.
 equality (Part 1.4). Any of these resolves the split, but they differ in how
 much existing behavior changes and how surprising the result is. Needs tests
 and a changelog note whichever way it goes. The [Tuples Proposal]
-([Q-equality-tuples]) asks what `==` means for tuples. The [Enums Proposal]
+([Q-equality-tuples]) compares tuple items through `Eq`. The [Enums Proposal]
 answers it for plain variants ([Q-equality-enums]) and asks it for variants with
 values, so the answer here affects both.
 

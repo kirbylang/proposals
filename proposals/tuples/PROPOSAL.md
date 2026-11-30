@@ -107,7 +107,8 @@ let entry: (string, f64) = ("apples", 3);
 @assert((1, 2, 3) != (4, 5, 5), "Tuple equality is based on the items equality");
 ```
 
-How each item is compared is [Q-equality].
+Every item's type must implement `Eq`, or the comparison is a compile error. A
+nested tuple is allowed when its own items are ([Q-equality]).
 
 ### Length
 
@@ -120,7 +121,7 @@ What this proposal covers:
 - Tuple literals, including the trailing comma rule for one item
 - Tuple types, compared by their parts
 - Reading an item by position, checked at compile time
-- `==` and `!=` between tuples of the same type
+- `==` and `!=` between tuples of the same type, when every item's type implements `Eq`
 
 The following is intentionally left out of scope for this proposal:
 
@@ -131,6 +132,7 @@ The following is intentionally left out of scope for this proposal:
 - Reading an item by a position that is calculated at run time
 - Assigning to an item
 - A length native
+- Tuples implementing `Eq`, so a tuple has no `.equals` and does not meet a `T: Eq` bound
 - An empty tuple, and writing the `unit` type as `()`
 - Joining or splitting tuples
 - Tuple types inside other types, like `[(f64, f64)]` or `Box[(f64, f64)]`. See the [Generic Types Proposal].
@@ -151,14 +153,14 @@ This plan is preliminary. It names the parts of the code that are expected to ch
 - A new type kind, `TYPE_TUPLE`, in `src/types.h`. It holds the item types. `typesEqual` and `typeToString` in `src/types.c` get a case for it.
 - `typchkInferGet` allows `.name` on a struct, and on a value with methods (primitives, lists and arrays). It needs a tuple branch that checks the position and returns the item's type.
 - Assigning to a tuple item is rejected.
-- `==` and `!=` are allowed when both sides are the same tuple type.
+- `==` and `!=` are allowed when both sides are the same tuple type and every item's type implements `Eq`, looking inside nested tuples.
 
 #### Part 3: Compiler and virtual machine
 
 - A new kind of heap object, `ObjTuple` ([Q-representation]), which the garbage collector in `src/gc.c` must know how to visit, the same as `ObjArray`.
 - One opcode to build a tuple from the top N values on the stack, and one to read the item at a fixed position.
 - The array opcode `OP_ARRAY` carries its count in one byte, and an array literal with more than 255 items is a compile error (`Too many elements in array literal.`). A tuple opcode built the same way would have the same limit.
-- `valuesEqual` in `src/value.c` compares objects by identity. Tuple equality needs an item by item comparison.
+- `valuesEqual` in `src/value.c` compares objects by identity, so it can't be used for tuples. The compiler knows the item types, and compares the items one by one, calling `equals` where `==` on that type would. Each side is evaluated once.
 - `@print`, `@println` and `@typeof` each get a tuple case. The proposed print format is `(1, 2)`, matching how arrays print (`[1, 2, 3]`), and `(1,)` for one item.
 
 #### Part 4: Docs and tooling
@@ -171,7 +173,7 @@ This plan is preliminary. It names the parts of the code that are expected to ch
 ### Existing Syntax Or Behavior
 
 - Every new form is a compile error today (see Problem Statement), so no valid program changes meaning. `(x)` and `()` are unchanged.
-- `==` on two objects compares identity. `@println([1, 2] == [1, 2]);` prints `false`. Tuples would be the first object type whose `==` looks inside it, so tuples and arrays would behave differently. See [Q-equality].
+- `==` on two objects compares identity. `@println([1, 2] == [1, 2]);` prints `false`. Tuples would be the first built-in object type whose `==` looks inside it, so tuples and arrays would behave differently ([Q-equality]).
 
 ### Related Proposals
 
@@ -289,6 +291,18 @@ Prints `true`, `true`, `false`.
 
 Compile error because the two sides are different types. Exit code 65.
 
+##### NEW: tests/run/tuples/tuple_equality_item_without_eq.krb
+
+```kirby
+fun main(): unit {
+    @println(([1], 2) == ([1], 2));
+}
+```
+
+###### Expected Outcome
+
+Compile error that the list item does not implement `Eq`. Exit code 65.
+
 ##### NEW: tests/run/tuples/tuple_wrong_item_type.krb
 
 ```kirby
@@ -353,13 +367,22 @@ can tell it apart from an array. Other languages do the same: CPython has
 
 <!-- [Q-equality]: #q-how-does-tuple-equality-compare-items -->
 
-**Status:** Open
+**Status:** Answered
 
 The sketch says equality is "based on the items equality". Today `==` on two objects asks whether they are the same object (`valuesEqual` in `src/value.c`). `@println([1, 2] == [1, 2]);` prints `false`. Two structs that both `impl Eq` are compared by `==` through their `equals` method ([PR #176](https://github.com/kirbylang/kirbylang/pull/176); described in the [Generic Types Proposal] Part 1.4).
 
 Options: (a) Items are compared the way `==` compares that item's type today: numbers, bools, and strings by value, nested tuples item by item, and anything else by identity. (b) Items are compared through `Eq` where the item's type has one. The [Generic Types Proposal] 10.4 is answered, so `==` on a struct already works this way.
 
 Changing arrays is out of scope here. The [Collection Methods Proposal] will make lists and arrays compare their contents through `Eq` ([Q-list-equality]), which favors (b).
+
+#### Answer
+
+(b), for now. Items are compared through `Eq`, and every item's type must
+implement it. Comparing tuples that hold a list or an array is a compile error,
+although `==` on two lists on their own compiles and compares identity. The
+[Collection Methods Proposal] will make lists and arrays compare their contents
+and implement `Eq` ([Q-list-equality]), and such tuples can be compared from
+then on. No program that works before that change behaves differently after it.
 
 ### **Q:** Is `unit` the empty tuple?
 
