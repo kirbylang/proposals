@@ -59,20 +59,24 @@ monomorphization would then make redundant.
 | ---- | ------------------------------------------------------------------------------ | --------------------------------------------------------------------- |
 | 1    | [Primitive Impls]: calls on values whose type is known                         |                                                                       |
 | 2    | [Enums]: [Part A: plain variants][en-a]                                        |                                                                       |
-| 3    | [Destructuring]: [struct patterns][de-struct], [array patterns][de-array]      |                                                                       |
-| 4    | [Pattern Matching]                                                             | steps 2, 3                                                            |
-| 5    | [Enums]: [Part B: variants that carry values][en-b]                            | step 4                                                                |
-| 6    | [Generic Traits]                                                               |                                                                       |
-| 7    | [Enums]: [Part C: type parameters][en-c]                                       | steps 5, 6                                                            |
-| 8    | [Tooling Data]: [Part 1: the span][td-1], [Part 2: a span on every node][td-2] |                                                                       |
-| 9    | [Generic Types]: [Part 5: monomorphization][gt-5]                              | step 8. After step 6 so generic traits are specialized from the start |
-| 10   | [Collection Methods]                                                           | steps 1, 9 (and step 6 if methods go through `Iterator[T]`)           |
-| 11   | [Result], [Map], [For-Each]: [Part C][fe-c]                                    | steps 6, 7                                                            |
-| 12   | [Modules], with [Projects]                                                     | step 9                                                                |
+| 3    | [Tuples]                                                                       |                                                                       |
+| 4    | [Destructuring]: [struct patterns][de-struct], [array patterns][de-array]      |                                                                       |
+| 5    | [Pattern Matching]                                                             | steps 2, 4                                                            |
+| 6    | [Enums]: [Part B: variants that carry values][en-b]                            | step 5                                                                |
+| 7    | [Generic Traits]                                                               |                                                                       |
+| 8    | [Enums]: [Part C: type parameters][en-c]                                       | steps 6, 7                                                            |
+| 9    | [Tooling Data]: [Part 1: the span][td-1], [Part 2: a span on every node][td-2] |                                                                       |
+| 10   | [Generic Types]: [Part 5: monomorphization][gt-5]                              | step 9. After step 7 so generic traits are specialized from the start |
+| 11   | [Collection Methods]                                                           | steps 1, 10 (and step 7 if methods go through `Iterator[T]`)          |
+| 12   | [Result], [Map], [For-Each]: [Part C][fe-c]                                    | steps 7, 8                                                            |
+| 13   | [Modules], with [Projects]                                                     | step 10                                                               |
 
-[Tuples] and [Tuple Structs] have no step. They need nothing (tuple structs need
-tuples) and can be built any time after step 1. Their dispatch question
-([Q-category]) follows step 1.
+Tuples come before Destructuring in this order, though struct and array
+patterns don't need them.
+
+[Tuple Structs] has no step. It needs tuples and can be built any time after
+step 3. The dispatch question for tuples and tuple structs ([Q-category])
+follows step 1.
 
 ## Tooling
 
@@ -130,7 +134,7 @@ None.
 - **Epics:** generic-types: type parameters → trait bounds → monomorphization
   → modules. Four stages.
 - **Standard library methods:** primitive-impls (step 1, built) and monomorphization
-  (step 9) → collection-methods. A generic method that calls `toString` on an
+  (step 10) → collection-methods. A generic method that calls `toString` on an
   item works for numbers and strings only after monomorphization.
 - **Generic traits:** generic-types: type parameters, trait bounds →
   generic-traits → for-each: everything else (`Iterator[T]`). It is a
