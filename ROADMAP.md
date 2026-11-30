@@ -22,7 +22,7 @@ This is a high level view of the proposals and how they relate to each other.
 | Stage | Proposal                                                                  | Needs                                                                                                    | Status      | Notes                                                                                                                                                |
 | ----- | ------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 1     | [Tuples]                                                                  |                                                                                                          | Ready       |                                                                                                                                                      |
-| 1     | [Enums]: [Part A: plain variants][en-a]                                   |                                                                                                          | Ready       |                                                                                                                                                      |
+| 1     | [Enums]: [Part A: plain variants][en-a]                                   |                                                                                                          | Done        | [PR #202]                                                                                                                                            |
 | 1     | [Destructuring]: [struct patterns][de-struct], [array patterns][de-array] |                                                                                                          | Ready       |                                                                                                                                                      |
 | 1     | [For-Each]: [Part A: arrays][fe-a], [Part B: ranges][fe-b]                |                                                                                                          | Ready       |                                                                                                                                                      |
 | 1     | [String Encoding]                                                         |                                                                                                          | Ready       |                                                                                                                                                      |
@@ -105,7 +105,7 @@ None.
 | [Type Info]              | epic     | Not started |
 | [Collection Methods]     | feature  | Not started |
 | [Destructuring]          | feature  | Not started |
-| [Enums]                  | feature  | Not started |
+| [Enums]                  | feature  | Partial     |
 | [For-Each]               | feature  | Not started |
 | [Generic Traits]         | feature  | Not started |
 | [Map]                    | feature  | Not started |
@@ -246,6 +246,7 @@ proposal, and generic types doesn't reopen.
 [PR #176]: https://github.com/kirbylang/kirbylang/pull/176
 [PR #178]: https://github.com/kirbylang/kirbylang/pull/178
 [PR #192]: https://github.com/kirbylang/kirbylang/pull/192
+[PR #202]: https://github.com/kirbylang/kirbylang/pull/202
 [gt-4]: ./proposals/generic-types/PROPOSAL.md#part-4--trait-bounds
 [gt-5]: ./proposals/generic-types/PROPOSAL.md#part-5--monomorphization
 [td-1]: ./proposals/tooling-support-data/PROPOSAL.md#part-1--the-span
