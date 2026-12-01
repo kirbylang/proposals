@@ -9,7 +9,7 @@ from_commit: 90ca32cd
 
 This proposal is less settled than most in this repository, and it stays
 that way on purpose. The goal isn't `arr.filter(fn)` specifically — it's
-figuring out what category lists and arrays (and, eventually, tuples, `Set`,
+figuring out what category lists and arrays (and tuples, and eventually `Set`,
 and `Map`/`Dict`) belong to, and what methods they should have. Lists and
 arrays already have a first set of methods, built with the same mechanism as
 primitive types. Designing more before the open questions are answered would be
@@ -79,8 +79,9 @@ What is missing:
   lists compares identity ([Q-list-equality]). Both are answered below.
 - Filling a bounded type parameter with a list or array. This waits for
   monomorphization.
-- Methods for `Set`, `Map` and tuples, none of which exist. `Map` is designed in
-  the [Map Proposal] and tuples in the [Tuples Proposal]. `Set` has no design.
+- Methods for tuples, which have none, and for `Set` and `Map`, which do not
+  exist. Tuples are built ([Tuples Proposal]). `Map` is designed in the
+  [Map Proposal]. `Set` has no design.
 
 User code can not write these impls.
 
@@ -105,7 +106,7 @@ Everything below is a candidate direction, not a decision — see
 ### Part 1 — Name the category
 
 Introduce **collection type** as a term for this family — lists and arrays
-today; tuples, `Set`, and `Map`/`Dict` prospectively — distinct from
+and tuples today; `Set` and `Map`/`Dict` prospectively — distinct from
 [Primitive Impls Proposal]'s "primitive type." Whether "collection type" is
 even one coherent category, or actually two with different needs, is
 [Q-category].
@@ -140,8 +141,8 @@ exist — have somewhere to attach methods to.
 **Status:** Open
 
 Arrays, `Set`, and `Map`/`Dict` are all dynamically sized and mutable.
-A tuple, once it exists, is likely fixed-size and its element types likely
-fully known at compile time (`(f64, string)` and `(f64, f64)` would be
+A tuple is fixed-size and its item types are
+known at compile time (`(f64, string)` and `(f64, f64)` would be
 different concrete types) — closer in shape to a primitive than to an
 array. Lumping all four together as "collection types" may be grouping two
 different problems under one name.

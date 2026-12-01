@@ -108,7 +108,7 @@ fun describe(n: f64): string {
 Patterns are the ones from the [Destructuring Proposal], plus patterns that can fail to fit. They can be added in stages, according to what each one depends on:
 
 - **Needs nothing new.** A literal (`1`, `"a"`, `true`), a name that takes whatever value is there, and the placeholder `_`.
-- **Needs the destructuring work.** Struct and array patterns, and tuple and tuple struct patterns once those exist, all of which can be nested.
+- **Needs the destructuring work.** Struct and array patterns, tuple patterns, and tuple struct patterns once tuple structs exist, all of which can be nested.
 - **Needs enums.** A variant, with or without patterns for the values it carries, like `Colors::Red` or `Shape::Circle(radius)`. See the [Enums Proposal]. Whether the enum name is needed in front of the variant is [Q-bare-variants].
 - **Later candidates.** A condition on an arm (`pattern if condition`), several patterns for one arm, a range of values, and a name that also captures the whole value. See [Q-first-version].
 

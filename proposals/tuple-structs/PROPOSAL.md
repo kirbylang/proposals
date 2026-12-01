@@ -199,7 +199,9 @@ This plan is preliminary. It names the parts of the code that are expected to ch
 
 #### Part 2: Reading a field by position
 
-- Reading `.0` is shared with the [Tuples Proposal], Part 1. This proposal depends on it, including the scanner change that makes `self.0.1` work ([Q-nested-access-tuples]).
+- Reading `.0` is shared with tuples, which are built ([Tuples Proposal]). The parser accepts a number after a `.`, and the scanner reads `self.0.1` as two positions ([Q-nested-access-tuples]).
+- The type checker only allows a position on a tuple type, and rejects every assignment to a position. Both rules need to allow tuple structs.
+- `OP_GET_TUPLE_ITEM` only reads tuples, so reading a tuple struct's field needs either a wider instruction or another one.
 
 #### Part 3: Type checker
 
@@ -228,7 +230,7 @@ This plan is preliminary. It names the parts of the code that are expected to ch
 
 ### Related Proposals
 
-- [Tuples Proposal] — this proposal depends on it for reading an item by position, and for the answer to [Q-nested-access-tuples]. Tuple items cannot be assigned to ([Q-mutability-tuples]), which matches a field here that is not marked `var`.
+- [Tuples Proposal] — built. This proposal uses its syntax for reading by position, and its answer to [Q-nested-access-tuples]. Tuple items cannot be assigned to ([Q-mutability-tuples]), which matches a field here that is not marked `var`.
 - [Destructuring Proposal] — `let Value(v) = x;` is a destructuring pattern. It depends on this proposal.
 - [Pattern Matching Proposal] — tuple struct patterns depend on this proposal.
 - [Enums Proposal] — a variant like `Bool(bool)` is a close relative of a tuple struct. Both need positional fields, and the two should share how they are stored and how they are written. A variant is written with the enum's name and `::`, as in `Shape::Circle(1)`.

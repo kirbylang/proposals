@@ -115,7 +115,7 @@ This declares `a`, `b`, and `c` from the first three items in order. Each has th
 
 ### Tuple and tuple struct patterns
 
-`let (a, b) = pair;` and `let Value(v) = val;` are the same idea for tuples and tuple structs. They are listed so the design leaves room for them. They can only be built once the [Tuples Proposal] and the [Tuple Structs Proposal] exist.
+`let (a, b) = pair;` and `let Value(v) = val;` are the same idea for tuples and tuple structs. They are listed so the design leaves room for them. Kirby has tuples ([Tuples Proposal]), so tuple patterns can be built. Tuple struct patterns wait for the [Tuple Structs Proposal].
 
 ### Nesting and ignoring
 
@@ -184,7 +184,7 @@ This plan is preliminary. It names the parts of the code that are expected to ch
 ### Related Proposals
 
 - [Lists Proposal] — a fixed size array `[T; n]` has its length in its type, so a pattern of the wrong length can be a compile error instead of a run time error. A list `[T]` keeps the run time check ([Q-array-mismatch]).
-- [Tuples Proposal] — tuple patterns depend on it.
+- [Tuples Proposal] — tuple patterns build on it. It is built.
 - [Tuple Structs Proposal] — tuple struct patterns depend on it.
 - [Pattern Matching Proposal] — depends on this proposal. It reuses the pattern nodes and adds patterns that can fail, such as literals and enum variants.
 - [Enums Proposal] — an enum variant can not be taken apart by `let`, because the value might be a different variant. That is done with `match`.

@@ -715,7 +715,8 @@ Type *typeSubstituteGenericParams(Type *type, Type **bindings, int count);
 It recurses into lists, arrays, function parameter and return types, and the type
 arguments of struct instances. `typeBindGenericParams`, `typeFindGenericParam` and
 `typeGenericParamCount` recurse the same way, and `typeEraseGenericParams` turns
-what is left into unknown. Only opaque parameters are skipped.
+what is left into unknown. Only opaque parameters are skipped. They also
+recurse into the item types of a tuple ([PR #205]).
 
 ### 3.7 A caution that still holds
 
@@ -1460,6 +1461,10 @@ but more stable across compiler versions. This interacts with how the
 
 ### 10.9 Tuple and enum types in substitution and monomorphization
 
+**Tuples answered:** (a), built in [PR #205]. The substitution helper and the
+functions beside it recurse into a tuple's item types ([Q-nested-types]).
+Specializing for tuple types comes with Part 5. **Still open for enums.**
+
 **Question:** how do tuple types and enum types fit into the substitution
 helper (3.6) and the specializer (Part 5)?
 **Options:** (a) treat both as ordinary kinds of type from the start. The
@@ -1467,17 +1472,15 @@ helper recurses into a tuple's item types and into the type arguments of an
 enum, and an enum declared with type parameters is specialized the way a
 generic struct is; (b) leave them out of the first version, so
 `[(f64, f64)]` and `Option[T]` are rejected until a later change.
-**Why open:** the [Tuples Proposal] adds a type compared by its parts (like
-function and array types) whose parts can contain type parameters, and the
-[Enums Proposal] adds a named type (like a struct) that can have type
-parameters itself: `Option[T]` and `Result[T, E]`. `@argv`, `@prompt` and
-`@stdin` have no signature until `Option[T]` exists (`docs/TYPES.md`). Both need the same "write it once, call it
-everywhere" treatment that 3.6 gives the existing kinds, or one path will
-miss a case. (a) costs more up front. (b) is smaller, but leaves `Option[T]`
-unavailable, and that is what the natives pending it need. The [Map Proposal]
-(`Map[K, V]`) and the [Result Proposal] (natives that return `Result[T, E]`)
-need the same treatment, and the second also needs native signatures to be able
-to write a generic enum type.
+**Why open:** the [Enums Proposal] adds a named type (like a struct) that can
+have type parameters itself: `Option[T]` and `Result[T, E]`. `@argv`, `@prompt`
+and `@stdin` have no signature until `Option[T]` exists (`docs/TYPES.md`). Enums
+need the same "write it once, call it everywhere" treatment that 3.6 gives the
+existing kinds, or one path will miss a case. (a) costs more up front. (b) is
+smaller, but leaves `Option[T]` unavailable, and that is what the natives pending
+it need. The [Map Proposal] (`Map[K, V]`) and the [Result Proposal] (natives that
+return `Result[T, E]`) need the same treatment, and the second also needs native
+signatures to be able to write a generic enum type.
 
 ### 10.10 Calling a static trait method hidden by the type's own
 
@@ -1598,6 +1601,7 @@ just build                 # produces build/debug/krb
 ## Link References
 
 [PR #169]: https://github.com/kirbylang/kirbylang/pull/169
+[PR #205]: https://github.com/kirbylang/kirbylang/pull/205
 [PR #170]: https://github.com/kirbylang/kirbylang/pull/170
 [PR #176]: https://github.com/kirbylang/kirbylang/pull/176
 [box.krb]: ./examples/box.krb
@@ -1615,5 +1619,6 @@ just build                 # produces build/debug/krb
 [Map Proposal]: ../map/PROPOSAL.md
 [Result Proposal]: ../result/PROPOSAL.md
 [Lists Proposal]: ../lists/PROPOSAL.md
+[Q-nested-types]: ../tuples/PROPOSAL.md#q-can-a-tuple-type-be-used-inside-other-types
 [Q-equality-tuples]: ../tuples/PROPOSAL.md#q-how-does-tuple-equality-compare-items
 [Q-equality-enums]: ../enums/PROPOSAL.md#q-how-does-equality-work-on-enums

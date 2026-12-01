@@ -9,6 +9,7 @@
 - ✅ [lists](/proposals/lists/PROPOSAL.md)
 - ✅ [top-level-declarations](/proposals/top-level-declarations/PROPOSAL.md)
 - ✅ [primitive-impls](/proposals/primitive-impls/PROPOSAL.md)
+- ✅ [tuples](/proposals/tuples/PROPOSAL.md)
 
 ## Draft
 
@@ -36,7 +37,6 @@ Grouped by category. See the [roadmap](/ROADMAP.md) for what each category means
 - [strings](/proposals/strings/PROPOSAL.md)
 - [trait-types](/proposals/trait-types/PROPOSAL.md)
 - [tuple-structs](/proposals/tuple-structs/PROPOSAL.md)
-- [tuples](/proposals/tuples/PROPOSAL.md)
 - [unimplemented](/proposals/unimplemented/PROPOSAL.md)
 - [generic-traits](/proposals/generic-traits/PROPOSAL.md)
 

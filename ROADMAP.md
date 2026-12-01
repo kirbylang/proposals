@@ -21,7 +21,7 @@ This is a high level view of the proposals and how they relate to each other.
 
 | Stage | Proposal                                                                  | Needs                                                                                                    | Status      | Notes                                                                                                                                                |
 | ----- | ------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1     | [Tuples]                                                                  |                                                                                                          | Ready       |                                                                                                                                                      |
+| 1     | [Tuples]                                                                  |                                                                                                          | Done        | [PR #205]                                                                                                                                            |
 | 1     | [Enums]: [Part A: plain variants][en-a]                                   |                                                                                                          | Done        | [PR #202]                                                                                                                                            |
 | 1     | [Destructuring]: [struct patterns][de-struct], [array patterns][de-array] |                                                                                                          | Ready       |                                                                                                                                                      |
 | 1     | [For-Each]: [Part A: arrays][fe-a], [Part B: ranges][fe-b]                |                                                                                                          | Ready       |                                                                                                                                                      |
@@ -31,7 +31,7 @@ This is a high level view of the proposals and how they relate to each other.
 | 1     | [Trait Types]                                                             |                                                                                                          | Ready       |                                                                                                                                                      |
 | 1     | [Unimplemented]                                                           |                                                                                                          | Ready       |                                                                                                                                                      |
 | 2     | [Generic Traits]                                                          | generic-types: type parameters, trait bounds                                                             | Ready       | Traits with their own type parameters, and impls on generic types. Draft                                                                             |
-| 2     | [Tuple Structs]                                                           | tuples                                                                                                   | Not started |                                                                                                                                                      |
+| 2     | [Tuple Structs]                                                           | tuples                                                                                                   | Ready       |                                                                                                                                                      |
 | 2     | [Pattern Matching]                                                        | destructuring: struct and array patterns; enums: plain variants                                          | Not started | Tuple patterns in `match` follow destructuring's                                                                                                     |
 | 2     | [Strings]                                                                 | string-encoding                                                                                          | Not started |                                                                                                                                                      |
 | 3     | [Destructuring]: [tuple and tuple struct patterns][de-tuple]              | tuples, tuple-structs                                                                                    | Not started |                                                                                                                                                      |
@@ -120,7 +120,7 @@ None.
 | [Strings]                | feature  | Not started |
 | [Trait Types]            | feature  | Not started |
 | [Tuple Structs]          | feature  | Not started |
-| [Tuples]                 | feature  | Not started |
+| [Tuples]                 | feature  | Done        |
 | [Unimplemented]          | feature  | Not started |
 | [Debugger]               | tooling  | Not started |
 | [Embedded Library]       | tooling  | In progress |
@@ -251,6 +251,7 @@ proposal, and generic types doesn't reopen.
 [PR #178]: https://github.com/kirbylang/kirbylang/pull/178
 [PR #192]: https://github.com/kirbylang/kirbylang/pull/192
 [PR #202]: https://github.com/kirbylang/kirbylang/pull/202
+[PR #205]: https://github.com/kirbylang/kirbylang/pull/205
 [gt-4]: ./proposals/generic-types/PROPOSAL.md#part-4--trait-bounds
 [gt-5]: ./proposals/generic-types/PROPOSAL.md#part-5--monomorphization
 [td-1]: ./proposals/tooling-support-data/PROPOSAL.md#part-1--the-span

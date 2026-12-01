@@ -73,7 +73,7 @@ Other facts that shape the design:
 - **The loop node has four parts.** `NODE_FOR` holds `init`, `condition`, `increment` and `body` (`src/ast.h`, `src/parser.c`), and `break` and `continue` already work in it (`tests/run/flow_control/for_continue.krb`).
 - **Lists can change while read.** `@listPush`, `@listPop`, `@listInsert`, `@listRemove` and `@listClear` all change a list in place, so a loop over a list has to say what happens if the body does. An array `[T; n]` cannot change length.
 
-Collections that are coming make the gap bigger. The [Map Proposal] has no way to look at all entries without `@mapKeys`, the [String Encoding Proposal] needs a character by character walk that is easy to get wrong, and the [Tuples Proposal] and [Destructuring Proposal] design patterns that a loop should be able to use.
+Collections that are coming make the gap bigger. The [Map Proposal] has no way to look at all entries without `@mapKeys`, the [String Encoding Proposal] needs a character by character walk that is easy to get wrong, and the [Destructuring Proposal] designs patterns, including ones for tuples ([Tuples Proposal]), that a loop should be able to use.
 
 ## Proposed Changes
 

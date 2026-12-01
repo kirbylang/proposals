@@ -1,13 +1,19 @@
 ---
-status: Draft
+status: Closed
 category: feature
 created: 2026-09-20
-from_commit: 2f96a2e
+from_commit: a3c1dd01
 ---
 
 # Proposal: Tuples
 
-This proposal adds tuples to Kirby: fixed size groups of values where each value can have a different type. A tuple is written `(a, b, c)`, its type is written `(A, B, C)`, and its items are read by position, like `values.0`. This is a skeleton built from [Issue #33], which is a rough sketch, so the details are expected to change.
+Kirby has tuples: fixed size groups of values where each value can have a
+different type. A tuple is written `(a, b, c)`, its type is written
+`(A, B, C)`, and its items are read by position, like `values.0`.
+
+It was implemented and merged in [PR #205]. The sections below describe that
+implementation. Work that is left belongs to other proposals
+([What Is Left](#what-is-left)).
 
 ---
 
@@ -15,7 +21,7 @@ This proposal adds tuples to Kirby: fixed size groups of values where each value
 
 ### Living Document
 
-This proposal is a living document while in Draft status. It's an ongoing process to understand the changes being proposed and what impacts they will have. That research is largely tracked in the form of [Questions].
+This proposal is Closed. It records what was built and why.
 
 ### Linking
 
@@ -27,8 +33,9 @@ Technical terms are kept to a minimum. Where a term is unavoidable, it is define
 
 ### Existing vs Proposed Behaviors
 
-- When the proposal text says Kirby "does" or "has" something, that is true for the current implementation.
-- When the proposal text says Kirby "should" or "will" do something, that is true after changes presented in this proposal.
+- When the proposal text says Kirby "does" or "has" something, that is true for the current implementation. Examples were run on the `from_commit`.
+- When the proposal text says Kirby "will" do something, another proposal plans it.
+- The [Questions] are kept as they were asked, so they describe Kirby from before [PR #205].
 
 ### Code & Changes
 
@@ -38,294 +45,175 @@ Technical terms are kept to a minimum. Where a term is unavoidable, it is define
 
 ## Problem Statement
 
-Kirby has two ways to group values today. Neither fits the case of "a few values of different types, with no declaration":
+Before [PR #205], Kirby had two ways to group values. Neither fit the case of "a
+few values of different types, with no declaration":
 
-- **Arrays** (`[T]`) hold any number of items, but every item must have the same type. Verified against `from_commit`: `let a = [1, "a"];` is the compile error `Expected string, got i64.`
-- **Structs** can hold different types, but every group needs a `struct` declaration, named fields, and a `Name { field: value }` literal. A function that wants to return two values has to declare a struct first.
+- **Lists and arrays** hold many items, but every item must have the same type.
+- **Structs** can hold different types, but every group needs a `struct`
+  declaration, named fields, and a `Name { field: value }` literal. A function
+  that wanted to return two values had to declare a struct first.
 
-[Issue #33] proposes tuples:
+[Issue #33] proposed tuples. Its sketch used a `number` type, which Kirby does
+not have. It has ten number kinds instead ([Sized Number Types Proposal]).
 
-```kirby
-let values: (number, number, number, number) = (100, 405, 10, 84);
+## What Is Built
 
-@println(values.0); // 100
-@println(values.1); // 405
-@println(values.2); // 10
-@println(values.3); // 84
-@println(values.4); // Compile Error: (number, number, number, number) does not have field `4` (or similar wording)
-```
+### 1. Literals and types
 
-`number` is not a type in user code: `let x: number = 1;` reports `Unknown type.` Kirby has ten number kinds instead ([Sized Number Types Proposal]). A whole number literal such as `100` is an `i64` and a decimal literal such as `1.5` is an `f64`, so `(100, 405)` would be an `(i64, i64)`. Examples in this proposal use `i64` and `f64`.
-
-None of the sketch works today. Verified against a clean build of `from_commit`:
-
-```
-let t = (1, 2);                 // Error at ',': Expect ')' after expression.
-let t: (f64, f64) = (1, 2);     // Error at '(': Expect type name.
-@println((0,));                 // Error at ',': Expect ')' after expression.
-@println(s.0);                  // Error at '0': Expect property name after '.'.  (s is a struct)
-```
-
-Two things that already exist shape the design:
-
-1. **`()` is already a value.** It is the unit value, added in 0.4.0. The parser function `grouping()` in `src/parser.c` checks for `)` straight after `(` and returns a unit literal. At run time unit is `nil`: `let u = (); @println(u);` prints `nil`.
-2. **`(x)` is already a grouping**, meaning parentheses around one expression, like `(1 + 2) * 3`. A tuple with one item has to be told apart from it. The issue does this with a trailing comma: `(0,)` is a tuple and `(0)` is a grouping.
-
-## Proposed Changes
-
-### Literals and types
-
-- A tuple literal is two or more expressions in parentheses: `(1, "a")`. One item needs a trailing comma: `(1,)`.
-- `(x)` stays a grouping and `()` stays the unit value. Neither changes.
-- A tuple type is written the same way: `(f64, string)`, and `(f64,)` for one item.
-- Tuple types are compared by their parts. `(f64, string)` is the same type wherever it is written, and order matters. This is the same rule Kirby already uses for function types and array types. Structs are different: two structs are the same type only if they are the same declaration.
+- A tuple literal is two or more expressions in parentheses: `(1, "a")`. One
+  item needs a trailing comma: `(1,)`.
+- `(x)` is still a grouping and `()` is still the unit value.
+- A tuple type is written the same way: `(f64, string)`, and `(f64,)` for one
+  item.
+- Tuple types are compared by their parts. `(f64, string)` is the same type
+  wherever it is written, and order matters.
+- A tuple has at most 255 items.
 
 ```kirby
 fun sumAndProduct(a: f64, b: f64): (f64, f64) = (a + b, a * b);
 
-let result = sumAndProduct(3, 4);
+fun main(): unit {
+    let result = sumAndProduct(3, 4);
 
-@println(result.0); // 7
-@println(result.1); // 12
-
-let entry: (string, f64) = ("apples", 3);
+    @println(result.0); // 7
+    @println(result.1); // 12
+}
 ```
 
-### Reading items
+### 2. Tuple types inside other types
 
-- `values.0`, `values.1`, and so on read an item by position. The position is written in the source, not calculated, so the compiler knows which item is read and what its type is.
-- A position past the end is a compile error. The issue suggests wording like "does not have field `4`".
-- `values[0]` is a compile error: "Tuples can not be indexed". There is already a compile time error of this kind for structs: `let s = S { x: 1 }; @println(s[0]);` reports `Can't index into a S.`
-- An item cannot be assigned to: `values.0 = 5` is a compile error ([Q-mutability]).
-
-### Equality
-
-`==` and `!=` compare two tuples item by item:
+A tuple type can be used wherever a type is, including inside lists, arrays,
+struct fields, generic arguments and type aliases.
 
 ```kirby
-@assert((1, 2, 3) == (1, 2, 3), "Tuple equality is based on the items equality");
-@assert((1, 2, 3) != (4, 5, 5), "Tuple equality is based on the items equality");
+struct Box[T] {
+    pub value: T;
+}
+
+type Pair[T] = (T, T);
+
+fun second[T](pair: Pair[T]): T = pair.1;
+
+fun main(): unit {
+    let points: [(f64, f64)] = [(0, 1), (2, 3)];
+    let boxed: Box[(i64, string)] = Box { value: (1, "a") };
+
+    @println(points[1].0); // 2
+    @println(boxed.value.1); // a
+    @println(second(("x", "y"))); // y
+}
 ```
 
-Every item's type must implement `Eq`, or the comparison is a compile error. A
-nested tuple is allowed when its own items are ([Q-equality]).
+A type parameter inside a tuple type is filled in item by item. A value that
+gives one parameter two types is a compile error, such as an `(i64, string)`
+passed as `(T, T)`.
 
-### Length
+### 3. Number literals
 
-A tuple has no length native. Its length is part of its type ([Q-len]).
+A number in a tuple literal takes its type from the matching item. The type can
+come from what is expected, from the other side of `==` or `!=`, or from the
+other branch of an `if`/`else`. A number that doesn't fit is a compile error.
 
-### Goals and Non Goals
+```kirby
+fun main(): unit {
+    let p: (u8, i64) = (1, 2);
 
-What this proposal covers:
+    @println(p == (1, 2)); // true
+}
+```
 
-- Tuple literals, including the trailing comma rule for one item
-- Tuple types, compared by their parts
-- Reading an item by position, checked at compile time
-- `==` and `!=` between tuples of the same type, when every item's type implements `Eq`
+### 4. Reading items
 
-The following is intentionally left out of scope for this proposal:
+- `values.0`, `values.1`, and so on read an item by position. The position is
+  written in the source, so the compiler knows the item's type.
+- `nested.0.1` reads an item of an item.
+- A position past the end is a compile error:
+  `(i64, i64) does not have field '2'.`
+- `values[0]` is a compile error: `Tuples can not be indexed.`
+- An item can't be assigned to: `Tuple items can't be assigned.`
+- Sometimes the checker doesn't know a value's type. Reading a position that the
+  value doesn't have is then a run time error:
+  `Value has no tuple position 2.`
 
-- Taking a tuple apart into named variables, such as `let (a, b) = t;`. See the [Destructuring Proposal].
-- Matching on a tuple's shape. See the [Pattern Matching Proposal].
-- Methods and `impl` blocks on tuples. See the [Collection Methods Proposal].
-- Naming the items of a tuple
-- Reading an item by a position that is calculated at run time
-- Assigning to an item
-- A length native
-- Tuples implementing `Eq`, so a tuple has no `.equals` and does not meet a `T: Eq` bound
-- An empty tuple, and writing the `unit` type as `()`
-- Joining or splitting tuples
-- Tuple types inside other types, like `[(f64, f64)]` or `Box[(f64, f64)]`. See the [Generic Types Proposal].
+### 5. Equality
 
-### Implementation Plan
+`==` and `!=` compare two tuples of the same type item by item. Each side is
+evaluated once, and comparing stops at the first pair that differs. Every item's
+type must implement `Eq`, or the comparison is a compile error. A nested tuple is
+allowed when its own items are.
 
-This plan is preliminary. It names the parts of the code that are expected to change so the size of the work is visible.
+```kirby
+fun main(): unit {
+    @println((1, 2) == (1, 2)); // true
+    @println((1, 2) != (1, 3)); // true
+}
+```
 
-#### Part 1: Scanner and parser
+A comparison needs room for local values while it runs. A very large one is the
+compile error `Tuples are too large to compare.`
 
-- In `grouping()` in `src/parser.c`, after the first expression, a `,` starts a tuple literal instead of expecting `)`.
-- The type parser accepts `(` at the start of a type.
-- `.` followed by a number is accepted as a property access. The scanner needs a change here. `number()` in `src/scanner.c` reads digits and then an optional `.` and more digits, so `pair.0.1` is scanned as `pair`, `.`, and the single number `0.1` (verified with `krb lex`). After a `.` token it should read only whole number digits ([Q-nested-access]).
+### 6. Printing
 
-#### Part 2: AST and type checker
+`@print` and `@println` write a tuple as its items in parentheses, `(1, a)`, with
+`(1,)` for one item. A tuple with any item types can be printed. Items are written
+the way printing a list writes them, so a struct's `toString` is not called.
+`@typeof` gives `"tuple"`.
 
-- New AST node kinds for a tuple literal and a tuple type. The property access node accepts a number as its name.
-- A new type kind, `TYPE_TUPLE`, in `src/types.h`. It holds the item types. `typesEqual` and `typeToString` in `src/types.c` get a case for it.
-- `typchkInferGet` allows `.name` on a struct, and on a value with methods (primitives, lists and arrays). It needs a tuple branch that checks the position and returns the item's type.
-- Assigning to a tuple item is rejected.
-- `==` and `!=` are allowed when both sides are the same tuple type and every item's type implements `Eq`, looking inside nested tuples.
+A tuple can't be interpolated into a string, because it doesn't implement
+`Display`.
 
-#### Part 3: Compiler and virtual machine
+### 7. How it works
 
-- A new kind of heap object, `ObjTuple` ([Q-representation]), which the garbage collector in `src/gc.c` must know how to visit, the same as `ObjArray`.
-- One opcode to build a tuple from the top N values on the stack, and one to read the item at a fixed position.
-- The array opcode `OP_ARRAY` carries its count in one byte, and an array literal with more than 255 items is a compile error (`Too many elements in array literal.`). A tuple opcode built the same way would have the same limit.
-- `valuesEqual` in `src/value.c` compares objects by identity, so it can't be used for tuples. The compiler knows the item types, and compares the items one by one, calling `equals` where `==` on that type would. Each side is evaluated once.
-- `@print`, `@println` and `@typeof` each get a tuple case. The proposed print format is `(1, 2)`, matching how arrays print (`[1, 2, 3]`), and `(1,)` for one item.
+- The scanner reads only whole number digits straight after a `.`, so `0.1`
+  there is two positions.
+- `TYPE_TUPLE` in `src/types.h` holds the item types.
+- A tuple is its own heap object, `ObjTuple`.
+- `OP_TUPLE` builds a tuple from the top values on the stack. `OP_GET_TUPLE_ITEM`
+  reads the item at a fixed position.
+- `==` is compiled to item reads, comparisons and jumps. There is no instruction
+  that compares two tuples.
 
-#### Part 4: Docs and tooling
+## What Is Left
 
-- `docs/TYPES.md` gains a Tuples section, and "Tuples" moves from Future State to a release in `docs/CHANGELOG.md`.
-- Check the VS Code extension for anything that needs updating.
+| Work                                                        | Where it belongs                                       |
+| ----------------------------------------------------------- | ------------------------------------------------------ |
+| Taking a tuple apart, such as `let (a, b) = t;`             | [Destructuring Proposal]                               |
+| Matching on a tuple                                         | [Pattern Matching Proposal]                            |
+| Methods on tuples                                           | [Collection Methods Proposal]                          |
+| `contains` finding an equal tuple in a list                 | [Collection Methods Proposal] ([Q-list-equality])      |
+| Comparing tuples that hold a list or an array               | [Collection Methods Proposal] ([Q-list-equality])      |
+| Reading a tuple struct's field by position                  | [Tuple Structs Proposal]                               |
+| Specializing generic code used with tuple types             | [Generic Types Proposal] Part 5                        |
+
+No proposal plans tuples implementing `Eq` or `Display`, named items, assigning
+to an item, a length native, joining or splitting tuples, an empty tuple, or
+writing the `unit` type as `()`.
 
 ## Impacts
 
 ### Existing Syntax Or Behavior
 
-- Every new form is a compile error today (see Problem Statement), so no valid program changes meaning. `(x)` and `()` are unchanged.
-- `==` on two objects compares identity. `@println([1, 2] == [1, 2]);` prints `false`. Tuples would be the first built-in object type whose `==` looks inside it, so tuples and arrays would behave differently ([Q-equality]).
+- Every new form was a compile error before, so no valid program changed meaning.
+- Tuples are the first built-in object type whose `==` looks inside it. `==` on
+  two lists still compares identity.
 
 ### Related Proposals
 
-- [Collection Methods Proposal] — treats tuples as a possible collection type. Both proposals spell the type `(f64, string)` ([Q-type-spelling]). The question there about whether collection types are one category or two ([Q-category]) is informed by this proposal: a tuple has a fixed size and its item types are known at compile time.
+- [Collection Methods Proposal] — treats tuples as a possible collection type. Both proposals spell the type `(f64, string)` ([Q-type-spelling]). The question there about whether collection types are one category or two ([Q-category]) is informed by this one: a tuple has a fixed size and its item types are known at compile time.
 - [Primitive Impls Proposal] — `unit` has impls ([Q-unit]). The [Enums Proposal] Part C removes `nil` and `unit`'s `Display`, and `()` then prints as `()` ([Q-unit-methods]). `unit` is not the empty tuple ([Q-unit-empty]).
-- [Generic Types Proposal] — 10.4 is about `==` on objects, which tuple equality depends on. Tuple types also need to be handled by the type substitution helper in 3.6. See 10.9 there.
-- [Tuple Structs Proposal] — depends on this proposal for reading an item by position.
-- [Destructuring Proposal] — tuple patterns like `let (a, b) = t;` depend on this proposal.
-- [Pattern Matching Proposal] — tuple patterns depend on this proposal.
-- [Map Proposal] and [For-Each Proposal] — looping over a map gives a pair of key and value, which is a tuple. `for ((key, value) in map)` needs this proposal and the [Destructuring Proposal].
-- [Sized Number Types Proposal] — Closed. It added ten number kinds and no `number` type, so the sketch's `number` becomes `i64` or `f64`.
-- [Top-Level Declarations Proposal] — a tuple literal only builds data, so it would count as a comptime value when its items do, and could start a top-level `let` or `var`. The samples here that use top-level statements are converted the next time this proposal is edited ([Q-samples]).
+- [Generic Types Proposal] — 10.4 is about `==` on objects, which tuple equality depends on. The substitution helper in 3.6 covers tuple types, which answers the tuple half of 10.9.
+- [Tuple Structs Proposal] — uses the same syntax to read a field by position.
+- [Destructuring Proposal] and [Pattern Matching Proposal] — tuple patterns build on tuples.
+- [Map Proposal] and [For-Each Proposal] — looping over a map gives a pair of key and value, which is a tuple. `for ((key, value) in map)` also needs the [Destructuring Proposal].
+- [Top-Level Declarations Proposal] — a tuple literal only builds data, so it is a comptime value when its items are, and can start a top-level `let` or `var`.
 - [Formatter Proposal] — the trailing comma in a one-item tuple, `(1,)`, is what tells it apart from a grouping, so the formatter always keeps it. Whether other lists may end with a comma is [Q-trailing-format] there. A tuple literal is a list for its line breaking rules.
 
 ### Testing Plan
 
-How do we know the implemented proposal works?
-
-#### E2E Tests
-
-The E2E syntax tests should cover all valid and invalid parser/compiler/runtime error cases.
-
-##### NEW: tests/run/tuples/tuple_literal.krb
-
-```kirby
-let entry: (string, f64) = ("apples", 3);
-
-@println(entry.0);
-@println(entry.1);
-```
-
-###### Expected Outcome
-
-Prints `apples` then `3`. Exit code 0. The `3` is an `f64`, because the type says so.
-
-##### NEW: tests/run/tuples/tuple_single_item.krb
-
-```kirby
-let one = (7,);
-let grouped = (7);
-
-@println(one.0);
-@println(grouped);
-```
-
-###### Expected Outcome
-
-Prints `7` twice. `one` is a tuple with one item and `grouped` is a plain `i64`.
-
-##### NEW: tests/run/tuples/tuple_unit_unchanged.krb
-
-```kirby
-@println(());
-```
-
-###### Expected Outcome
-
-Prints the same as before this proposal: `nil` today, and `()` once the [Enums Proposal] Part C is built. Guards the unit value against the new tuple parsing.
-
-##### NEW: tests/run/tuples/tuple_nested_position.krb
-
-```kirby
-let nested = ((1, 2), 3);
-
-@println(nested.0.1);
-```
-
-###### Expected Outcome
-
-Prints `2`. Guards the `0.1` scanning problem in [Q-nested-access].
-
-##### NEW: tests/run/tuples/tuple_position_out_of_range.krb
-
-```kirby
-let t = (1, 2);
-
-@println(t.2);
-```
-
-###### Expected Outcome
-
-Compile error naming the tuple type and the position. Exit code 65. The exact message is to be decided.
-
-##### NEW: tests/run/tuples/tuple_index_with_brackets.krb
-
-```kirby
-let t = (1, 2);
-
-@println(t[0]);
-```
-
-###### Expected Outcome
-
-Compile error saying tuples can not be indexed. Exit code 65.
-
-##### NEW: tests/run/tuples/tuple_equality.krb
-
-```kirby
-@println((1, 2, 3) == (1, 2, 3));
-@println((1, 2, 3) != (4, 5, 5));
-@println((1, 2) == (1, 3));
-```
-
-###### Expected Outcome
-
-Prints `true`, `true`, `false`.
-
-##### NEW: tests/run/tuples/tuple_equality_different_types.krb
-
-```kirby
-@println((1, 2) == (1, "a"));
-```
-
-###### Expected Outcome
-
-Compile error because the two sides are different types. Exit code 65.
-
-##### NEW: tests/run/tuples/tuple_equality_item_without_eq.krb
-
-```kirby
-fun main(): unit {
-    @println(([1], 2) == ([1], 2));
-}
-```
-
-###### Expected Outcome
-
-Compile error that the list item does not implement `Eq`. Exit code 65.
-
-##### NEW: tests/run/tuples/tuple_wrong_item_type.krb
-
-```kirby
-let t: (f64, string) = (1, 2);
-```
-
-###### Expected Outcome
-
-Compile error that item 1 expected `string` and got `i64`. Exit code 65.
-
-##### NEW: tests/run/tuples/tuple_item_assign.krb
-
-```kirby
-fun main(): unit {
-    var t = (1, 2);
-
-    t.0 = 5;
-}
-```
-
-###### Expected Outcome
-
-Compile error saying tuple items can not be assigned, even through a `var`. Exit code 65.
+The E2E tests are in `tests/run/tuples/` in the language repository. The tests for
+one generic parameter given two types are
+`tests/run/generics/generic_parameter_conflict_in_one_value.krb` and
+`generic_parameter_repeated_in_one_value.krb`.
 
 ## Questions
 
@@ -442,20 +330,53 @@ The sketch asks for it. But the length of a tuple is part of its type and is alw
 
 (b). There is no length native. The length is part of the tuple's type.
 
+### **Q:** Can a tuple type be used inside other types?
+
+<!-- [Q-nested-types]: #q-can-a-tuple-type-be-used-inside-other-types -->
+
+**Status:** Answered
+
+Options: (a) Yes, wherever a type can be written, including with type
+parameters. The substitution helper ([Generic Types Proposal] 3.6) has to
+recurse into a tuple's item types. (b) Not at first, so `[(f64, f64)]` and
+`Box[(f64, f64)]` are rejected until a later change.
+
+#### Answer
+
+(a). Without it a function couldn't return a list of pairs, and a map's entries
+couldn't be pairs. This answers the tuple half of the [Generic Types Proposal]
+10.9.
+
+### **Q:** How does a tuple become text?
+
+<!-- [Q-printing]: #q-how-does-a-tuple-become-text -->
+
+**Status:** Answered
+
+Options: (a) Printing works for any tuple, like printing a list, and
+interpolation is an error. (b) A tuple implements `Display` when all its items
+do, calling each item's `toString`, so it can be interpolated and fills a
+`T: Display` bound.
+
+#### Answer
+
+(a), for now. Tuples implement no traits, so (b) can be added later without
+changing a program that compiles under (a).
+
 ## Glossary
 
 These are both technical and non-technical terms used throughout the proposal.
 
 <!-- The glossary should be towards the bottom of the document -->
 
-- **Changes**: Changes refer to the proposed changes in this document
+- **Changes**: Changes refer to the changes this proposal made
 - **Tuple**: A fixed size group of values. Each value can have a different type.
 - **Item**: One value inside a tuple.
 - **Position**: The number that says which item of a tuple is meant. The first item is at position `0`.
 - **Grouping**: Parentheses around a single expression, like `(1 + 2)`. The parentheses only change the order things are worked out. They do not make a value.
 - **Unit**: The value written `()`, which stands for "nothing useful". Its type is `unit`.
 - **Heap object**: A value that lives in memory managed by Kirby's garbage collector, such as a string, array, or struct instance.
-- **Compared by their parts**: Two types are the same when their parts are the same, whatever they are called. Function types, array types, and (proposed) tuple types work this way. Struct types are compared by name instead.
+- **Compared by their parts**: Two types are the same when their parts are the same, whatever they are called. Function types, array types, and tuple types work this way. Struct types are compared by name instead.
 
 ## Link References
 
@@ -466,7 +387,6 @@ These are both technical and non-technical terms used throughout the proposal.
 [Links]: #link-references
 [Glossary]: #glossary
 [Questions]: #questions
-[Related Proposals]: #related-proposals
 
 <!-- Related proposals -->
 
@@ -491,9 +411,10 @@ These are both technical and non-technical terms used throughout the proposal.
 [Q-unit-methods]: ../enums/PROPOSAL.md#q-what-should-units-trait-methods-return
 [Q-list-equality]: ../collection-methods/PROPOSAL.md#q-should--and-contains-on-lists-use-the-item-types-eq
 [Enums Proposal]: ../enums/PROPOSAL.md
-[Q-samples]: ../top-level-declarations/PROPOSAL.md#q-when-do-code-samples-in-other-proposals-change
 
 <!-- External -->
+
+[PR #205]: https://github.com/kirbylang/kirbylang/pull/205
 
 [cpython-tuple]: https://github.com/python/cpython/blob/21f63a8894668b1e7eb466702d4208e3a5f15c14/Include/cpython/tupleobject.h#L5
 [rune-tuple]: https://github.com/rune-rs/rune/blob/c1fc9bf9d389c8ea78b5f467f1ddfd539ce531b3/crates/rune/src/runtime/tuple.rs#L146-L151
@@ -504,10 +425,5 @@ These are both technical and non-technical terms used throughout the proposal.
 
 <!-- Questions -->
 
-[Q-nested-access]: #q-how-should-pair01-be-scanned
-[Q-representation]: #q-what-is-a-tuple-at-run-time
-[Q-equality]: #q-how-does-tuple-equality-compare-items
 [Q-unit-empty]: #q-is-unit-the-empty-tuple
-[Q-mutability]: #q-can-an-item-of-a-tuple-be-assigned-to
 [Q-type-spelling]: #q-is-a-tuple-type-written-a-b-or-tuplea-b
-[Q-len]: #q-should-a-tuple-have-a-length-native
