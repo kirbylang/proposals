@@ -259,11 +259,12 @@ The VS Code grammar highlights the fields of struct patterns and literals as pro
 | `match`, and patterns that can fail: literals, enum variants            | [Pattern Matching Proposal]                                    |
 | What `let` does with a pattern that can fail                            | [Pattern Matching Proposal] ([Q-refutable])                    |
 | The names of the array pattern node and its instructions                | [Pattern Matching Proposal] ([Q-pattern-names])                |
-| `..` at the start or in the middle, and a name for the rest, `..rest`   | [Pattern Matching Proposal] ([Q-rest-position])                |
+| `..` at the start or in the middle, `[first, .., last]`                 | [Rest Position Proposal]                                       |
+| A name for the rest, `[first, ..rest]`                                  | [Rest Binding Proposal]                                        |
 | A pattern in a `for` loop head, `for ((key, value) in map)`             | [For-Each Proposal] ([Q-pattern])                              |
 | `if let` and `let ... else`                                             | [Pattern Matching Proposal]                                    |
 
-No proposal plans a pattern in a function or lambda parameter, like `fun f(Box { value }: Box)`, a pattern that assigns to variables that already exist, like `[a, b] = [b, a]`, or `..` in tuple and struct patterns.
+No proposal plans a pattern in a function or lambda parameter, like `fun f(Box { value }: Box)`, a pattern that assigns to variables that already exist, like `[a, b] = [b, a]`, or `..` in tuple and struct patterns ([Q-tuple-rest]).
 
 ## Impacts
 
@@ -280,6 +281,7 @@ No proposal plans a pattern in a function or lambda parameter, like `fun f(Box {
 - [Tuples Proposal] — tuple patterns are built.
 - [Tuple Structs Proposal] — tuple struct patterns are not built. They need tuple structs and the same machinery, and they are now part of that proposal.
 - [Pattern Matching Proposal] — depends on this proposal. It reuses the pattern nodes, and the placeholder `_` is already one of them (`NODE_PATTERN_WILDCARD`). It adds patterns that can fail, and takes on tracking which patterns can fail, what `let` does with one ([Q-refutable]), the names of the array pattern node and its instructions ([Q-pattern-names]), and where `..` can go ([Q-rest-position]).
+- [Rest Binding Proposal] and [Rest Position Proposal] — the work in the [What Is Left] table for `..rest` and for `..` at the start or in the middle. Both are Draft. Neither changes what is built here.
 - [Enums Proposal] — an enum variant can not be taken apart by `let`, because the value might be a different variant. That is done with `match`.
 - [For-Each Proposal] — a pattern that cannot fail could replace the name in a loop head, as in `for ((key, value) in map)` ([Q-pattern]). The loop would use the pattern nodes and the hidden local built here.
 - [Ranges Proposal] — uses the same `..` token between two expressions, as in `0..3`. In a pattern `..` still only means "and the rest", and the parser tells the two apart by where it is.
@@ -435,6 +437,9 @@ These are both technical and non-technical terms used throughout the proposal.
 [Tuples Proposal]: ../tuples/PROPOSAL.md
 [Tuple Structs Proposal]: ../tuple-structs/PROPOSAL.md
 [Pattern Matching Proposal]: ../pattern-matching/PROPOSAL.md
+[Rest Binding Proposal]: ../rest-binding/PROPOSAL.md
+[Rest Position Proposal]: ../rest-position/PROPOSAL.md
+[Q-tuple-rest]: ../rest-position/PROPOSAL.md#q-tuple-rest-can--go-in-a-tuple-pattern
 [Q-refutable]: ../pattern-matching/PROPOSAL.md#q-what-does-let-do-with-a-pattern-that-can-fail
 [Q-pattern-names]: ../pattern-matching/PROPOSAL.md#q-what-are-the-pattern-node-and-instruction-names-once-patterns-can-fail
 [Q-rest-position]: ../pattern-matching/PROPOSAL.md#q-where-can--go-in-a-pattern-and-can-it-have-a-name

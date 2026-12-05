@@ -33,6 +33,8 @@ This is a high level view of the proposals and how they relate to each other.
 | 1     | [Pipeline]                                                                |                                                                                                          | Not started | `a \|> f(_)`. Parser, type check and compiler only, no new opcodes. Design [questions are open][Q-pipe-precedence]                                    |
 | 1     | [List Literals]                                                           |                                                                                                          | Ready       | A bare `[1, 2, 3]` is a list. `[1, 2, 3; _]` is a fixed size array. Breaks programs that use array natives on a bare literal                         |
 | 1     | [Default In Place]                                                        |                                                                                                          | Ready       | `Default.default()` takes its type from where it is used. `Point { .. }` fills the rest of a struct from its `Default` impl. `[T]` gets a `Default`  |
+| 1     | [Rest Binding]                                                            | destructuring: array patterns                                                                            | Not started | `let [a, ..rest] = xs;`. A list gives a list, an array `[T; n]` gives `[T; n - k]`. [Open question][Q-rest-type]                                     |
+| 1     | [Rest Position]                                                           | destructuring: array patterns                                                                            | Not started | `let [first, .., last] = xs;`. One new instruction, counted from the end. Tuples: [open][Q-tuple-rest]                                               |
 | 2     | [Generic Traits]                                                          | generic-types: type parameters, trait bounds                                                             | Ready       | Traits with their own type parameters, and impls on generic types. Draft                                                                             |
 | 2     | [Generic Trait Methods]                                                   | generic-types: type parameters, trait bounds                                                             | Not started | Trait method signatures with type parameters, such as `fun sort[T: Ord](items: [T]): unit;`. Works in an `impl` today                                |
 | 2     | [Tuple Structs]                                                           | tuples                                                                                                   | Ready       | Includes its patterns, `let Value(v) = x;`                                                                                                           |
@@ -130,6 +132,8 @@ follows step 1.
 | [Pipeline]               | feature  | Not started |
 | [Primitive Impls]        | feature  | Done        |
 | [Ranges]                 | feature  | Not started |
+| [Rest Binding]           | feature  | Not started |
+| [Rest Position]          | feature  | Not started |
 | [Result]                 | feature  | Not started |
 | [Set]                    | feature  | Not started |
 | [String Encoding]        | feature  | Not started |
@@ -253,6 +257,10 @@ proposal, and generic types doesn't reopen.
 [Primitive Impls]: ./proposals/primitive-impls/PROPOSAL.md
 [Projects]: ./proposals/projects/PROPOSAL.md
 [Ranges]: ./proposals/ranges/PROPOSAL.md
+[Rest Binding]: ./proposals/rest-binding/PROPOSAL.md
+[Rest Position]: ./proposals/rest-position/PROPOSAL.md
+[Q-rest-type]: ./proposals/rest-binding/PROPOSAL.md#q-rest-type-is-the-rest-of-an-array-an-array-or-a-list
+[Q-tuple-rest]: ./proposals/rest-position/PROPOSAL.md#q-tuple-rest-can--go-in-a-tuple-pattern
 [Result]: ./proposals/result/PROPOSAL.md
 [Set]: ./proposals/set/PROPOSAL.md
 [Sized Number Types]: ./proposals/sized-number-types/PROPOSAL.md

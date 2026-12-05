@@ -169,7 +169,7 @@ let Point(x, y) = Point(1, 2);
 let Point(first, _) = Point(3, 4);
 ```
 
-- Every field has to be listed, as in a struct pattern. A field that is not needed is `_`. `..` is not allowed, as in tuple and struct patterns.
+- Every field has to be listed, as in a struct pattern. A field that is not needed is `_`. `..` is not allowed, as in tuple and struct patterns. [Q-tuple-rest] asks whether tuple patterns should allow it.
 - The name has to be the tuple struct of the value, and each name gets the type of its field. A pattern with the wrong number of fields is a type error.
 - Reading a private field follows the same rules as `val.0`. `_` still reads the field, so it is checked the same way.
 - `let` makes every name immutable and `var` makes every name assignable, as for any pattern.
@@ -580,6 +580,7 @@ These are both technical and non-technical terms used throughout the proposal.
 
 [Tuples Proposal]: ../tuples/PROPOSAL.md
 [Destructuring Proposal]: ../destructuring/PROPOSAL.md
+[Q-tuple-rest]: ../rest-position/PROPOSAL.md#q-tuple-rest-can--go-in-a-tuple-pattern
 [Pattern Matching Proposal]: ../pattern-matching/PROPOSAL.md
 [Enums Proposal]: ../enums/PROPOSAL.md
 [Generic Types Proposal]: ../generic-types/PROPOSAL.md

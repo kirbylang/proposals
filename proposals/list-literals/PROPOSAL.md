@@ -273,6 +273,7 @@ The docs that describe the old rule change with it: `docs/TYPES.md` ("Arrays", w
 
 - [Lists Proposal] — Closed. Its answer to [Q-literal-default] and the rule in its Part 4 ("With no expected type, a literal with items is an array") are what this proposal reverses. Its [Q-repeat-lists] left `[0; 100]` out of the first version, and it is still not decided ([Q-repeat] here).
 - [Destructuring Proposal] — Closed. It says "`[1, 2, 3]` with no expected type is an array. A list needs an expected type" and that a list is "the one case that needs an annotation". After Part 2 it is the array that needs the marker. A pattern on a bare literal has its length checked at run time.
+- [Rest Binding Proposal] — `let [a, ..rest] = [1, 2, 3];` gives an array rest today, and a list rest once a bare literal is a list. Its examples that rely on an array need `; _` after this proposal.
 - [Pattern Matching Proposal] — its test `match_destructure_array` writes `let values: [i64] = [1, 2];` "because `[1, 2]` on its own is an array `[i64; 2]`, whose length the checker knows, so there the `_` arm could never be reached". After Part 2 the annotation is not needed to get a list, and `[1, 2; _]` is the way to write the array case. It names `NODE_ARRAY` as a literal that "becomes a list or an array depending on the expected type" ([Q-pattern-names]). The marker is a third thing that decides.
 - [For-Each Proposal] — its tests loop over literals (`for (n in [1, 2, 3, 4, 5])`) and push to a list that was written as `let items = [1, 2];`. The push test does not type check today (`@listPush` rejects an array), and works after Part 2. The loops have to work over a list, and over an array written with `; _`.
 - [Formatter Proposal] — a literal ends with `; _` inside the brackets, so the formatter needs a rule for a literal that is broken over lines, and for a trailing comma before the `;` ([Q-layout], [Q-trailing] there).
@@ -509,6 +510,7 @@ These are both technical and non-technical terms used throughout the proposal.
 [Q-literal-default]: ../lists/PROPOSAL.md#q-literal-default-should-a-literal-with-no-annotation-be-a-list
 [Q-repeat-lists]: ../lists/PROPOSAL.md#q-repeat-should-there-be-a-repeat-literal-such-as-0-100
 [Destructuring Proposal]: ../destructuring/PROPOSAL.md
+[Rest Binding Proposal]: ../rest-binding/PROPOSAL.md
 [Pattern Matching Proposal]: ../pattern-matching/PROPOSAL.md
 [Q-pattern-names]: ../pattern-matching/PROPOSAL.md#q-what-are-the-pattern-node-and-instruction-names-once-patterns-can-fail
 [For-Each Proposal]: ../for-each/PROPOSAL.md

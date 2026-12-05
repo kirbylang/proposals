@@ -128,7 +128,7 @@ The work this adds to this proposal:
 - The compiler has two families of instructions for a failing part. One stops the program, for `let` and `var`. The other tests, and the arm jumps to the next one when the test is false, for `match`. The first family exists (`OP_CHECK_LENGTH`, `OP_CHECK_MIN_LENGTH`). The second does not.
 - What `let` and `var` do with a pattern that can fail is [Q-refutable].
 - The names of the pattern node and the instructions are [Q-pattern-names].
-- Where `..` can go, and whether it can have a name, is [Q-rest-position].
+- Where `..` can go, and whether it can have a name, is [Q-rest-position], and is answered by the [Rest Binding Proposal] and the [Rest Position Proposal].
 
 ### Goals and Non Goals
 
@@ -195,6 +195,7 @@ This plan is preliminary. It names the parts of the code that are expected to ch
 ### Related Proposals
 
 - [Destructuring Proposal] — this proposal depends on it. The patterns and their AST nodes are shared. It also settled the meaning of `_` for patterns ([Q-wildcard]). Its answer about list and array patterns that do not fit ([Q-array-mismatch]) is that a plain `let` stops the program, and the natural answer here is that in a `match` an arm that does not fit falls through to the next. What `let` does with a pattern that can fail is [Q-refutable], and the names its patterns and instructions have are [Q-pattern-names].
+- [Rest Binding Proposal] and [Rest Position Proposal] — they answer [Q-rest-position]: a name for the rest, and `..` at the start or in the middle. A pattern in an arm is the same pattern, so `[first, ..rest]` and `[first, .., last]` work in arms with no change to `match`. Tuple and struct patterns stay as they are ([Q-tuple-rest]).
 - [Enums Proposal] — the main reason for this proposal. An enum with values inside a variant cannot be used without it. Fieldless enums can be used with `==` alone.
 - [Tuples Proposal] and [Tuple Structs Proposal] — their patterns depend on them.
 - [Unimplemented Proposal] — `???` type-checks only where an expected type exists, and `if` branches are not such a place. Whether arms are one is [Q-arms-expected].
@@ -510,7 +511,7 @@ The lean is (a) until this proposal is built, and then (c) together with the pro
 
 <!-- [Q-rest-position]: #q-where-can--go-in-a-pattern-and-can-it-have-a-name -->
 
-**Status:** Open
+**Status:** Answered
 
 The destructuring work lets a list or array pattern end with `..`, as in `[a, b, ..]`. It has to be the last item and it has no name. Both limits come from what the compiler can do, not from the design:
 
@@ -521,6 +522,10 @@ The destructuring work lets a list or array pattern end with `..`, as in `[a, b,
 In `match`, an arm like `[first, ..]` needs "at least one item" to fit, so it is the natural way to take a list apart one item at a time, for example `[] => ..., [first, ..rest] => ...`. That is the main reason to want a name for the rest.
 
 Options: (a) Keep the limits until a use needs more. (b) Allow `..` anywhere, with the instruction that counts from the end. (c) Also allow a name for the rest. (c) makes more sense once lists can be built from a slice of another list, which the [Lists Proposal] does not describe yet.
+
+#### Answer
+
+Split into two proposals. (c) is the [Rest Binding Proposal]: `..rest` as the last part of a pattern, so `[] => ..., [first, ..rest] => ...` works. A list's rest is a list. An array's rest is an array whose length is the length of the array minus the named items, which is a subtraction the type checker can do when the length is written in the type ([Q-rest-type] there). (b) is the [Rest Position Proposal], with the instruction that counts from the end. Together they allow `[first, ..middle, last]`. `..` in a tuple or struct pattern stays as it is ([Q-tuple-rest]).
 
 ### **Q:** Is `match` a reserved word?
 
@@ -547,7 +552,7 @@ These are both technical and non-technical terms used throughout the proposal.
 - **Fit**: A pattern fits a value when the value has the shape the pattern describes.
 - **Placeholder**: The pattern `_`, which fits any value and does not name it.
 - **Can fail**: A pattern can fail if some values of the right type do not fit it. A list pattern can fail because lists have different lengths. Also called refutable.
-- **Rest**: The marker `..` at the end of a list or array pattern. It takes any items that are left.
+- **Rest**: The marker `..` in a list or array pattern. It takes any items that are left. It has to be last until the [Rest Position Proposal] is built.
 - **Handling every case**: A `match` handles every case when every possible value fits at least one arm. Also called being exhaustive.
 - **Variant**: One of the named alternatives of an enum. See the [Enums Proposal].
 - **Value being matched**: The expression right after `match`.
@@ -567,6 +572,10 @@ These are both technical and non-technical terms used throughout the proposal.
 <!-- Related proposals -->
 
 [Destructuring Proposal]: ../destructuring/PROPOSAL.md
+[Rest Binding Proposal]: ../rest-binding/PROPOSAL.md
+[Rest Position Proposal]: ../rest-position/PROPOSAL.md
+[Q-tuple-rest]: ../rest-position/PROPOSAL.md#q-tuple-rest-can--go-in-a-tuple-pattern
+[Q-rest-type]: ../rest-binding/PROPOSAL.md#q-rest-type-is-the-rest-of-an-array-an-array-or-a-list
 [Enums Proposal]: ../enums/PROPOSAL.md
 [Tuples Proposal]: ../tuples/PROPOSAL.md
 [Tuple Structs Proposal]: ../tuple-structs/PROPOSAL.md

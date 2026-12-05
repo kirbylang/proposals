@@ -343,6 +343,7 @@ Each test that fails gets `mut` added where the checker says. Snapshots whose ou
 - [Generic Types Proposal] — `mut [T]` is a type with a type argument, so substitution has to see through `TYPE_MUT`. `mut T` where `T` is a bare type parameter is [Q-type-param].
 - [Default In Place Proposal] — `Default.default()` and `Point { .. }` make new values, so they can start a `mut` name with no marker (rule 4). Its examples that call `xs.push(1)` need `mut`.
 - [Destructuring Proposal] and [Pattern Matching Proposal] — a pattern binds names with the types of the parts. Whether a name taken from a `mut` value is `mut` is not decided here ([Q-patterns]).
+- [Rest Binding Proposal] — `..rest` makes a new list or array, not a view of the one taken apart, so a name from it is never an alias of a `mut` value. That fits the recommended answer to [Q-patterns].
 - [Primitive Impls Proposal] — impls on lists are where `mut self` is first used. A trait method's `self` has to say `mut` the same way in the trait and in the impl.
 - [Formatter Proposal] — prints `mut` with one space after it. [Language Server Proposal] and [Type Info Proposal] — hover shows `mut [T]`.
 - [Lua Transpiler Proposal] — `mut` is erased before code generation, so the generated Lua does not change.
@@ -792,6 +793,7 @@ These are both technical and non-technical terms used throughout the proposal.
 [Generic Types Proposal]: ../generic-types/PROPOSAL.md
 [Default In Place Proposal]: ../default-in-place/PROPOSAL.md
 [Destructuring Proposal]: ../destructuring/PROPOSAL.md
+[Rest Binding Proposal]: ../rest-binding/PROPOSAL.md
 [Pattern Matching Proposal]: ../pattern-matching/PROPOSAL.md
 [Primitive Impls Proposal]: ../primitive-impls/PROPOSAL.md
 [Formatter Proposal]: ../formatter/PROPOSAL.md

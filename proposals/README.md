@@ -38,6 +38,8 @@ Grouped by category. See the [roadmap](/ROADMAP.md) for what each category means
 - [ranges](/proposals/ranges/PROPOSAL.md)
 - [pattern-matching](/proposals/pattern-matching/PROPOSAL.md)
 - [pipeline](/proposals/pipeline/PROPOSAL.md)
+- [rest-binding](/proposals/rest-binding/PROPOSAL.md)
+- [rest-position](/proposals/rest-position/PROPOSAL.md)
 - [result](/proposals/result/PROPOSAL.md)
 - [set](/proposals/set/PROPOSAL.md)
 - [string-encoding](/proposals/string-encoding/PROPOSAL.md)

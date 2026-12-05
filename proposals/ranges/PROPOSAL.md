@@ -272,6 +272,7 @@ This plan is preliminary. It names the parts of the code that are expected to ch
 - [Generic Traits Proposal] — `impl Display for Range[T]` and `impl Eq for Range[T]` are impls of a trait on a generic struct, which `docs/TYPES.md` says are not supported yet. A range prints as `Range instance` until then ([Q-display]).
 - [Pattern Matching Proposal] — a range of values in an arm, `1..5 => ...`, would reuse the operator and its precedence. It would be a pattern, not a `Range` value, and is for [Q-first-version] there.
 - [Destructuring Proposal] — `..` already means "and the rest" in an array pattern. A range uses the same token in an expression, where it means something else.
+- [Rest Binding Proposal] and [Rest Position Proposal] — `..rest`, `[first, .., last]` and `[.., last]` are read by `arrayPattern`. In a pattern `..` is never an operator between two values, so the parser tells them apart by where they are.
 - [Collection Methods Proposal] — `slice` could take a range ([Q-slicing]), and helpers such as `step_by` and `rev` would be built on iterators.
 - [Lists Proposal] — the natives for slicing a list or array, `@listSlice` and `@arrSlice`, take two positions. A range could give them.
 - [Sized Number Types Proposal] — Closed. The rule that a whole number literal takes the type of the other end is its rule for number literals.
@@ -659,6 +660,8 @@ These are both technical and non-technical terms used throughout the proposal.
 [Generic Traits Proposal]: ../generic-traits/PROPOSAL.md
 [Pattern Matching Proposal]: ../pattern-matching/PROPOSAL.md
 [Destructuring Proposal]: ../destructuring/PROPOSAL.md
+[Rest Binding Proposal]: ../rest-binding/PROPOSAL.md
+[Rest Position Proposal]: ../rest-position/PROPOSAL.md
 [Collection Methods Proposal]: ../collection-methods/PROPOSAL.md
 [Lists Proposal]: ../lists/PROPOSAL.md
 [Sized Number Types Proposal]: ../sized-number-types/PROPOSAL.md

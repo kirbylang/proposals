@@ -236,6 +236,7 @@ The compiler emits a new opcode, `OP_ARRAY` (43), for an array literal, with the
 - [Destructuring Proposal] — was written when an array's length was not part of its type. After this proposal, destructuring an array `[T; n]` checks the pattern length at compile time, and destructuring a list checks at run time with the instruction `OP_CHECK_LENGTH`, not a call to `@listLen`. Both are built.
 - [For-Each Proposal] — a loop over either type should work through one rule. The natives that change a list while it is read are `@list*` after this proposal, and an array cannot change length at all.
 - [Pattern Matching Proposal] — array patterns have a fixed length, or at least that length when they end with `..`. Matching an `[T; n]` against a pattern of the same length is always a fit, but a list always needs a catch-all. The same syntax `[a, b]` stands for both types, so the node for the pattern has no name that fits both ([Q-pattern-names]).
+- [Rest Binding Proposal] — `..rest` on an array `[T; n]` gives an array `[T; n - k]`, the one place a new array comes out of an old one with its length worked out. `@arrSlice` still gives a list.
 - [Embedded Library Proposal] — `KRB_LIB_ARRAY` and the `krbArray*` functions name the growable type, and its table of native groups lists the `@arr*` names. They become `LIST` and `ARRAY` groups.
 - [Map Proposal] — its natives are described "in the style of the array natives (`@arrPush`, `@arrLen`, ...)". Those are `@listPush` and `@listLen` after this proposal. The `@map*` names do not change.
 - [Prefixed Native Functions Proposal] — Closed. It set the `@` prefix. Adding the `@list` and `@arr` prefixes follows its rules, and the hover files and snippets it describes are renamed with them.
@@ -446,6 +447,7 @@ These are both technical and non-technical terms used throughout the proposal.
 [Destructuring Proposal]: ../destructuring/PROPOSAL.md
 [For-Each Proposal]: ../for-each/PROPOSAL.md
 [Pattern Matching Proposal]: ../pattern-matching/PROPOSAL.md
+[Rest Binding Proposal]: ../rest-binding/PROPOSAL.md
 [Q-pattern-names]: ../pattern-matching/PROPOSAL.md#q-what-are-the-pattern-node-and-instruction-names-once-patterns-can-fail
 [Embedded Library Proposal]: ../embedded-library/PROPOSAL.md
 [Map Proposal]: ../map/PROPOSAL.md

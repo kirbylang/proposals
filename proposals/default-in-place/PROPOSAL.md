@@ -255,6 +255,7 @@ Both forms are documented in `book/` next to struct literals and traits. The VS 
 - [Primitive Impls Proposal] — Closed. It gave the number types, `string`, `bool` and `unit` their `Default` impls, and lets the standard library write impls for lists. Part 2 adds `Default` for `[T]` the same way. That proposal is not changed.
 - [Lists Proposal] — Closed. Its `[T]` is the type that gets a `Default`.
 - [Destructuring Proposal] — Closed. `..` ends an array pattern and means "any items that are left". Here it ends a struct literal and means "fill what is left". The two stand where a pattern or an expression is expected, so the parser can't confuse them. Patterns for structs and tuples still do not accept `..`.
+- [Rest Binding Proposal] — `..rest` in a pattern takes the items that are left, where `..` in a struct literal fills them. Both put something after `..`, and a pattern is only read where a pattern is expected.
 - [Top-Level Declarations Proposal] — Closed. Its table says a struct literal is a comptime value and "does not run a `Default` impl" (its A.7). That stays true for a literal without `..`. A literal that ends in `..` calls `default()`, which is code, so it is not a comptime value ([Q-comptime]). Nothing in that proposal changes.
 - [Trait Types Proposal] — `Default` can't be used as a type, because `default()` uses `Self` outside the receiver ([Q-self-traits] there). `Default.default()` does not use `Default` as a type. The name stands for the trait in the same place `Eq.equals(a, b)` uses it, so the two don't conflict.
 - [Generic Types Proposal] — it lists `T.default()` through a bound as work to be done. `Default.default()` with `T` expected is the same call written from the other side ([Q-in-generic]).
@@ -741,6 +742,7 @@ These are both technical and non-technical terms used throughout the proposal.
 [Primitive Impls Proposal]: ../primitive-impls/PROPOSAL.md
 [Lists Proposal]: ../lists/PROPOSAL.md
 [Destructuring Proposal]: ../destructuring/PROPOSAL.md
+[Rest Binding Proposal]: ../rest-binding/PROPOSAL.md
 [Top-Level Declarations Proposal]: ../top-level-declarations/PROPOSAL.md
 [Trait Types Proposal]: ../trait-types/PROPOSAL.md
 [Q-self-traits]: ../trait-types/PROPOSAL.md#q-what-is-done-about-traits-that-use-self
