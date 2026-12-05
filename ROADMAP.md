@@ -31,6 +31,7 @@ This is a high level view of the proposals and how they relate to each other.
 | 1     | [Trait Types]                                                             |                                                                                                          | Ready       |                                                                                                                                                      |
 | 1     | [Unimplemented]                                                           |                                                                                                          | Ready       |                                                                                                                                                      |
 | 1     | [Pipeline]                                                                |                                                                                                          | Not started | `a \|> f(_)`. Parser, type check and compiler only, no new opcodes. Design [questions are open][Q-pipe-precedence]                                    |
+| 1     | [List Literals]                                                           |                                                                                                          | Ready       | A bare `[1, 2, 3]` is a list. `[1, 2, 3; _]` is a fixed size array. Breaks programs that use array natives on a bare literal                         |
 | 2     | [Generic Traits]                                                          | generic-types: type parameters, trait bounds                                                             | Ready       | Traits with their own type parameters, and impls on generic types. Draft                                                                             |
 | 2     | [Tuple Structs]                                                           | tuples                                                                                                   | Ready       | Includes its patterns, `let Value(v) = x;`                                                                                                           |
 | 2     | [Pattern Matching]                                                        | destructuring: struct and array patterns; enums: plain variants                                          | Ready       | Tuple patterns in `match` follow destructuring's                                                                                                     |
@@ -117,6 +118,7 @@ None.
 | [For-Each]               | feature  | Not started |
 | [Iterator Trait]         | feature  | Not started |
 | [Generic Traits]         | feature  | Not started |
+| [List Literals]          | feature  | Not started |
 | [Map]                    | feature  | Not started |
 | [Pattern Matching]       | feature  | Not started |
 | [Pipeline]               | feature  | Not started |
@@ -227,6 +229,7 @@ proposal, and generic types doesn't reopen.
 [Generic Traits]: ./proposals/generic-traits/PROPOSAL.md
 [Generic Types]: ./proposals/generic-types/PROPOSAL.md
 [Language Server]: ./proposals/language-server/PROPOSAL.md
+[List Literals]: ./proposals/list-literals/PROPOSAL.md
 [Lists]: ./proposals/lists/PROPOSAL.md
 [Lua Transpiler]: ./proposals/lua-transpiler/PROPOSAL.md
 [Macros]: ./proposals/macros/PROPOSAL.md

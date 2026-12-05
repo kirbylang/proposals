@@ -239,6 +239,7 @@ The compiler emits a new opcode, `OP_ARRAY` (43), for an array literal, with the
 - [Embedded Library Proposal] — `KRB_LIB_ARRAY` and the `krbArray*` functions name the growable type, and its table of native groups lists the `@arr*` names. They become `LIST` and `ARRAY` groups.
 - [Map Proposal] — its natives are described "in the style of the array natives (`@arrPush`, `@arrLen`, ...)". Those are `@listPush` and `@listLen` after this proposal. The `@map*` names do not change.
 - [Prefixed Native Functions Proposal] — Closed. It set the `@` prefix. Adding the `@list` and `@arr` prefixes follows its rules, and the hover files and snippets it describes are renamed with them.
+- [List Literals Proposal] — Draft. Reverses [Q-literal-default] and the rule in Part 4 that a literal with items and no expected type is an array. An array literal is then written `[1, 2, 3; _]`.
 - [Strings Proposal] — `@strToBytes` and `@strSplit` return lists, and `@arrJoin` on a list of strings is `@listJoin`. Nothing else changes.
 
 ### Testing Plan
@@ -359,6 +360,8 @@ Deferred. Only `@arrToList` exists, which copies an array to a list. A way to go
 
 No. A literal with items and no expected type is an array whose length is its item count, so `let a = [1, 2, 3];` is a `[i64; 3]`. An empty literal is an error unless a type is expected, because there are no items to learn the item type from. A literal where a list type is expected, including a generic native's `[T]` parameter, is a list. See Part 4 for the rules and the breaking change in Impacts.
 
+Reversed by the [List Literals Proposal], which makes a bare literal a list and writes an array literal as `[1, 2, 3; _]`. This answer is what was built.
+
 ### **Q-repeat:** Should there be a repeat literal such as `[0; 100]`?
 
 <!-- [Q-repeat]: #q-repeat-should-there-be-a-repeat-literal-such-as-0-100 -->
@@ -446,6 +449,7 @@ These are both technical and non-technical terms used throughout the proposal.
 [Embedded Library Proposal]: ../embedded-library/PROPOSAL.md
 [Map Proposal]: ../map/PROPOSAL.md
 [Strings Proposal]: ../strings/PROPOSAL.md
+[List Literals Proposal]: ../list-literals/PROPOSAL.md
 [Enums Proposal]: ../enums/PROPOSAL.md
 [Prefixed Native Functions Proposal]: ../prefixed-native-functions/PROPOSAL.md
 [Top-Level Declarations Proposal]: ../top-level-declarations/PROPOSAL.md

@@ -184,6 +184,7 @@ This plan is preliminary. It names the parts of the code that are expected to ch
 - [Generic Types Proposal] — type parameters and trait bounds, both built. `Iterator[T]` and `Iterable[T]` are generic traits, which the [Generic Traits Proposal] designs.
 - [Collection Methods Proposal] — methods like `map` and `filter` on arrays would be built from the same iteration rule.
 - [Lists Proposal] — the loop works on a list `[T]` and a fixed size array `[T; n]` alike. The natives that change an array while it is read (`@listPush` and the others) are `@list*` natives.
+- [List Literals Proposal] — Draft. It makes a bare literal a list. The tests that loop over a literal (`for (n in [1, 2, 3, 4, 5])`) then loop over a list, and an array needs `; _`. `for_each_push_while_looping` writes `let items = [1, 2];` and then calls `@listPush(items, ...)`. That is a type error today, because the literal is an array, and it type checks once that proposal is built.
 - [Trait Types Proposal] — a function that takes any `Iterable` is a use of a trait type, though generic traits would need to be allowed ([Q-iterator-trait]).
 - [Tooling Data Proposal] and [Debugger Proposal] — the binding is a local variable with a short life, and the hidden locals have no name.
 
@@ -408,6 +409,7 @@ These are both technical and non-technical terms used throughout the proposal.
 [Tooling Data Proposal]: ../tooling-support-data/PROPOSAL.md
 [Debugger Proposal]: ../debugger/PROPOSAL.md
 [Lists Proposal]: ../lists/PROPOSAL.md
+[List Literals Proposal]: ../list-literals/PROPOSAL.md
 [Iterator Trait Proposal]: ../iterator-trait/PROPOSAL.md
 [Ranges Proposal]: ../ranges/PROPOSAL.md
 

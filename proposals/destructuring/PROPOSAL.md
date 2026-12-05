@@ -276,6 +276,7 @@ No proposal plans a pattern in a function or lambda parameter, like `fun f(Box {
 ### Related Proposals
 
 - [Lists Proposal] — a fixed size array `[T; n]` has its length in its type, so its pattern of the wrong length is a compile error. A list `[T]` keeps the run time check.
+- [List Literals Proposal] — Draft. It makes a bare literal a list, so the sentence "`[1, 2, 3]` with no expected type is an array" stops being true. An array is then the literal that ends with `; _`. A pattern of the wrong length on a bare literal, such as `let [a, b, c] = [1, 2];`, is a run time error instead of a compile error. Both stay as they are in this proposal until that one is built.
 - [Tuples Proposal] — tuple patterns are built.
 - [Tuple Structs Proposal] — tuple struct patterns are not built. They need tuple structs and the same machinery, and they are now part of that proposal.
 - [Pattern Matching Proposal] — depends on this proposal. It reuses the pattern nodes, and the placeholder `_` is already one of them (`NODE_PATTERN_WILDCARD`). It adds patterns that can fail, and takes on tracking which patterns can fail, what `let` does with one ([Q-refutable]), the names of the array pattern node and its instructions ([Q-pattern-names]), and where `..` can go ([Q-rest-position]).
@@ -429,6 +430,7 @@ These are both technical and non-technical terms used throughout the proposal.
 <!-- Related proposals -->
 
 [Lists Proposal]: ../lists/PROPOSAL.md
+[List Literals Proposal]: ../list-literals/PROPOSAL.md
 [Tuples Proposal]: ../tuples/PROPOSAL.md
 [Tuple Structs Proposal]: ../tuple-structs/PROPOSAL.md
 [Pattern Matching Proposal]: ../pattern-matching/PROPOSAL.md

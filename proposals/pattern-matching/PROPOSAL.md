@@ -199,6 +199,7 @@ This plan is preliminary. It names the parts of the code that are expected to ch
 - [Tuples Proposal] and [Tuple Structs Proposal] — their patterns depend on them.
 - [Unimplemented Proposal] — `???` type-checks only where an expected type exists, and `if` branches are not such a place. Whether arms are one is [Q-arms-expected].
 - [Lists Proposal] — a pattern for a list or array has a fixed length, or at least that length when it ends with `..`. It always fits a fixed size array `[T; n]` of that length, or one that is long enough with `..`, and a list `[T]` always needs a catch-all. The syntax `[a, b]` stands for both types, as the literal `[1, 2]` does, and that is why naming the pattern is hard ([Q-pattern-names]).
+- [List Literals Proposal] — Draft. It makes a bare literal a list and adds `; _` for an array literal, so the list/array choice for `[1, 2]` is no longer only the expected type. The test `match_destructure_array` writes `let values: [i64] = [1, 2];` because a bare `[1, 2]` is an array today. After that proposal `let values = [1, 2];` is a list, and `[1, 2; _]` is the array whose `_` arm can't be reached. The pattern syntax `[a, b]` is unchanged.
 - [Generic Types Proposal] — matching an `Option[T]` needs generic enums. A literal pattern compares with `==`, so it depends on how `==` behaves (10.4 there).
 - [Sized Number Types Proposal] — Closed. A whole number literal takes the expected kind where its value fits, and is an `i64` otherwise. A literal pattern like `1` should follow the same rule and take the kind of the value being matched, so `1` matches a `u8` or an `f64`.
 - [Macros Proposal] — macros are described as ordinary Kirby code working on syntax as data. `match` and enums would be the natural way to write that code.
@@ -581,6 +582,7 @@ These are both technical and non-technical terms used throughout the proposal.
 [Pipeline Proposal]: ../pipeline/PROPOSAL.md
 [Trait Types Proposal]: ../trait-types/PROPOSAL.md
 [Lists Proposal]: ../lists/PROPOSAL.md
+[List Literals Proposal]: ../list-literals/PROPOSAL.md
 [Formatter Proposal]: ../formatter/PROPOSAL.md
 [Q-trailing-format]: ../formatter/PROPOSAL.md#q-should-lists-broken-over-lines-end-with-a-comma
 

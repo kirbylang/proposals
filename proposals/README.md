@@ -31,6 +31,7 @@ Grouped by category. See the [roadmap](/ROADMAP.md) for what each category means
 - [enums](/proposals/enums/PROPOSAL.md)
 - [for-each](/proposals/for-each/PROPOSAL.md)
 - [iterator-trait](/proposals/iterator-trait/PROPOSAL.md)
+- [list-literals](/proposals/list-literals/PROPOSAL.md)
 - [map](/proposals/map/PROPOSAL.md)
 - [ranges](/proposals/ranges/PROPOSAL.md)
 - [pattern-matching](/proposals/pattern-matching/PROPOSAL.md)
