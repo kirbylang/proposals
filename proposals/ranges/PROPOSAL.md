@@ -96,7 +96,7 @@ The following is intentionally left out of scope for this proposal:
 - A step other than one. This belongs to helper methods on iterators in the [Collection Methods Proposal]
 - Ranges of decimals, strings, or any other type than whole numbers ([Q-ends])
 - Slicing with a range, `list[1..3]` ([Q-slicing])
-- Ranges as patterns in `match`. That is listed in [Q-first-version] of the [Pattern Matching Proposal]
+- Ranges as patterns in `match`. That is the [Range Patterns Proposal], which the [Pattern Matching Proposal] left out of its first version ([Q-first-version])
 - The `for` loop itself, which is the [For-Each Proposal]
 
 ### Part A: Range expressions
@@ -270,7 +270,7 @@ This plan is preliminary. It names the parts of the code that are expected to ch
 - [Iterator Trait Proposal] — gives `for` a rule for any type through `Iterable[T]`. A range is one of the standard library types it lists. This proposal does not need the traits to loop over a range ([Q-loop]).
 - [Generic Types Proposal] — `Range[T]` is a generic struct, and `T: Ord` is a trait bound on it. Both are built.
 - [Generic Traits Proposal] — `impl Display for Range[T]` and `impl Eq for Range[T]` are impls of a trait on a generic struct, which `docs/TYPES.md` says are not supported yet. A range prints as `Range instance` until then ([Q-display]).
-- [Pattern Matching Proposal] — a range of values in an arm, `1..5 => ...`, would reuse the operator and its precedence. It would be a pattern, not a `Range` value, and is for [Q-first-version] there.
+- [Pattern Matching Proposal] — a range of values in an arm, `1..5 => ...`, would reuse the operator and its precedence. It would be a pattern, not a `Range` value, and is the [Range Patterns Proposal] ([Q-first-version] there left it out of the first version).
 - [Destructuring Proposal] — `..` already means "and the rest" in an array pattern. A range uses the same token in an expression, where it means something else.
 - [Rest Binding Proposal] and [Rest Position Proposal] — `..rest`, `[first, .., last]` and `[.., last]` are read by `arrayPattern`. In a pattern `..` is never an operator between two values, so the parser tells them apart by where they are.
 - [Collection Methods Proposal] — `slice` could take a range ([Q-slicing]), and helpers such as `step_by` and `rev` would be built on iterators.
@@ -659,6 +659,7 @@ These are both technical and non-technical terms used throughout the proposal.
 [Generic Types Proposal]: ../generic-types/PROPOSAL.md
 [Generic Traits Proposal]: ../generic-traits/PROPOSAL.md
 [Pattern Matching Proposal]: ../pattern-matching/PROPOSAL.md
+[Range Patterns Proposal]: ../range-patterns/PROPOSAL.md
 [Destructuring Proposal]: ../destructuring/PROPOSAL.md
 [Rest Binding Proposal]: ../rest-binding/PROPOSAL.md
 [Rest Position Proposal]: ../rest-position/PROPOSAL.md

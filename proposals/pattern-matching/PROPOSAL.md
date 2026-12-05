@@ -2,7 +2,7 @@
 status: Draft
 category: feature
 created: 2026-09-20
-from_commit: 2f96a2e
+from_commit: 0ace1301
 ---
 
 # Proposal: Pattern Matching
@@ -91,7 +91,7 @@ match (value) {
 - It is an expression, so it can be a function's last expression or the initializer of a `let`.
 - Every arm's expression must have the same type, and that is the type of the `match`.
 - Arms are separated by commas and a trailing comma is allowed, as in the sketch. This is the general rule for lists in the [Trailing Commas Proposal].
-- The parentheses around the value are one option. See [Q-scrutinee]. More about arm syntax is [Q-arm-syntax].
+- The value is written in parentheses, like the condition of `if`, `while` and `for` ([Q-scrutinee]). More about arm syntax is [Q-arm-syntax].
 
 ```kirby
 fun describe(n: f64): string {
@@ -110,11 +110,11 @@ Patterns are the ones from the [Destructuring Proposal], plus patterns that can 
 - **Needs nothing new.** A literal (`1`, `"a"`, `true`), a name that takes whatever value is there, and the placeholder `_`, which the destructuring work built (`NODE_PATTERN_WILDCARD`).
 - **Built by the destructuring work.** Struct patterns, list and array patterns, and tuple patterns, all of which can be nested. Tuple struct patterns follow the [Tuple Structs Proposal].
 - **Needs enums.** A variant, with or without patterns for the values it carries, like `Colors::Red` or `Shape::Circle(radius)`. See the [Enums Proposal]. Whether the enum name is needed in front of the variant is [Q-bare-variants].
-- **Later candidates.** A condition on an arm (`pattern if condition`), several patterns for one arm, a range of values, and a name that also captures the whole value. See [Q-first-version].
+- **Left out of the first version.** A condition on an arm (`pattern if (condition)`), several patterns for one arm, a range of values, and a name that also captures the whole value. Each has its own proposal: the [Match Guards Proposal], the [Match Alternatives Proposal], the [Range Patterns Proposal] and the [Binding Patterns Proposal]. See [Q-first-version].
 
 ### Checking that every case is handled
 
-A `match` should have an arm for every possible value, or the program should not compile. A name or `_` catches everything not handled before it. Whether this is an error, and how it works for each type, is [Q-exhaustive].
+A `match` has to have an arm for every possible value, or the program does not compile. A name or `_` catches everything not handled before it. How this works for each type is in [Q-exhaustive].
 
 ### Patterns that can fail
 
@@ -145,7 +145,7 @@ What this proposal covers:
 The following is intentionally left out of scope for this proposal:
 
 - `if let`, `while let`, and `let ... else`
-- Arm conditions, several patterns per arm, ranges, and capturing patterns, until [Q-first-version] is answered
+- Arm conditions, several patterns per arm, ranges, and capturing patterns. They are the [Match Guards Proposal], [Match Alternatives Proposal], [Range Patterns Proposal] and [Binding Patterns Proposal] ([Q-first-version])
 - Making matching fast, for example by building a decision tree instead of trying arms in order
 - Matching on the type of a value at run time
 
@@ -155,12 +155,12 @@ This plan is preliminary. It names the parts of the code that are expected to ch
 
 #### Part 1: Scanner
 
-- A `match` keyword, `TOKEN_MATCH`, added in `identifierType` in `src/scanner.c` (see [Q-keyword]).
-- `_` and any symbols chosen in [Q-first-version], such as a single `|` or `..`.
+- A `match` keyword, `TOKEN_MATCH`, added in `identifierType` in `src/scanner.c`. It is a reserved word ([Q-keyword]).
+- No other token. `=>` and `..` already exist, and `_` is read as a placeholder by the parser inside a pattern ([Q-wildcard]). The symbols that the first version leaves out, a single `|` and `@`, belong to the [Match Alternatives Proposal] and the [Binding Patterns Proposal].
 
 #### Part 2: Parser and AST
 
-- A `NODE_MATCH` node holding the value and a list of arms, each a pattern and an expression. It is read as a prefix expression, the same way `if` is.
+- A `NODE_MATCH` node holding the value and a list of arms, each a pattern and an expression. It is read as a prefix expression, the same way `if` is. The value is read between `(` and `)`, so the `{` after `)` starts the arms and is not a struct literal.
 - The pattern nodes are the ones the [Destructuring Proposal] built: `NODE_PATTERN_NAME`, `NODE_PATTERN_WILDCARD`, `NODE_PATTERN_STRUCT`, `NODE_PATTERN_TUPLE` and `NODE_PATTERN_ARRAY`. This proposal adds new kinds for literals and variants. Whether the existing names are kept is [Q-pattern-names].
 
 #### Part 3: Type checker
@@ -187,10 +187,10 @@ This plan is preliminary. It names the parts of the code that are expected to ch
 
 ### Existing Syntax Or Behavior
 
-- `match` becomes a reserved word ([Q-keyword]). It is a valid variable name today, so a program that uses it as a name would stop compiling. Nothing in this repository does. `_` is not reserved: it is a placeholder only inside a pattern, and stays an ordinary name elsewhere ([Q-wildcard]), so a `match` arm can use it as a catch-all without changing any program. The [Pipeline Proposal] adds a second place where `_` is special, the right side of `|>`. A catch-all arm is a pattern, so it is not affected.
+- `match` becomes a reserved word ([Q-keyword]). It is a valid variable name today, so a program that uses it as a name stops compiling. Nothing in this repository does. `var match = 1;` then reports `Expect variable name.`, the same error that `var enum = 1;` reports today (verified). `_` is not reserved: it is a placeholder only inside a pattern, and stays an ordinary name elsewhere ([Q-wildcard]), so a `match` arm can use it as a catch-all without changing any program. The [Pipeline Proposal] adds a second place where `_` is special, the right side of `|>`. A catch-all arm is a pattern, so it is not affected.
 - `=>` is already a token, so no change to the scanner is needed for it.
 - `if`, `else`, and the comparison operators are unchanged, and `if` chains keep working.
-- A `{` after an expression is still a struct literal. Anything else that follows a value with `{` must be made unambiguous ([Q-scrutinee]).
+- A `{` after an expression is still a struct literal. The value after `match` is in parentheses, as the condition of `if (...) {` already is, so the `{` after the closing `)` does not need a special rule ([Q-scrutinee]). A struct literal inside the parentheses, `match (Box { value: 1 }) { ... }`, is an ordinary expression.
 
 ### Related Proposals
 
@@ -213,6 +213,7 @@ This plan is preliminary. It names the parts of the code that are expected to ch
 - [Trailing Commas Proposal] — a trailing comma after the last arm follows the rule that every list may end with one.
 - [Formatter Proposal] — prints a comma after the last arm when it breaks the `match` over lines ([Q-trailing-format] there). A `match` also needs its own formatting rule when it lands.
 - [Mut Proposal] — a name bound in a `match` arm follows the same rule as in a `let` pattern ([Mut Proposal Q-patterns]).
+- [Match Guards Proposal], [Match Alternatives Proposal], [Range Patterns Proposal] and [Binding Patterns Proposal] — the patterns that the first version leaves out ([Q-first-version]). Each builds on this proposal.
 
 ### Testing Plan
 
@@ -233,9 +234,11 @@ fun describe(n: f64): string {
   }
 }
 
-@println(describe(0));
-@println(describe(1));
-@println(describe(7));
+fun main(): unit {
+  @println(describe(0));
+  @println(describe(1));
+  @println(describe(7));
+}
 ```
 
 ###### Expected Outcome
@@ -245,14 +248,16 @@ Prints `zero`, `one`, `many`. Exit code 0.
 ##### NEW: tests/run/match/match_literal_string.krb
 
 ```kirby
-let s = "a" + "b";
+fun main(): unit {
+  let s = "a" + "b";
 
-let result = match (s) {
-  "ab" => 1,
-  _ => 0,
-};
+  let result = match (s) {
+    "ab" => 1,
+    _ => 0,
+  };
 
-@println(result);
+  @println(result);
+}
 ```
 
 ###### Expected Outcome
@@ -262,12 +267,14 @@ Prints `1`. The string was built at run time, so this checks that strings are co
 ##### NEW: tests/run/match/match_bool.krb
 
 ```kirby
-let flag = true;
+fun main(): unit {
+  let flag = true;
 
-@println(match (flag) {
-  true => "yes",
-  false => "no",
-});
+  @println(match (flag) {
+    true => "yes",
+    false => "no",
+  });
+}
 ```
 
 ###### Expected Outcome
@@ -277,10 +284,12 @@ Prints `yes`. Compiles without `_`, because `true` and `false` are every value a
 ##### NEW: tests/run/match/match_name_binding.krb
 
 ```kirby
-@println(match (5) {
-  0 => 0,
-  n => n + 1,
-});
+fun main(): unit {
+  @println(match (5) {
+    0 => 0,
+    n => n + 1,
+  });
+}
 ```
 
 ###### Expected Outcome
@@ -290,10 +299,12 @@ Prints `6`. The name `n` takes the value.
 ##### NEW: tests/run/match/match_first_arm_wins.krb
 
 ```kirby
-@println(match (1) {
-  1 => "first",
-  _ => "second",
-});
+fun main(): unit {
+  @println(match (1) {
+    1 => "first",
+    _ => "second",
+  });
+}
 ```
 
 ###### Expected Outcome
@@ -303,22 +314,26 @@ Prints `first`.
 ##### NEW: tests/run/match/match_non_exhaustive.krb
 
 ```kirby
-@println(match (1) {
-  0 => "zero",
-});
+fun main(): unit {
+  @println(match (1) {
+    0 => "zero",
+  });
+}
 ```
 
 ###### Expected Outcome
 
-Compile error that not every case is handled. Exit code 65. See [Q-exhaustive].
+Compile error that not every case is handled, and that the number `1` is not covered. Exit code 65. See [Q-exhaustive].
 
 ##### NEW: tests/run/match/match_arm_type_mismatch.krb
 
 ```kirby
-@println(match (1) {
-  0 => "zero",
-  _ => 1,
-});
+fun main(): unit {
+  @println(match (1) {
+    0 => "zero",
+    _ => 1,
+  });
+}
 ```
 
 ###### Expected Outcome
@@ -328,35 +343,91 @@ Compile error that the arms have different types. Exit code 65.
 ##### NEW: tests/run/match/match_pattern_type_mismatch.krb
 
 ```kirby
-@println(match (1) {
-  "a" => 1,
-  _ => 2,
-});
+fun main(): unit {
+  @println(match (1) {
+    "a" => 1,
+    _ => 2,
+  });
+}
 ```
 
 ###### Expected Outcome
 
 Compile error that a `string` pattern can not match an `i64`. Exit code 65.
 
-##### NEW: tests/run/match/match_keyword_reserved.krb
+##### NEW: tests/run/match/match_value_needs_parentheses.krb
 
 ```kirby
-var match = 1;
+fun main(): unit {
+  let n = 1;
+
+  @println(match n {
+    _ => 0,
+  });
+}
 ```
 
 ###### Expected Outcome
 
-Compile error. Exit code 65. Today this program compiles, so the change is documented in `docs/CHANGELOG.md`.
+Compile error. Exit code 65. The value after `match` has to be in parentheses ([Q-scrutinee]).
+
+##### NEW: tests/run/match/match_struct_literal_value.krb
+
+```kirby
+struct Box {
+  pub var value: f64;
+}
+
+fun main(): unit {
+  @println(match (Box { value: 4 }) {
+    Box { value } => value,
+  });
+}
+```
+
+###### Expected Outcome
+
+Prints `4`. A struct literal inside the parentheses is an ordinary expression.
+
+##### NEW: tests/run/match/match_bool_missing_false.krb
+
+```kirby
+fun main(): unit {
+  let flag = true;
+
+  @println(match (flag) {
+    true => "yes",
+  });
+}
+```
+
+###### Expected Outcome
+
+Compile error that `false` is not handled. Exit code 65. See [Q-exhaustive].
+
+##### NEW: tests/run/match/match_keyword_reserved.krb
+
+```kirby
+fun main(): unit {
+  var match = 1;
+}
+```
+
+###### Expected Outcome
+
+Compile error `Expect variable name.`, as `var enum = 1;` has today. Exit code 65. Today this program compiles, so the change is documented in `docs/CHANGELOG.md`.
 
 ##### NEW: tests/run/match/match_destructure_array.krb
 
 ```kirby
-let values: [i64] = [1, 2];
+fun main(): unit {
+  let values: [i64] = [1, 2];
 
-@println(match (values) {
-  [a, b] => a + b,
-  _ => 0,
-});
+  @println(match (values) {
+    [a, b] => a + b,
+    _ => 0,
+  });
+}
 ```
 
 ###### Expected Outcome
@@ -366,13 +437,15 @@ Prints `3`. Needs the [Destructuring Proposal]. A list with a different length t
 ##### NEW: tests/run/match/match_destructure_array_rest.krb
 
 ```kirby
-let values: [i64] = [1, 2, 3];
+fun main(): unit {
+  let values: [i64] = [1, 2, 3];
 
-@println(match (values) {
-  [a, b, c, d, ..] => a + b + c + d,
-  [a, ..] => a,
-  _ => 0,
-});
+  @println(match (values) {
+    [a, b, c, d, ..] => a + b + c + d,
+    [a, ..] => a,
+    _ => 0,
+  });
+}
 ```
 
 ###### Expected Outcome
@@ -386,11 +459,13 @@ struct Box {
   pub var value: f64;
 }
 
-let box = Box { value: 4 };
+fun main(): unit {
+  let box = Box { value: 4 };
 
-@println(match (box) {
-  Box { value } => value,
-});
+  @println(match (box) {
+    Box { value } => value,
+  });
+}
 ```
 
 ###### Expected Outcome
@@ -403,13 +478,23 @@ Prints `4`. Needs the [Destructuring Proposal]. Compiles without `_`, because a 
 
 <!-- [Q-scrutinee]: #q-does-the-value-after-match-need-parentheses -->
 
-**Status:** Open
+**Status:** Answered
 
 The sketch writes `match self {`. Read as an ordinary expression, `self {` is the start of a struct literal, and fails today with `Only a struct name can be initialized with '{'.` (verified with `self { x: 1 }` in a method). Rust has the same trap and avoids it by not allowing struct literals in that position.
 
 Options: (a) Require parentheses, `match (self) {`, like `if (...)`, `while (...)`, and `for (...)`. It needs no special rule in the parser and is consistent with the rest of Kirby. (b) No parentheses, and the parser does not treat `{` as a struct literal while reading the value. It matches the sketch and Rust, but the parser needs a mode for it, and `match Box { value: 1 } {` would not work without wrapping the literal in parentheses. (c) No parentheses, and the value can only be a name or a call. Simple, and limiting.
 
 The examples in this proposal use (a).
+
+#### Answer
+
+(a), decided 2026-12-05. The value is in parentheses: `match (self) { ... }`. It follows `if (...)`, `while (...)` and `for (...)`, so the parser needs no mode for it.
+
+What other languages do, from pages read for this question (current pages, not pinned to a commit):
+
+- Rust writes no parentheses, and its grammar for the value is "Expression except StructExpression" ([match expressions](https://doc.rust-lang.org/reference/expressions/match-expr.html)). That is the trap described above, avoided by a rule in the grammar.
+- Kotlin writes `when (x) { ... }` ([control flow](https://kotlinlang.org/docs/_llms/control-flow.txt)) and Zig writes `switch (x) { ... }` ([zig.guide](https://zig.guide/language-basics/switch)).
+- Python has no parentheses and no braces: `match x:` ends in a colon ([PEP 634](https://peps.python.org/pep-0634/)). Swift and Gleam have no parentheses either. That was not read for this question.
 
 ### **Q:** Are variant names written in full in patterns?
 
@@ -427,7 +512,7 @@ The [Enums Proposal] writes a variant as `Colors::Red` when a value is built ([Q
 
 <!-- [Q-exhaustive]: #q-what-does-it-mean-for-a-match-to-handle-every-case -->
 
-**Status:** Open
+**Status:** Answered
 
 Options for a `match` that does not handle everything: (a) It is a compile error, listing what is missing. (b) It compiles and stops with a run time error if the value does not fit any arm. (c) A compile error for some types and a run time error for others.
 
@@ -435,11 +520,21 @@ How each type counts: `bool` has two values, so `true` and `false` together hand
 
 (a) is the reason to have `match` rather than a chain of `if`. It needs an analysis in the type checker that (b) does not. It is also the part of this proposal that grows most as more kinds of pattern are added.
 
+#### Answer
+
+(a), decided 2026-12-05. A `match` that does not handle every value is a compile error that names what is missing. The rules in the second paragraph above stand: `bool` needs `true` and `false`, an enum needs every variant, a number or a `string` needs a name or `_`, an array pattern needs a catch-all because arrays vary in length, and a struct or tuple pattern that lists every field always fits. The first version has no arm conditions, so every arm counts toward covering a value. When arm conditions are added, an arm with one stops counting ([Match Guards Proposal]).
+
+What other languages do:
+
+- Compile error: Kotlin, for a `when` used as an expression ("If you don't cover all cases, the compiler throws an error", [control flow](https://kotlinlang.org/docs/_llms/control-flow.txt)); Zig ("All possible values must have an associated branch", [zig.guide](https://zig.guide/language-basics/switch)); Gleam, which checks all patterns since v0.33 ([release notes](https://gleam.run/news/v0.33-exhaustive-gleam/)); Swift ("a `switch` has to be exhaustive", [a tutorial](https://flaviocopes.com/courses/swift/swift-conditionals-switch/), not the Swift book). Rust is also a compile error. That is from memory: the reference page for `match` does not mention it.
+- Run time error: Elixir raises `CaseClauseError` when no clause fits ([docs](https://elixir.hexdocs.pm/CaseClauseError.html)). Python does nothing when no `case` fits ([PEP 634](https://peps.python.org/pep-0634/)).
+- Gleam's note says the first check "did not work for more complex patterns", so the analysis grows with the kinds of pattern. This matches the paragraph above that it is the part of this proposal that grows most.
+
 ### **Q:** Which patterns are in the first version?
 
 <!-- [Q-first-version]: #q-which-patterns-are-in-the-first-version -->
 
-**Status:** Open
+**Status:** Answered
 
 Rust has several more patterns than this proposal lists. Each needs something Kirby does not have today:
 
@@ -449,6 +544,15 @@ Rust has several more patterns than this proposal lists. Each needs something Ki
 - **A name that also captures the whole value,** Rust's `name @ pattern`. `@` at the start of a word already means a native function, so this clashes.
 
 Options: (a) Only what the sections above list, and add the rest later as their own proposals. (b) Add the arm condition now, since it needs nothing new, and leave the rest. (c) Decide each of these here.
+
+#### Answer
+
+(a), decided 2026-12-05. The first version has only the patterns listed under "Patterns": literals, names, `_`, the destructuring patterns, and enum variants. The four patterns above each become their own proposal, and each can be built after the first version without changing it:
+
+- A condition on an arm: the [Match Guards Proposal]. It needs no new token and is the one to build first.
+- Several patterns for one arm: the [Match Alternatives Proposal].
+- A range of values: the [Range Patterns Proposal]. It needs the [Ranges Proposal].
+- A name that also captures the whole value: the [Binding Patterns Proposal].
 
 ### **Q:** What are the details of arm syntax?
 
@@ -532,13 +636,19 @@ Split into two proposals. (c) is the [Rest Binding Proposal]: `..rest` as the la
 
 <!-- [Q-keyword]: #q-is-match-a-reserved-word -->
 
-**Status:** Open
+**Status:** Answered
 
 `match` is a valid variable name today (`var match = 2;` works, verified), and the same is true of `enum`, which the [Enums Proposal] reserves. That does not decide this question.
 
 Options: (a) A reserved word, like every other keyword in Kirby's scanner. It is simple, and a program that uses `match` as a name stops compiling. (b) Only a keyword where a statement or expression is expected to start, so `match` can still be a variable name elsewhere. Nothing breaks, but the parser has more to decide, and `match (x)` could be a call of a function named `match`.
 
 The changelog can record whichever is chosen. For `_`, [Q-wildcard] chose the second: it is a placeholder only inside patterns. `in`, from the [For-Each Proposal], has the same question ([Q-keyword-in]), and the two should make the same choice.
+
+#### Answer
+
+(a), decided 2026-12-05. `match` is a reserved word, like `enum`. `var match = 1;` stops compiling. The same question for `in` is still open in the [For-Each Proposal] ([Q-keyword-in]), and this answer does not settle it. That proposal said the two should make the same choice.
+
+Python makes `match` a soft keyword, so it can still be a name ([PEP 634](https://peps.python.org/pep-0634/)). Option (b) is that choice.
 
 ## Glossary
 
@@ -597,6 +707,10 @@ These are both technical and non-technical terms used throughout the proposal.
 [Formatter Proposal]: ../formatter/PROPOSAL.md
 [Trailing Commas Proposal]: ../trailing-commas/PROPOSAL.md
 [Mut Proposal]: ../mut/PROPOSAL.md
+[Match Guards Proposal]: ../match-guards/PROPOSAL.md
+[Match Alternatives Proposal]: ../match-alternatives/PROPOSAL.md
+[Range Patterns Proposal]: ../range-patterns/PROPOSAL.md
+[Binding Patterns Proposal]: ../binding-patterns/PROPOSAL.md
 [Mut Proposal Q-patterns]: ../mut/PROPOSAL.md#q-patterns-is-a-name-from-a-pattern-mut
 [Q-trailing-format]: ../formatter/PROPOSAL.md#q-should-lists-broken-over-lines-end-with-a-comma
 

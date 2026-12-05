@@ -27,6 +27,7 @@ Grouped by category. See the [roadmap](/ROADMAP.md) for what each category means
 
 ### Features
 
+- [binding-patterns](/proposals/binding-patterns/PROPOSAL.md)
 - [collection-methods](/proposals/collection-methods/PROPOSAL.md)
 - [default-in-place](/proposals/default-in-place/PROPOSAL.md)
 - [enums](/proposals/enums/PROPOSAL.md)
@@ -35,6 +36,9 @@ Grouped by category. See the [roadmap](/ROADMAP.md) for what each category means
 - [iterator-trait](/proposals/iterator-trait/PROPOSAL.md)
 - [list-literals](/proposals/list-literals/PROPOSAL.md)
 - [map](/proposals/map/PROPOSAL.md)
+- [match-alternatives](/proposals/match-alternatives/PROPOSAL.md)
+- [match-guards](/proposals/match-guards/PROPOSAL.md)
+- [range-patterns](/proposals/range-patterns/PROPOSAL.md)
 - [ranges](/proposals/ranges/PROPOSAL.md)
 - [pattern-matching](/proposals/pattern-matching/PROPOSAL.md)
 - [pipeline](/proposals/pipeline/PROPOSAL.md)

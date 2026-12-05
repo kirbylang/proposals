@@ -43,8 +43,12 @@ This is a high level view of the proposals and how they relate to each other.
 | 2     | [Destructuring]: [tuple patterns][de-tuple]                               | tuples                                                                                                   | Done        | [PR #219]                                                                                                                                            |
 | 3     | [Ranges]                                                                  | for-each: arrays; generic-types: type parameters, trait bounds                                           | Not started | `a..b`, `a..=b`, `Range[T]`. `Display` and `Eq` for it wait for [generic-traits][Generic Traits]                                                     |
 | 3     | [Enums]: [Part B: variants that carry values][en-b]                       | pattern-matching                                                                                         | Not started | Unusable without `match`                                                                                                                             |
+| 3     | [Match Guards]                                                            | pattern-matching                                                                                         | Not started | `n if (n < 0) => ...`. No new token. A guarded arm does not count toward handling every case                                                         |
+| 3     | [Match Alternatives]                                                      | pattern-matching                                                                                         | Not started | `1 | 2 => ...`. Needs a token for a single `|`                                                                                                       |
+| 3     | [Binding Patterns]                                                        | pattern-matching                                                                                         | Not started | A name for the whole value. Syntax is [open][Q-binding-syntax]: `@` clashes with natives                                                             |
 | 4     | [Enums]: [Part C: type parameters][en-c]                                  | enums: variants that carry values; **generic-types: type parameters**                                    | Not started | `Option[T]`, `Result[T, E]`, removing `nil`. Methods on them need [generic-traits][Generic Traits]                                                 |
 | 4     | [Collection Methods]                                                      | primitive-impls; generic-types: monomorphization                                                         | Not started | `Map`/`Set` methods [wait for generics][Q-generics-order]. Generic methods such as `join` call methods on numbers and strings, so they wait for monomorphization |
+| 4     | [Range Patterns]                                                          | pattern-matching; ranges                                                                                 | Not started | `0..13 => ...`. Whole numbers only, with the ends written                                                                                            |
 | 5     | [Result]                                                                  | enums: type parameters; pattern-matching                                                                 | Not started |                                                                                                                                                      |
 | 5     | [Map]                                                                     | enums: type parameters                                                                                   | Not started | `get` and `remove` return `Option[V]`. Written in Kirby ([where][Q-map-where]), string and number keys also wait for monomorphization                |
 | 5     | [Iterator Trait] (was [For-Each]: [Part C][fe-c])                         | for-each: arrays; ranges; enums: type parameters; **generic-types: type parameters**; **generic-traits** | Not started | `Iterator[T]`, `Iterable[T]`                                                                                                                         |
@@ -106,7 +110,7 @@ because they must ship generic bodies ([body form][Q-bodyform]).
 Not in a track, and can be built any time their needs are done:
 [Tuple Structs], [Rest Binding], [Rest Position], [List Literals],
 [Default In Place], [Pipeline], [Generic Trait Methods], [String Encoding],
-[Trait Types], [Unimplemented] and [Mut]. The dispatch question for tuples and tuple structs
+[Trait Types], [Unimplemented], [Match Guards], [Match Alternatives], [Binding Patterns], [Range Patterns] and [Mut]. The dispatch question for tuples and tuple structs
 ([Q-category]) waited on Primitive Impls, which is done.
 
 ## Tooling
@@ -140,6 +144,7 @@ Not in a track, and can be built any time their needs are done:
 | [Tooling Data]           | epic     | Not started |
 | [Top-Level Declarations] | epic     | Done        |
 | [Type Info]              | epic     | Not started |
+| [Binding Patterns]       | feature  | Not started |
 | [Collection Methods]     | feature  | Not started |
 | [Default In Place]       | feature  | Not started |
 | [Destructuring]          | feature  | Done        |
@@ -150,9 +155,12 @@ Not in a track, and can be built any time their needs are done:
 | [Generic Trait Methods]  | feature  | Not started |
 | [List Literals]          | feature  | Not started |
 | [Map]                    | feature  | Not started |
+| [Match Alternatives]     | feature  | Not started |
+| [Match Guards]           | feature  | Not started |
 | [Pattern Matching]       | feature  | Not started |
 | [Pipeline]               | feature  | Not started |
 | [Primitive Impls]        | feature  | Done        |
+| [Range Patterns]         | feature  | Not started |
 | [Ranges]                 | feature  | Not started |
 | [Rest Binding]           | feature  | Not started |
 | [Rest Position]          | feature  | Not started |
@@ -279,6 +287,11 @@ proposal, and generic types doesn't reopen.
 [Q-map-where]: ./proposals/map/PROPOSAL.md#q-is-the-map-a-runtime-object-in-c-or-a-struct-in-the-standard-library
 [Modules]: ./proposals/modules/PROPOSAL.md
 [Pattern Matching]: ./proposals/pattern-matching/PROPOSAL.md
+[Match Guards]: ./proposals/match-guards/PROPOSAL.md
+[Match Alternatives]: ./proposals/match-alternatives/PROPOSAL.md
+[Binding Patterns]: ./proposals/binding-patterns/PROPOSAL.md
+[Q-binding-syntax]: ./proposals/binding-patterns/PROPOSAL.md#q-binding-syntax-how-is-a-name-written-for-the-whole-value
+[Range Patterns]: ./proposals/range-patterns/PROPOSAL.md
 [Pipeline]: ./proposals/pipeline/PROPOSAL.md
 [Q-pipe-precedence]: ./proposals/pipeline/PROPOSAL.md#q-where-does--sit-in-the-precedence-table
 [Prefixed Native Functions]: ./proposals/prefixed-native-functions/PROPOSAL.md

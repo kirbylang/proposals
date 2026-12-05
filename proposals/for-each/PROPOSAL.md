@@ -299,9 +299,9 @@ Does not compile. The error says `n` can not be assigned to ([Q-binding]).
 
 **Status:** Open
 
-`in` is a valid variable name today (`var in = 1;` works, verified). This is the same choice `enum` had ([Q-keyword-enum], which reserves it) and `match` has ([Q-keyword-match]): (a) reserve it, like every other keyword, and any program that uses `in` as a name stops compiling. (b) Treat it as a keyword only where a for-each head can have it, after the first name in a `for (` head. Nothing breaks, and the parser has a special case.
+`in` is a valid variable name today (`var in = 1;` works, verified). This is the same choice `enum` had ([Q-keyword-enum], which reserves it) and `match` had ([Q-keyword-match], which reserves it): (a) reserve it, like every other keyword, and any program that uses `in` as a name stops compiling. (b) Treat it as a keyword only where a for-each head can have it, after the first name in a `for (` head. Nothing breaks, and the parser has a special case.
 
-`enum` being reserved does not decide `in` or `match`. Those two should make the same choice.
+`enum` and `match` being reserved does not decide `in`. It is still open here, and the same choice as the other two would keep every keyword in Kirby reserved everywhere.
 
 ### **Q:** Can the loop variable be assigned to, and can it have a type?
 
