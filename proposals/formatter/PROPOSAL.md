@@ -274,7 +274,7 @@ The rules, using an indent of 2 spaces ([Q-indent]) and a width of 100
 
 | Where                                                         | Written as                          |
 | ------------------------------------------------------------- | ----------------------------------- |
-| Around a binary operator, `=`, `=>`, `as`, `&&`, `\|\|`, `??` | `a + b`, `x = 1`, `1 as u8`         |
+| Around a binary operator, `=`, `=>`, `as`, `&&`, `\|\|`, `??`, `\|>` | `a + b`, `x = 1`, `1 as u8`, `a \|> f(_)` |
 | After `,` and after `:`; none before                          | `f(a, b)`, `a: f64`                 |
 | After `if`, `while`, `for` and a lambda's `fun`               | `if (a)`, `fun (a: f64): f64 { a }` |
 | None after a function's name or a call's callee               | `fun add(`, `add(1, 2)`             |
@@ -818,7 +818,7 @@ f64): f64 { a + b }` or a lambda `fun (n: f64): f64 { -n }`.
 **Status:** Open
 
 The first version breaks only lists. A long chain of `+`, `&&` or `??`, or a
-long chain of method calls, stays on one line. Options for later: break before
+long chain of method calls, stays on one line. The same goes for a chain of `|>` from the [Pipeline Proposal], although a pipe is the chain where one step per line helps most. Options for later: break before
 each operator of the outermost chain, or before each `.` of a method chain, one
 level deeper. Either needs a rule for where comments go inside an expression.
 Leaving it out first keeps the formatter small, and only 14 lines in the repo
@@ -926,6 +926,7 @@ These are both technical and non-technical terms used throughout the proposal.
 [Language Server Proposal]: ../language-server/PROPOSAL.md
 [Enums Proposal]: ../enums/PROPOSAL.md
 [Pattern Matching Proposal]: ../pattern-matching/PROPOSAL.md
+[Pipeline Proposal]: ../pipeline/PROPOSAL.md
 [Tuples Proposal]: ../tuples/PROPOSAL.md
 [Projects Proposal]: ../projects/PROPOSAL.md
 [Macros Proposal]: ../macros/PROPOSAL.md

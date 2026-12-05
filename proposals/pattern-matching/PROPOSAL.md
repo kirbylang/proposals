@@ -187,7 +187,7 @@ This plan is preliminary. It names the parts of the code that are expected to ch
 
 ### Existing Syntax Or Behavior
 
-- `match` becomes a reserved word ([Q-keyword]). It is a valid variable name today, so a program that uses it as a name would stop compiling. Nothing in this repository does. `_` is not reserved: it is a placeholder only inside a pattern, and stays an ordinary name elsewhere ([Q-wildcard]), so a `match` arm can use it as a catch-all without changing any program.
+- `match` becomes a reserved word ([Q-keyword]). It is a valid variable name today, so a program that uses it as a name would stop compiling. Nothing in this repository does. `_` is not reserved: it is a placeholder only inside a pattern, and stays an ordinary name elsewhere ([Q-wildcard]), so a `match` arm can use it as a catch-all without changing any program. The [Pipeline Proposal] adds a second place where `_` is special, the right side of `|>`. A catch-all arm is a pattern, so it is not affected.
 - `=>` is already a token, so no change to the scanner is needed for it.
 - `if`, `else`, and the comparison operators are unchanged, and `if` chains keep working.
 - A `{` after an expression is still a struct literal. Anything else that follows a value with `{` must be made unambiguous ([Q-scrutinee]).
@@ -204,6 +204,7 @@ This plan is preliminary. It names the parts of the code that are expected to ch
 - [Macros Proposal] — macros are described as ordinary Kirby code working on syntax as data. `match` and enums would be the natural way to write that code.
 - [Tooling Data Proposal] and [Debugger Proposal] — each arm introduces local variables.
 - [Result Proposal] — the main way to take a `Result` apart. Its `?` operator compiles to a test of the variant and an early return, the same shape as a `match` arm, and should reuse this proposal's compiler work.
+- [Pipeline Proposal] — `_` is also the placeholder of `|>`, but only in an expression. A pattern, including a catch-all arm, keeps `_` as "ignore this". A `match` can be the right side of a pipe: `value |> match (_) { ... }`.
 - [Ranges Proposal] — `a..b` and `a..=b` in expressions. A range of values in an arm would reuse the operators, and is part of [Q-first-version].
 - [For-Each Proposal] — a pattern in a loop head (`for ((key, value) in map)`) uses the patterns from the [Destructuring Proposal]. `in` has the same reserved word question as `match` ([Q-keyword-in]).
 - [Trait Types Proposal] — getting a struct back out of a trait typed value would need a type pattern ([Q-downcast]).
@@ -577,6 +578,7 @@ These are both technical and non-technical terms used throughout the proposal.
 [Result Proposal]: ../result/PROPOSAL.md
 [For-Each Proposal]: ../for-each/PROPOSAL.md
 [Ranges Proposal]: ../ranges/PROPOSAL.md
+[Pipeline Proposal]: ../pipeline/PROPOSAL.md
 [Trait Types Proposal]: ../trait-types/PROPOSAL.md
 [Lists Proposal]: ../lists/PROPOSAL.md
 [Formatter Proposal]: ../formatter/PROPOSAL.md

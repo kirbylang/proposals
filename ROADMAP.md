@@ -30,6 +30,7 @@ This is a high level view of the proposals and how they relate to each other.
 | 1     | [Primitive Impls]: impls written by programs                              |                                                                                                          | Done        | [PR #192]. A program's own traits, not on lists or arrays                                                                                            |
 | 1     | [Trait Types]                                                             |                                                                                                          | Ready       |                                                                                                                                                      |
 | 1     | [Unimplemented]                                                           |                                                                                                          | Ready       |                                                                                                                                                      |
+| 1     | [Pipeline]                                                                |                                                                                                          | Not started | `a \|> f(_)`. Parser, type check and compiler only, no new opcodes. Design [questions are open][Q-pipe-precedence]                                    |
 | 2     | [Generic Traits]                                                          | generic-types: type parameters, trait bounds                                                             | Ready       | Traits with their own type parameters, and impls on generic types. Draft                                                                             |
 | 2     | [Tuple Structs]                                                           | tuples                                                                                                   | Ready       | Includes its patterns, `let Value(v) = x;`                                                                                                           |
 | 2     | [Pattern Matching]                                                        | destructuring: struct and array patterns; enums: plain variants                                          | Ready       | Tuple patterns in `match` follow destructuring's                                                                                                     |
@@ -118,6 +119,7 @@ None.
 | [Generic Traits]         | feature  | Not started |
 | [Map]                    | feature  | Not started |
 | [Pattern Matching]       | feature  | Not started |
+| [Pipeline]               | feature  | Not started |
 | [Primitive Impls]        | feature  | Done        |
 | [Ranges]                 | feature  | Not started |
 | [Result]                 | feature  | Not started |
@@ -232,6 +234,8 @@ proposal, and generic types doesn't reopen.
 [Q-map-where]: ./proposals/map/PROPOSAL.md#q-is-the-map-a-runtime-object-in-c-or-a-struct-in-the-standard-library
 [Modules]: ./proposals/modules/PROPOSAL.md
 [Pattern Matching]: ./proposals/pattern-matching/PROPOSAL.md
+[Pipeline]: ./proposals/pipeline/PROPOSAL.md
+[Q-pipe-precedence]: ./proposals/pipeline/PROPOSAL.md#q-where-does--sit-in-the-precedence-table
 [Prefixed Native Functions]: ./proposals/prefixed-native-functions/PROPOSAL.md
 [Primitive Impls]: ./proposals/primitive-impls/PROPOSAL.md
 [Projects]: ./proposals/projects/PROPOSAL.md
