@@ -44,9 +44,9 @@ Kirby has one collection that can hold many values, the list (`[T]`). To keep a 
 fun unique(names: [string]): [string] {
     var seen: [string] = [];
 
-    for (var i = 0; i < @listLen(names); i = i + 1) {
-        if (!@listContains(seen, names[i])) {
-            @listPush(seen, names[i]);
+    for (var i = 0; i < @list_len(names); i = i + 1) {
+        if (!@list_contains(seen, names[i])) {
+            @list_push(seen, names[i]);
         }
     }
 
@@ -56,22 +56,22 @@ fun unique(names: [string]): [string] {
 
 This has three problems:
 
-- `@listContains` visits the items one by one, so the loop above gets slower as `seen` grows.
+- `@list_contains` visits the items one by one, so the loop above gets slower as `seen` grows.
 - Nothing stops a program from pushing a repeat. The rule "no repeats" lives in the programmer's head.
-- A list of structs does not find an equal struct, even when the struct has `impl Eq`. This was checked against `from_commit`. With `struct Id { n: i64 }` and an `impl Eq for Id`, `a == b` is `true` for two `Id { n: 1 }` values, and `@listContains([a], b)` is `false`. The list native compares by identity and never calls the program's `equals`. The [Collection Methods Proposal] answers this for lists ([Q-list-equality]) and a set has the same problem.
+- A list of structs does not find an equal struct, even when the struct has `impl Eq`. This was checked against `from_commit`. With `struct Id { n: i64 }` and an `impl Eq for Id`, `a == b` is `true` for two `Id { n: 1 }` values, and `@list_contains([a], b)` is `false`. The list native compares by identity and never calls the program's `equals`. The [Collection Methods Proposal] answers this for lists ([Q-list-equality]) and a set has the same problem.
 
 [Issue #74] is open and is labeled `needs-proposal`. It asks for:
 
 - A literal between bars: `let set: Set[f64] = | 1, 2, 3 |;`. It says the syntax "is not decided and subject to change", and lists four delimiters it rejected: `[[1, 2, 3]]` (nested arrays), `[{1, 2, 3}]` and `{1, 2, 3}` (block expressions are harder to parse) and `<1, 2, 3>` (the operators `<` and `>`).
 - An open question: is it worth reserving `|...|` just for sets, or would `Set.default()` be enough?
-- A runtime error when a value is added twice: `@setAdd(set, 2); // Runtime error: Set already contains the value `2``.
-- New natives `@setContains`, `@setRemove` and `@setAdd`, "plus a number of functions like `@setIntersection(setA, setB)`".
+- A runtime error when a value is added twice: `@set_add(set, 2); // Runtime error: Set already contains the value `2``.
+- New natives `@set_contains`, `@set_remove` and `@set_add`, "plus a number of functions like `@set_intersection(setA, setB)`".
 - `@len(set)` should return the set's length.
 
 Five things about the current implementation shape the design. Each was checked against a build of `from_commit`:
 
 - **`|` is free, and `||` is not.** `scanner.c` has `case '|': return makeToken(scanner, match(scanner, '|') ? TOKEN_OR : TOKEN_ERROR);`. A lone `|` is an error token: `let x = 1 | 2;` gives `[line 1] Error: | 2;`, and `let s = | 1, 2, 3 |;` gives `[line 1] Error: | 1, 2, 3 |;`. Two bars next to each other are `TOKEN_OR`, so an empty literal written `||` is the `or` operator, and `let s = ||;` is `Expect expression.`. There is no bitwise or, so nothing else uses a single bar. Lambdas are written `fun (x) { ... }`, so they do not use bars either.
-- **`@len` is gone.** The [CHANGELOG](https://github.com/kirbylang/kirbylang/blob/main/docs/CHANGELOG.md) says "Replace `@len` with `@strLen` and `@arrLen`", and `@println(@len([1, 2]));` is `Undefined variable '@len'.` today. Each type has its own length native (`@strLen`, `@arrLen`, `@listLen`), so a set has `@setLen`. The issue's `@len(set)` needs a different name.
+- **`@len` is gone.** The [CHANGELOG](https://github.com/kirbylang/kirbylang/blob/main/docs/CHANGELOG.md) says "Replace `@len` with `@str_len` and `@arr_len`", and `@println(@len([1, 2]));` is `Undefined variable '@len'.` today. Each type has its own length native (`@str_len`, `@arr_len`, `@list_len`), so a set has `@set_len`. The issue's `@len(set)` needs a different name.
 - **`Set` is not a type yet.** `let m: Set[i64] = nil;` is `Unknown type.`. A program's own generic struct (`Box[T]`) works ([PR #169]), but no built-in type other than `[T]` and `[T; N]` takes type arguments. The [Map Proposal] has the same limit and the same options ([Q-where]).
 - **A literal takes its item type from the expected type.** `let xs: [f64] = [1, 2, 3];` prints `[1, 2, 3]` and the items are `f64`. A set literal can do the same, which is why the issue's `let set: Set[f64] = | 1, 2, 3 |;` could work. With no annotation, whole numbers are `i64`, so `let s = | 1, 2, 3 |;` would be a `Set[i64]`.
 - **The VM's hash table only has string keys.** `Table` in `src/hashtable.h` is keyed by `ObjString *`. It backs globals, struct fields and methods. The [Map Proposal] covers this, and a set uses whatever table or struct the map ends up with.
@@ -117,16 +117,16 @@ names.add("bob");
 - Each value is in the set at most once. Two values are the same when they are `==`.
 - The operations are in the table below. They follow the [Map Proposal]'s table. Whether the natives or the methods are the public face is the [Map Proposal]'s [Q-api-shape], and this proposal assumes the same answer.
 
-| Operation            | Native                     | Method              | Signature         |
-| -------------------- | -------------------------- | ------------------- | ----------------- |
-| Add a value          | `@setAdd(set, value)`      | `s.add(value)`      | `fun (T) => unit` |
-| Remove a value       | `@setRemove(set, value)`   | `s.remove(value)`   | `fun (T) => unit` |
-| Is the value in it   | `@setContains(set, value)` | `s.contains(value)` | `fun (T) => bool` |
-| How many values      | `@setLen(set)`             | `s.len()`           | `fun () => i64`   |
-| Is it empty          | `@setIsEmpty(set)`         | `s.isEmpty()`       | `fun () => bool`  |
-| All values, in order | `@setToList(set)`          | `s.toList()`        | `fun () => [T]`   |
+| Operation            | Native                      | Method              | Signature         |
+| -------------------- | --------------------------- | ------------------- | ----------------- |
+| Add a value          | `@set_add(set, value)`      | `s.add(value)`      | `fun (T) => unit` |
+| Remove a value       | `@set_remove(set, value)`   | `s.remove(value)`   | `fun (T) => unit` |
+| Is the value in it   | `@set_contains(set, value)` | `s.contains(value)` | `fun (T) => bool` |
+| How many values      | `@set_len(set)`             | `s.len()`           | `fun () => i64`   |
+| Is it empty          | `@set_is_empty(set)`        | `s.is_empty()`      | `fun () => bool`  |
+| All values, in order | `@set_to_list(set)`         | `s.to_list()`       | `fun () => [T]`   |
 
-The first three and `@setLen` are the issue's. `@setIsEmpty` copies `@listIsEmpty`. `@setToList` is the way to walk a set until a `for` loop can ([Part F](#part-f-looping-over-a-set)), as `@mapKeys` is for a map.
+The first three and `@set_len` are the issue's. `@set_is_empty` copies `@list_is_empty`. `@set_to_list` is the way to walk a set until a `for` loop can ([Part F](#part-f-looping-over-a-set)), as `@map_keys` is for a map.
 
 No operation returns an `Option`. `contains` answers yes or no, and `add` and `remove` do not give anything back (see [Q-repeat] for the alternative). A set therefore does not wait for the [Enums Proposal] Part C the way `Map` does ([Q-set-order]).
 
@@ -137,7 +137,7 @@ The issue says adding a value that is already in the set is a runtime error:
 ```kirby
 let set: Set[f64] = | 1, 2, 3 |;
 
-@setAdd(set, 2); // Runtime error: Set already contains the value `2`
+@set_add(set, 2); // Runtime error: Set already contains the value `2`
 ```
 
 A runtime error stops the program. It is how an array reports an index past its end. A repeat is not usually a mistake, though. A program that collects the names it has seen adds the same name many times on purpose. With the error, every such program checks `contains` first, which is the loop in the Problem Statement again. The issue's literal has the same edge: `| 1, 2, 2 |` has a repeat in the literal itself, and the issue does not say what that does. See [Q-repeat].
@@ -166,17 +166,17 @@ The issue's own question is whether a literal is worth it ([Q-literal-syntax]).
 
 ### Part D: Operations between two sets
 
-The issue asks for "a number of functions like `@setIntersection(setA, setB)`". These are the usual ones:
+The issue asks for "a number of functions like `@set_intersection(setA, setB)`". These are the usual ones:
 
-| Operation                    | Native                          | Method                     | Result         |
-| ---------------------------- | ------------------------------- | -------------------------- | -------------- |
-| Everything in either         | `@setUnion(a, b)`               | `a.union(b)`               | A new `Set[T]` |
-| Everything in both           | `@setIntersection(a, b)`        | `a.intersection(b)`        | A new `Set[T]` |
-| In `a` but not in `b`        | `@setDifference(a, b)`          | `a.difference(b)`          | A new `Set[T]` |
-| In one but not both          | `@setSymmetricDifference(a, b)` | `a.symmetricDifference(b)` | A new `Set[T]` |
-| Is every value of `a` in `b` | `@setIsSubset(a, b)`            | `a.isSubset(b)`            | `bool`         |
-| Is every value of `b` in `a` | `@setIsSuperset(a, b)`          | `a.isSuperset(b)`          | `bool`         |
-| Do they share nothing        | `@setIsDisjoint(a, b)`          | `a.isDisjoint(b)`          | `bool`         |
+| Operation                    | Native                            | Method                      | Result         |
+| ---------------------------- | --------------------------------- | --------------------------- | -------------- |
+| Everything in either         | `@set_union(a, b)`                | `a.union(b)`                | A new `Set[T]` |
+| Everything in both           | `@set_intersection(a, b)`         | `a.intersection(b)`         | A new `Set[T]` |
+| In `a` but not in `b`        | `@set_difference(a, b)`           | `a.difference(b)`           | A new `Set[T]` |
+| In one but not both          | `@set_symmetric_difference(a, b)` | `a.symmetric_difference(b)` | A new `Set[T]` |
+| Is every value of `a` in `b` | `@set_is_subset(a, b)`            | `a.is_subset(b)`            | `bool`         |
+| Is every value of `b` in `a` | `@set_is_superset(a, b)`          | `a.is_superset(b)`          | `bool`         |
+| Do they share nothing        | `@set_is_disjoint(a, b)`          | `a.is_disjoint(b)`          | `bool`         |
 
 Each one that returns a set makes a new set and does not change `a` or `b`. Both sets must have the same element type. Which of these ship first is [Q-operations].
 
@@ -189,7 +189,7 @@ Each one that returns a set makes a new set and does not change `a` or `b`. Both
 
 ### Part F: Looping over a set
 
-A `for` loop over a set is [For-Each Proposal] and [Iterator Trait Proposal] business. A set gives each value, one at a time, which is the same row a list has in the [Iterator Trait Proposal]'s table. Until loops land, `s.toList()` gives a list to loop over.
+A `for` loop over a set is [For-Each Proposal] and [Iterator Trait Proposal] business. A set gives each value, one at a time, which is the same row a list has in the [Iterator Trait Proposal]'s table. Until loops land, `s.to_list()` gives a list to loop over.
 
 ### Implementation Plan
 
@@ -201,7 +201,7 @@ Way 1, a runtime object in C (the [Map Proposal]'s Way 1):
 
 - A new object kind, `ObjSet`, in `src/object.h`, next to `ObjString` and the list object. It keeps its values in insertion order with an index for finding one. It can use the same index the map object needs. A set is that index with no value beside each key.
 - The garbage collector in `src/gc.c` visits the values. `@print`, `@println` and `@typeof` each get a case.
-- Values that are `string`, `bool` or numbers are hashed and compared in C. Struct values need a way to run the program's `hash` and `equals` from a native. Nothing in `src/native.c` does that today, which is the [Map Proposal]'s Part 2. The failing `@listContains` example in the Problem Statement is this same limit.
+- Values that are `string`, `bool` or numbers are hashed and compared in C. Struct values need a way to run the program's `hash` and `equals` from a native. Nothing in `src/native.c` does that today, which is the [Map Proposal]'s Part 2. The failing `@list_contains` example in the Problem Statement is this same limit.
 
 Way 2, a struct in the standard library (the [Map Proposal]'s Way 2):
 
@@ -238,7 +238,7 @@ This part is only needed if [Q-literal-syntax] keeps a literal.
 
 - A lone `|` is a scanner error today. A program can not use it, so a literal breaks nothing. A future bitwise or would have to share it ([Q-literal-syntax]).
 - `Set` becomes a type name. A program with its own struct called `Set` would clash (nothing in this repository has one).
-- Natives starting with `@set` are new. `@setenv` already exists, and none of the new names (`@setAdd`, `@setLen`, ...) is the same as it.
+- Natives starting with `@set` are new. `@setenv` already exists, and none of the new names (`@set_add`, `@set_len`, ...) is the same as it.
 - The `==` operator on two sets is new behavior for a new type ([Q-equality]).
 
 ### Related Proposals
@@ -251,7 +251,7 @@ This part is only needed if [Q-literal-syntax] keeps a literal.
 - [For-Each Proposal] — the loop is how a program visits every value of a set.
 - [Enums Proposal] — no operation here returns an `Option`, so a set does not need Part C, which is why [Q-set-order] is open.
 - [Top-Level Declarations Proposal] — a set literal only builds data, so it would be a comptime value when its elements are.
-- [Lists Proposal] — closed. `@listIsEmpty`, `@listContains` and the other list natives are what the set natives follow. `@setToList` returns a list.
+- [Lists Proposal] — closed. `@list_is_empty`, `@list_contains` and the other list natives are what the set natives follow. `@set_to_list` returns a list.
 - [Primitive Impls Proposal] — closed. It is why `impl[T] Set[T]` could hold methods for a built-in type, and the model for `Hash` impls.
 - [Pattern Matching Proposal] and [Destructuring Proposal] — a set has no fixed shape and no order a program may rely on, so it has no pattern. Nothing changes there.
 - [Mut Proposal] — `insert` and `remove` on a set would take `mut self`. Building a set in a loop needs a `mut` name.
@@ -328,7 +328,7 @@ A set is filled with `c`, `a`, `b`, then `a` is removed and added again.
 
 ###### Expected Outcome
 
-`s.toList()` is `["c", "b", "a"]`.
+`s.to_list()` is `["c", "b", "a"]`.
 
 ##### NEW: tests/run/sets/set_zero_and_negative_zero.krb
 
@@ -352,7 +352,7 @@ A `Set[Id]` where `Id` has `impl Eq` and `impl Hash`. Two `Id { n: 1 }` values a
 
 ###### Expected Outcome
 
-`len()` prints `2`. This is the case `@listContains` gets wrong today.
+`len()` prints `2`. This is the case `@list_contains` gets wrong today.
 
 ##### NEW: tests/run/errors/set_add_repeat.krb
 
@@ -422,7 +422,7 @@ The issue asks whether reserving `|...|` for sets is worth it, or whether `Set.d
 
 Options: (a) Bars, as in the issue: `| 1, 2, 3 |`. Short, and the parser needs no lookahead (Part C). The costs are above: no `||` for the empty set, an `or` where two bars meet, and a bar that a future bitwise or can not have. (b) Prefix the type: `Set { 1, 2, 3 }`. It matches how a struct initializer looks, and `{` after a name already means a struct initializer (`[TOKEN_LEFT_BRACE] = {blockExpr, struct_, PREC_CALL}`), so a set shape is one more case there: the first thing inside the braces is an expression and not `name:`. The type is written every time. (c) No literal. `Set.new()` and `add` calls, or `Set.from([1, 2, 3])` taking a list or array. Nothing new for the scanner. A set of five names takes six lines, or one with `from`. (d) Both (b)'s shape for the literal and `from` for lists.
 
-The reasons to keep a literal: sets of fixed values are common in tests and in lookups such as "is this one of these names", and a list literal can be used that way today (`@listContains(["a", "b"], x)`). The reasons not to: it takes a token that some later feature may want, and `Set.from([1, 2, 3])` costs one more call. (c) with `from` is the lowest risk and loses little. (b) is the next lowest. (a) is the issue's choice and works, with the three costs. This is the owner's call.
+The reasons to keep a literal: sets of fixed values are common in tests and in lookups such as "is this one of these names", and a list literal can be used that way today (`@list_contains(["a", "b"], x)`). The reasons not to: it takes a token that some later feature may want, and `Set.from([1, 2, 3])` costs one more call. (c) with `from` is the lowest risk and loses little. (b) is the next lowest. (a) is the issue's choice and works, with the three costs. This is the owner's call.
 
 ### **Q:** How is an empty set written?
 
@@ -440,7 +440,7 @@ The reasons to keep a literal: sets of fixed values are common in tests and in l
 
 **Status:** Open
 
-The issue says `@setAdd` of a value that is already there is a runtime error. It says nothing about `@setRemove` of a value that is not there, or a literal with a repeat (`| 1, 2, 2 |`).
+The issue says `@set_add` of a value that is already there is a runtime error. It says nothing about `@set_remove` of a value that is not there, or a literal with a repeat (`| 1, 2, 2 |`).
 
 Options for `add`: (a) A runtime error, as in the issue. It finds the mistake where the program made it, and it matches an array index out of range. It makes the common "collect each name I see" loop check `contains` first, which is the Problem Statement's loop. (b) Do nothing, and give back nothing. A repeat is the normal case in many programs. A mistake is invisible. (c) Return a `bool`: `true` if the value was new, `false` if it was there. Rust's `HashSet::insert` does this. A program that does not care ignores the value, and one that does can see it. It changes the signature to `fun (T) => bool`.
 
@@ -456,9 +456,9 @@ For a literal with a repeat: (a) an error at compile time when both are constant
 
 **Status:** Open
 
-Part D lists seven. Options: (a) All seven. (b) `union`, `intersection` and `difference`, which are the ones that make a new set, and the three tests (`isSubset`, `isSuperset`, `isDisjoint`) later. (c) Only what the issue names, `intersection`, and the rest as asked. Each operation is a few lines over `contains` and `add` in Kirby, so adding one later costs little.
+Part D lists seven. Options: (a) All seven. (b) `union`, `intersection` and `difference`, which are the ones that make a new set, and the three tests (`is_subset`, `is_superset`, `is_disjoint`) later. (c) Only what the issue names, `intersection`, and the rest as asked. Each operation is a few lines over `contains` and `add` in Kirby, so adding one later costs little.
 
-An operation can also change the first set instead of making a new one (`a.addAll(b)`, `a.retain(b)`). Part D makes new sets, so a program never sees one set change under it by a call that looks like a read. (b) is the recommendation. The method names (`symmetricDifference`, `isSubset`) follow Rust's. They are written in camel case here because the list method is `isEmpty`, but the standard library is not consistent: `index_of` and `to_lower` are snake case. Which style a multi word method uses is not decided by this proposal.
+An operation can also change the first set instead of making a new one (`a.add_all(b)`, `a.retain(b)`). Part D makes new sets, so a program never sees one set change under it by a call that looks like a read. (b) is the recommendation. The method names (`symmetric_difference`, `is_subset`) follow Rust's. They are written in camel case here because the list method is `is_empty`, but the standard library is not consistent: `index_of` and `to_lower` are snake case. Which style a multi word method uses is not decided by this proposal.
 
 ### **Q:** Does `==` on two sets compare their values?
 
@@ -466,7 +466,7 @@ An operation can also change the first set instead of making a new one (`a.addAl
 
 **Status:** Open
 
-Options: (a) Yes, and the order does not matter: `| 1, 2 |` equals `| 2, 1 |`. This is what a set means, and it matches the [Collection Methods Proposal]'s answer for lists ([Q-list-equality]), which compares contents. It needs the elements' `Eq`. (b) Identity, as lists compare today. Two sets with the same values are not `==`. (c) No `==` on sets. A program uses `a.isSubset(b) && b.isSubset(a)`.
+Options: (a) Yes, and the order does not matter: `| 1, 2 |` equals `| 2, 1 |`. This is what a set means, and it matches the [Collection Methods Proposal]'s answer for lists ([Q-list-equality]), which compares contents. It needs the elements' `Eq`. (b) Identity, as lists compare today. Two sets with the same values are not `==`. (c) No `==` on sets. A program uses `a.is_subset(b) && b.is_subset(a)`.
 
 (a) is the recommendation. A set that is only equal to itself is of little use as a value.
 
@@ -478,7 +478,7 @@ Options: (a) Yes, and the order does not matter: `| 1, 2 |` equals `| 2, 1 |`. T
 
 A list prints as `[3, 1, 2]`. Options: (a) With the bars of the literal: `|3, 1, 2|`, if there is a literal ([Q-literal-syntax]). A program can paste the output back in. (b) `Set[3, 1, 2]` or `Set { 3, 1, 2 }`, which is the shape of a struct initializer and needs no literal. (c) Like a list: `[3, 1, 2]`, which is hard to tell from one.
 
-Whichever is picked also decides what `toString` gives, and what string interpolation shows. It follows [Q-literal-syntax].
+Whichever is picked also decides what `to_string` gives, and what string interpolation shows. It follows [Q-literal-syntax].
 
 ## Glossary
 

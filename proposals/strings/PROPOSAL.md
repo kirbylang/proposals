@@ -7,7 +7,7 @@ from_commit: d9279e4
 
 # Proposal: Strings
 
-This proposal fills the gaps in how Kirby programs read, compare and build text. A string literal can not hold a character by its Unicode code. There is no way to turn a number or a list of bytes into a string. `<` does not work on strings. `@parseInt` can not read hex. Reading one character means copying a one character string. Each gap is small, and together they stop a program from handling any text format properly: a JSON parser can not decode `\u00e9`, and a tokenizer can not tell a digit from a letter without a lookup string. What a string is made of (bytes or characters) is a separate question, settled in the [String Encoding Proposal]. This proposal assumes its recommended answer, UTF-8 text with byte positions.
+This proposal fills the gaps in how Kirby programs read, compare and build text. A string literal can not hold a character by its Unicode code. There is no way to turn a number or a list of bytes into a string. `<` does not work on strings. `@parse_int` can not read hex. Reading one character means copying a one character string. Each gap is small, and together they stop a program from handling any text format properly: a JSON parser can not decode `\u00e9`, and a tokenizer can not tell a digit from a letter without a lookup string. What a string is made of (bytes or characters) is a separate question, settled in the [String Encoding Proposal]. This proposal assumes its recommended answer, UTF-8 text with byte positions.
 
 ---
 
@@ -49,7 +49,7 @@ Each of these was verified against a build of `from_commit`.
 
 A character that is not on the keyboard can only be written by pasting it into the file.
 
-**2. There is no way to build a string from a number.** `@strToBytes` turns a string into `[u8]`, and nothing turns it back. `@bytesToString` is not a native (`Undefined variable '@bytesToString'.`), and there is nothing like `@chr`. A program that decodes a text format, such as the `\uXXXX` escape in JSON, can read the number and can not make the character.
+**2. There is no way to build a string from a number.** `@str_to_bytes` turns a string into `[u8]`, and nothing turns it back. `@bytes_to_string` is not a native (`Undefined variable '@bytes_to_string'.`), and there is nothing like `@chr`. A program that decodes a text format, such as the `\uXXXX` escape in JSON, can read the number and can not make the character.
 
 **3. Strings can not be ordered.** Comparing with `<` is a type error:
 
@@ -58,13 +58,13 @@ A character that is not on the keyboard can only be written by pasting it into t
 // [line 1] Error at '<': '<' needs two numbers of the same type, got string and string.
 ```
 
-`==` works. A range check such as "is this character a digit" has to be written as `@strContains("0123456789", c)`.
+`==` works. A range check such as "is this character a digit" has to be written as `@str_contains("0123456789", c)`.
 
-**4. `@parseInt` has one parameter and reads decimal only.** `@parseInt("0x1f")` reports `function @parseInt expects argument 1 to be a whole number but got "0x1f".`, and `@parseInt("ff", 16)` reports `Expected 1 argument(s), got 2.` Natives check their argument count (`assertArgCount`), so a second parameter would be a different signature.
+**4. `@parse_int` has one parameter and reads decimal only.** `@parse_int("0x1f")` reports `function @parse_int expects argument 1 to be a whole number but got "0x1f".`, and `@parse_int("ff", 16)` reports `Expected 1 argument(s), got 2.` Natives check their argument count (`assertArgCount`), so a second parameter would be a different signature.
 
-**5. Reading one character copies a string.** A string can not be indexed (`s[1]` reports `Can't index into a string.`). The way to read position `i` is `@strSlice(s, i, i + 1)`, and `strSliceNative` ends with `copyString(vm->gc, string->chars + start, end - start)`, a new allocation on every call. There is also no way to read a character's code without an array: `@strToBytes(s)` copies the whole string into an array.
+**5. Reading one character copies a string.** A string can not be indexed (`s[1]` reports `Can't index into a string.`). The way to read position `i` is `@str_slice(s, i, i + 1)`, and `strSliceNative` ends with `copyString(vm->gc, string->chars + start, end - start)`, a new allocation on every call. There is also no way to read a character's code without an array: `@str_to_bytes(s)` copies the whole string into an array.
 
-**6. Building a string.** `+` makes a new string each time. Three or more strings joined by `+` in one expression compile to a single `@strConcat([...])` (CHANGELOG), and `examples/stringBuilder.krb` shows a `StringBuilder` written in Kirby with a `[string]` and `@strConcat`. The [String Interpolation Proposal] (Closed) already weighed a `StringBuilder` in the standard library and chose `@strConcat`. That part is covered, and this proposal does not reopen it.
+**6. Building a string.** `+` makes a new string each time. Three or more strings joined by `+` in one expression compile to a single `@str_concat([...])` (CHANGELOG), and `examples/stringBuilder.krb` shows a `StringBuilder` written in Kirby with a `[string]` and `@str_concat`. The [String Interpolation Proposal] (Closed) already weighed a `StringBuilder` in the standard library and chose `@str_concat`. That part is covered, and this proposal does not reopen it.
 
 ## Proposed Changes
 
@@ -85,7 +85,7 @@ The following is intentionally left out of scope for this proposal:
 - A `StringBuilder`. See above.
 - Regular expressions, formatting, padding and locale
 - Case changes beyond ASCII
-- Making `@parseInt` and `@parseFloat` return a `Result` instead of stopping the program. See the [Result Proposal].
+- Making `@parse_int` and `@parse_float` return a `Result` instead of stopping the program. See the [Result Proposal].
 - Iterating a string with `for`. See the [For-Each Proposal].
 
 ### Part A: A Unicode escape
@@ -106,36 +106,36 @@ The braces make the length clear: four digits can not reach past `FFFF`, and a f
 
 Two new natives, in the style of `src/native_signatures.c`:
 
-| Native                 | Signature              | Result                                                 |
-| ---------------------- | ---------------------- | ------------------------------------------------------ |
-| `@strFromBytes(bytes)` | `fun ([u8]) => string` | The string those bytes hold. Inverse of `@strToBytes`. |
-| `@strFromCode(code)`   | `fun (i64) => string`  | The one character string for a code point.             |
+| Native                   | Signature              | Result                                                   |
+| ------------------------ | ---------------------- | -------------------------------------------------------- |
+| `@str_from_bytes(bytes)` | `fun ([u8]) => string` | The string those bytes hold. Inverse of `@str_to_bytes`. |
+| `@str_from_code(code)`   | `fun (i64) => string`  | The one character string for a code point.               |
 
 Both stop with a runtime error on input that is not valid text: bytes that are not valid UTF-8, a code that is a surrogate or above `10FFFF`, or a negative code. That follows the [String Encoding Proposal] Part D. Once the [Result Proposal] lands they are natural candidates for returning a `Result`.
 
 ### Part C: Reading a character's code
 
-| Native                    | Signature                  | Result                                                     |
-| ------------------------- | -------------------------- | ---------------------------------------------------------- |
-| `@strCodeAt(s, position)` | `fun (string, i64) => i64` | The code point of the character that starts at `position`. |
+| Native                      | Signature                  | Result                                                     |
+| --------------------------- | -------------------------- | ---------------------------------------------------------- |
+| `@str_code_at(s, position)` | `fun (string, i64) => i64` | The code point of the character that starts at `position`. |
 
-It copies nothing, so a loop can test a character without making a string. With `@strCharSize` from the [String Encoding Proposal] it walks a string:
+It copies nothing, so a loop can test a character without making a string. With `@str_char_size` from the [String Encoding Proposal] it walks a string:
 
 ```kirby
 var i = 0;
 
-while (i < @strLen(s)) {
-  let code = @strCodeAt(s, i);
+while (i < @str_len(s)) {
+  let code = @str_code_at(s, i);
 
   if (code >= 48 and code <= 57) {
     // a digit
   }
 
-  i = i + @strCharSize(s, i);
+  i = i + @str_char_size(s, i);
 }
 ```
 
-`@strCodeAt` follows the position rules of `@strCharSize`: it is an error at a position that is not the start of a character, or that equals `@strLen(s)`.
+`@str_code_at` follows the position rules of `@str_char_size`: it is an error at a position that is not the start of a character, or that equals `@str_len(s)`.
 
 ### Part D: Ordering strings
 
@@ -143,7 +143,7 @@ while (i < @strLen(s)) {
 
 ### Part E: Other bases
 
-`@parseInt` should be able to read a number in base 2 to 36. See [Q-radix] for how, since a native can not take an optional parameter today.
+`@parse_int` should be able to read a number in base 2 to 36. See [Q-radix] for how, since a native can not take an optional parameter today.
 
 ### Implementation Plan
 
@@ -179,12 +179,12 @@ This plan is preliminary. It names the parts of the code that are expected to ch
 
 ### Related Proposals
 
-- [Lists Proposal] — `@strSplit` and `@strToBytes` return a list `[T]`, and `@arrJoin` is renamed `@listJoin`.
+- [Lists Proposal] — `@str_split` and `@str_to_bytes` return a list `[T]`, and `@arrJoin` is renamed `@list_join`.
 - [String Encoding Proposal] — decides what a string and a position are. Parts A to C here assume UTF-8 and byte positions ([Q-model] there).
-- [Result Proposal] — `@strFromBytes`, `@strFromCode` and `@parseInt` are inputs from outside the program's control, and are natural to return a `Result`.
+- [Result Proposal] — `@str_from_bytes`, `@str_from_code` and `@parse_int` are inputs from outside the program's control, and are natural to return a `Result`.
 - [For-Each Proposal] — a `for` loop over a string would use these natives.
 - [Primitive Impls Proposal] — `Ord` for `string` is the other way to get `<` ([Q-compare]). The standard library implements `Display`, `Eq`, `Default` and `Add` for `string`, and no `Ord`.
-- [String Interpolation Proposal] — Closed. `$"..."` shares `stringLiteral`, and `@strConcat` is the answer to building strings.
+- [String Interpolation Proposal] — Closed. `$"..."` shares `stringLiteral`, and `@str_concat` is the answer to building strings.
 - [Additional Native Functions Proposal] — Closed. It added the other `str*` natives and sets the pattern for naming.
 - [Collection Methods Proposal] — if strings get methods, these natives become methods.
 - [Generic Types Proposal] — none of this needs generics, which is why it can be built first.
@@ -205,7 +205,7 @@ A test is an `.argv` file: the arguments for `krb`, one per line. The program it
 @println("caf\u{e9}");
 @println("\u{20AC}");
 @println("\u{1F600}");
-@println(@strLen("\u{e9}"));
+@println(@str_len("\u{e9}"));
 @println("\u{e9}" == "é");
 ```
 
@@ -226,10 +226,10 @@ Does not compile. The error names the escape and says it is not a character.
 ##### NEW: tests/run/native_functions/native_fn_str_from_code_call.krb
 
 ```kirby
-@println(@strFromCode(65));
-@println(@strFromCode(233));
-@println(@strFromBytes([104, 105]));
-@println(@strCodeAt("é", 0));
+@println(@str_from_code(65));
+@println(@str_from_code(233));
+@println(@str_from_bytes([104, 105]));
+@println(@str_code_at("é", 0));
 ```
 
 ###### Expected Outcome
@@ -271,13 +271,13 @@ Options: (a) The type checker and VM accept `<` on two strings directly, as they
 
 (a) first, and (b) later makes both true: the operator keeps working, and `string` also satisfies `Ord`.
 
-### **Q:** How does `@parseInt` take a base?
+### **Q:** How does `@parse_int` take a base?
 
 <!-- [Q-radix]: #q-how-does-parseint-take-a-base -->
 
 **Status:** Open
 
-Options: (a) A new native, such as `@parseIntBase(s, base)`. No change to how natives work. (b) An optional second parameter on `@parseInt`. This needs native signatures to describe an optional parameter, which they can not today (`fun (string) => i64`). (c) Wait for the [Result Proposal] and design both changes to `@parseInt` once.
+Options: (a) A new native, such as `@parse_int_base(s, base)`. No change to how natives work. (b) An optional second parameter on `@parse_int`. This needs native signatures to describe an optional parameter, which they can not today (`fun (string) => i64`). (c) Wait for the [Result Proposal] and design both changes to `@parse_int` once.
 
 (c) is tidy and slow. (a) can be shipped now and the name is easy to keep next to a `Result` version.
 
@@ -287,7 +287,7 @@ Options: (a) A new native, such as `@parseIntBase(s, base)`. No change to how na
 
 **Status:** Open
 
-Today a "character" is a string of one character. Options: (a) Keep it that way, and use `@strCodeAt`, `@strCharSize` and `@strSlice` as in Part C. Nothing new in the type system. (b) Add `s[i]` that returns a one character string. Short to write. It hides a copy and a cost on every read, and `i` is a byte position, which a reader may not expect from index syntax. (c) Add a `char` type, a code point with its own literal like `'a'`. It is the clearest model, and the largest change: a literal, a type, conversions, and `Display`.
+Today a "character" is a string of one character. Options: (a) Keep it that way, and use `@str_code_at`, `@str_char_size` and `@str_slice` as in Part C. Nothing new in the type system. (b) Add `s[i]` that returns a one character string. Short to write. It hides a copy and a cost on every read, and `i` is a byte position, which a reader may not expect from index syntax. (c) Add a `char` type, a code point with its own literal like `'a'`. It is the clearest model, and the largest change: a literal, a type, conversions, and `Display`.
 
 (a) is the smallest and the other two can follow. (c) is worth its own proposal if programs find the one character strings awkward.
 

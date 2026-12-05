@@ -45,7 +45,7 @@ let keys: [string] = ["a", "b", "c"];
 let values: [f64] = [1, 2, 3];
 
 fun lookup(key: string): f64 {
-  for (var i = 0; i < @listLen(keys); i = i + 1) {
+  for (var i = 0; i < @list_len(keys); i = i + 1) {
     if (keys[i] == key) {
       return values[i];
     }
@@ -60,7 +60,7 @@ Every lookup visits the keys one by one, and nothing keeps the two arrays the sa
 [Issue #70] is open, has no assignee, and is labeled `needs-proposal`. It asks for:
 
 - A map literal in braces, with a type annotation like `Map[string, f64]`
-- Natives `@mapGet`, `@mapSet`, `@mapRemove` and `@mapContains`
+- Natives `@map_get`, `@map_set`, `@map_remove` and `@map_contains`
 - Keys that are not limited to built-in types, using a new `Hash` trait with a `hash` method
 
 It says the syntax "is not set in stone" and raises two questions: the parser can not tell `{}` is a map until it reaches a `:`, and the type may be called `Map` or `Dict`.
@@ -73,8 +73,8 @@ Four things about the current implementation shape the design. Each was verified
 
 - **The VM's table only has string keys.** `Table` in `src/hashtable.h` is built from entries of `ObjString *key` and a `Value`. It backs globals, struct fields and methods. It can not be reused for keys that are numbers or structs without changing.
 - **`{` already has two meanings.** The parse rule table has `[TOKEN_LEFT_BRACE] = {blockExpr, struct_, PREC_CALL}`: a `{` that starts an expression is a block, and a `{` after a name starts a struct initializer. `let e = {};` prints `nil` (an empty block) and `{ 1 }` gives `1`. `{ "a": 1 };` is a parse error today: `Expect ';' after expression.`
-- **Generic arguments work for structs a program declares, not for built-in types.** `struct Box[T]` and `Box[string]` work ([PR #169]), but `Map` is not declared yet, so `let m: Map[string, i64] = nil;` fails with `Unknown type.` Native signatures can use a placeholder (`native fun @listPush[T](list: [T], item: T): unit;` in `stdlib/stdlib.krb`), so a native that takes a map has a signature to follow.
-- **The standard library already wraps natives in methods written in Kirby.** `impl[T] [T]` in `stdlib/stdlib.krb` has `pub fun push(self, item: T): unit = @listPush(self, item);` and also `filter`, `map` and `reduce`, which are plain Kirby loops that call a function value. So a method on a built-in collection is possible today, and Kirby code can do work that a C native would otherwise have to call back for.
+- **Generic arguments work for structs a program declares, not for built-in types.** `struct Box[T]` and `Box[string]` work ([PR #169]), but `Map` is not declared yet, so `let m: Map[string, i64] = nil;` fails with `Unknown type.` Native signatures can use a placeholder (`native fun @list_push[T](list: [T], item: T): unit;` in `stdlib/stdlib.krb`), so a native that takes a map has a signature to follow.
+- **The standard library already wraps natives in methods written in Kirby.** `impl[T] [T]` in `stdlib/stdlib.krb` has `pub fun push(self, item: T): unit = @list_push(self, item);` and also `filter`, `map` and `reduce`, which are plain Kirby loops that call a function value. So a method on a built-in collection is possible today, and Kirby code can do work that a C native would otherwise have to call back for.
 - **`Option` does not exist yet.** `let o: Option[i64] = nil;` fails with `Unknown type.` `??` works on `nil` (`nil ?? 2` is `2`). The signatures below that return `Option[V]` depend on the [Enums Proposal] Part C, as the [Roadmap] already says.
 
 ## Proposed Changes
@@ -112,17 +112,17 @@ ages.set("bob", 25);
 - `Map[K, V]` is a type with two type parameters. It is compared by its parameters, like an array is compared by its item type. The name `Map` is [Q-name].
 - A map is a heap object, like an array. Assigning it to another variable shares it, and changes show through both.
 - `Map.new()` creates an empty map. The element types come from the annotation or the first use.
-- The operations are in the table below. Lists give each one a method that calls a native (`ages.len()` calls `@listLen`). The same shape is proposed here, and whether the natives or the methods are the public face is [Q-api-shape]. If the map is written in Kirby ([Q-where]) there are no natives under the methods.
+- The operations are in the table below. Lists give each one a method that calls a native (`ages.len()` calls `@list_len`). The same shape is proposed here, and whether the natives or the methods are the public face is [Q-api-shape]. If the map is written in Kirby ([Q-where]) there are no natives under the methods.
 
-| Operation               | Native                     | Method              | Signature              |
-| ----------------------- | -------------------------- | ------------------- | ---------------------- |
-| Add or replace an entry | `@mapSet(map, key, value)` | `m.set(key, value)` | `fun (K, V) => unit`   |
-| Read an entry           | `@mapGet(map, key)`        | `m.get(key)`        | `fun (K) => Option[V]` |
-| Remove an entry         | `@mapRemove(map, key)`     | `m.remove(key)`     | `fun (K) => Option[V]` |
-| Is there an entry       | `@mapContains(map, key)`   | `m.contains(key)`   | `fun (K) => bool`      |
-| How many entries        | `@mapLen(map)`             | `m.len()`           | `fun () => i64`        |
-| All keys, in order      | `@mapKeys(map)`            | `m.keys()`          | `fun () => [K]`        |
-| All values, in order    | `@mapValues(map)`          | `m.values()`        | `fun () => [V]`        |
+| Operation               | Native                      | Method              | Signature              |
+| ----------------------- | --------------------------- | ------------------- | ---------------------- |
+| Add or replace an entry | `@map_set(map, key, value)` | `m.set(key, value)` | `fun (K, V) => unit`   |
+| Read an entry           | `@map_get(map, key)`        | `m.get(key)`        | `fun (K) => Option[V]` |
+| Remove an entry         | `@map_remove(map, key)`     | `m.remove(key)`     | `fun (K) => Option[V]` |
+| Is there an entry       | `@map_contains(map, key)`   | `m.contains(key)`   | `fun (K) => bool`      |
+| How many entries        | `@map_len(map)`             | `m.len()`           | `fun () => i64`        |
+| All keys, in order      | `@map_keys(map)`            | `m.keys()`          | `fun () => [K]`        |
+| All values, in order    | `@map_values(map)`          | `m.values()`        | `fun () => [V]`        |
 
 `get` and `remove` return an `Option[V]` because a missing key is a normal answer. `Option` is not built (see the Problem Statement), so these two wait for it. The other operations do not. `m[key]` as a shorthand is [Q-index-syntax].
 
@@ -189,7 +189,7 @@ Way 2, a struct in the standard library:
 
 - With Way 2 this part needs nothing more: the map calls `key.hash()` and `key.equals(other)` itself.
 - With Way 1, hashing a struct key means running the key's Kirby `hash` method from inside a native. A native in C receives its arguments and returns a value, and `interpretFunction`/`interpret` in `src/vm.h` start a run from outside. Nothing in `src/native.c` calls back into Kirby code today, so a native that does it is new ground.
-- There is a precedent for avoiding it. A comment in `src/native.c` says a value whose type implements `Display` "arrives already converted: the compiler calls its toString() first" (`emitDisplayToString` in `src/compiler.c`). The compiler could do the same for a map call with a struct key: call `key.hash()` itself and pass the number to the native as an extra argument. Comparing two struct keys with `Eq` has the same problem and the same answer is less clear, since the native needs to call `equals` on each candidate. The methods in Way 1 are a place to do it: `pub fun set(self, key: K, value: V)` can call `key.hash()` in Kirby and then a native, the way `pub fun filter` already calls a function value.
+- There is a precedent for avoiding it. A comment in `src/native.c` says a value whose type implements `Display` "arrives already converted: the compiler calls its to_string() first" (`emitDisplayToString` in `src/compiler.c`). The compiler could do the same for a map call with a struct key: call `key.hash()` itself and pass the number to the native as an extra argument. Comparing two struct keys with `Eq` has the same problem and the same answer is less clear, since the native needs to call `equals` on each candidate. The methods in Way 1 are a place to do it: `pub fun set(self, key: K, value: V)` can call `key.hash()` in Kirby and then a native, the way `pub fun filter` already calls a function value.
 - This is the hardest part of Way 1 and is why [Q-key-types] suggests leaving struct keys for later.
 
 #### Part 3: Type checker
@@ -215,7 +215,7 @@ Way 2, a struct in the standard library:
 
 ### Related Proposals
 
-- [Lists Proposal] — closed. The list natives this proposal copies the style of are `@listPush` and `@listLen`, renamed from `@arrPush` and `@arrLen`. The `@map*` names do not change.
+- [Lists Proposal] — closed. The list natives this proposal copies the style of are `@list_push` and `@list_len`, renamed from `@arrPush` and `@arrLen`. The `@map*` names do not change.
 - [Generic Types Proposal] — `Map[K, V]` needs generic arguments on a built-in type, or a struct in the standard library (Way 2 of Part 1). Type parameters (Part 3) and trait bounds (Part 4) are built ([PR #169], [PR #176]). A string or number key waits for monomorphization (Part 5), which lifts the limit on bounds with primitives.
 - [Generic Traits Proposal] — `Hash` is a plain trait and needs nothing from it. A generic `Hash` impl on a generic type (a hashable `(K, V)` pair) would.
 - [Enums Proposal] — `get` and `remove` return an `Option[V]`, which is Part C there.
@@ -224,7 +224,7 @@ Way 2, a struct in the standard library:
 - [Collection Methods Proposal] — whether the operations are methods ([Q-api-shape]), and its question about whether to wait for `Set` and `Map` ([Q-scope-order]). This proposal is the sketch of `Map`'s shape that its option (b) asks for.
 - [For-Each Proposal] and [Iterator Trait Proposal] — looping over a map gives key and value pairs, as the table in the iterator proposal says.
 - [Tuples Proposal] and [Destructuring Proposal] — both closed. A pair of key and value is a tuple, and `let (key, value) = pair;` works today. A loop head that takes the pattern is [For-Each Proposal] [Q-pattern].
-- [Pattern Matching Proposal] — matching on the result of `@mapGet`.
+- [Pattern Matching Proposal] — matching on the result of `@map_get`.
 - [Result Proposal] — none of the map operations fail for outside reasons, so nothing here returns a `Result`.
 - [Trait Types Proposal] — a map of `string` to a trait type (`Map[string, Shape]`) is how an open set of values is stored by name.
 - [Top-Level Declarations Proposal] — a map literal builds data, and would count as a comptime value when its keys and values do.
@@ -272,7 +272,7 @@ A map is filled with keys `c`, `a`, `b`, then `a` is removed and added again.
 ```kirby
 let m: Map[string, i64] = { "x": 1, "y": 2 };
 
-@println(@mapLen(m));
+@println(@map_len(m));
 ```
 
 ###### Expected Outcome
@@ -329,7 +329,7 @@ Both are used in other languages. Rust, Java and Go call it a map; Python calls 
 
 **Status:** Open
 
-Options: (a) Natives only, as in the issue (`@mapGet(m, k)`). (b) Methods only (`m.get(k)`). Reads better and chains. Methods on a built-in collection are built: `impl[T] [T]` has `push`, `filter`, `map` and `reduce`. (c) Methods as the public face, with natives under them when the map is in C. This is what lists do now: `pub fun push(self, item: T): unit = @listPush(self, item);`.
+Options: (a) Natives only, as in the issue (`@map_get(m, k)`). (b) Methods only (`m.get(k)`). Reads better and chains. Methods on a built-in collection are built: `impl[T] [T]` has `push`, `filter`, `map` and `reduce`. (c) Methods as the public face, with natives under them when the map is in C. This is what lists do now: `pub fun push(self, item: T): unit = @list_push(self, item);`.
 
 This answer changed from the first draft, which assumed methods had to wait for the [Collection Methods Proposal]. They no longer need to. (c) is the recommendation: it matches lists. If [Q-where] picks a Kirby struct, the natives disappear and the answer is (b). The issue's `@map*` names would then not be added.
 
@@ -339,7 +339,7 @@ This answer changed from the first draft, which assumed methods had to wait for 
 
 **Status:** Open
 
-`m[key]` is how arrays are read and written. Options: (a) None. `@mapGet` and `@mapSet` only. (b) `m[key] = value` sets, and `m[key]` reads and returns an `Option[V]`. (c) `m[key]` returns `V` and stops the program if the key is missing, as an array does for an index out of bounds.
+`m[key]` is how arrays are read and written. Options: (a) None. `@map_get` and `@map_set` only. (b) `m[key] = value` sets, and `m[key]` reads and returns an `Option[V]`. (c) `m[key]` returns `V` and stops the program if the key is missing, as an array does for an index out of bounds.
 
 (b) gives a short form without a hidden stop. (c) is what an array reader would expect, and a missing key in a map is not a mistake in the way a bad array index is.
 

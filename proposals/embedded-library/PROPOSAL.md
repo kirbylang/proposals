@@ -67,7 +67,7 @@ model, so they are worded the way Lua's users would expect them:
 2. **Safety from the script.** A mistake in a script must stop the script. It
    must not stop the game, change the game's settings, or corrupt its memory.
 3. **A conversation in both directions.** The host gives the script functions
-   to call (spawn an enemy). The host calls script functions (`onUpdate`) and
+   to call (spawn an enemy). The host calls script functions (`on_update`) and
    gets values back.
 4. **Control.** The host decides what a script may touch (files, the
    environment), how long it may run, how much memory it may use, and where its
@@ -141,7 +141,7 @@ Checked at `from_commit` ([Appendix A]):
 6. **Host functions are unchecked.** A function that is not in the signature
    table gets no type checking: `let x: i64 = @typeof(3)` compiles, and an
    unknown `@nothing(1)` is only found when it runs. Worse for a host, an
-   argument keeps whatever kind the script gave it. `@hostAdd(1, 2)` passes two
+   argument keeps whatever kind the script gave it. `@host_add(1, 2)` passes two
    `i64` values to a host function that reads `f64`s, and it returns
    `1.5e-323`. Built-in signatures are Kirby type text, and 58 of the 73
    natives have one, but there is no way to give one to a host function.
@@ -180,20 +180,20 @@ impl Enemy {
   }
 
   pub fun update(self, dt: f64): unit {
-    @setX(self.id, @getX(self.id) + self.speed * dt);
+    @set_x(self.id, @get_x(self.id) + self.speed * dt);
   }
 }
 
 var enemies: [Enemy] = [];
 
-fun onStart(): unit {
+fun on_start(): unit {
   @arrPush(enemies, Enemy.spawn(0, 0));
   @arrPush(enemies, Enemy.spawn(100, 50));
 }
 
-fun onUpdate(dt: f64): unit {
+fun on_update(dt: f64): unit {
   var i = 0;
-  while (i < @arrLen(enemies)) {
+  while (i < @arr_len(enemies)) {
     enemies[i].update(dt);
     i = i + 1;
   }
@@ -226,21 +226,21 @@ int main(void) {
   Kirby *k = krbNew(&config);
 
   krbDefineFunction(k, "@spawn", hostSpawn, "fun (string, f64, f64) => f64");
-  krbDefineFunction(k, "@getX", hostGetX, "fun (f64) => f64");
-  krbDefineFunction(k, "@setX", hostSetX, "fun (f64, f64) => unit");
+  krbDefineFunction(k, "@get_x", hostGetX, "fun (f64) => f64");
+  krbDefineFunction(k, "@set_x", hostSetX, "fun (f64, f64) => unit");
 
   if (krbLoad(k, "scripts/enemies.krb", source, sourceLength) != KRB_OK) {
     logError("script: %s", krbErrorMessage(k));
     return 1;
   }
 
-  krbCallGlobal(k, "onStart", 0, NULL, NULL);
+  krbCallGlobal(k, "on_start", 0, NULL, NULL);
 
   for (;;) {
     KrbScope scope = krbScopeBegin(k);
     KrbValue dt = krbNumber(1.0 / 60.0);
 
-    if (krbCallGlobal(k, "onUpdate", 1, &dt, NULL) != KRB_OK)
+    if (krbCallGlobal(k, "on_update", 1, &dt, NULL) != KRB_OK)
       logError("script: %s", krbErrorMessage(k));
 
     krbScopeEnd(k, scope);
@@ -257,9 +257,9 @@ What this shows, and which part of the plan provides it:
   ([Part 3], [Part 4]).
 - The script's `@println` goes to the game's console, not to stdout
   ([Part 4]).
-- The host calls `onStart` and `onUpdate` by name and can read what they return
+- The host calls `on_start` and `on_update` by name and can read what they return
   ([Part 5]).
-- `@spawn`, `@getX` and `@setX` are checked by the type checker like any
+- `@spawn`, `@get_x` and `@set_x` are checked by the type checker like any
   built-in function ([Part 6]).
 - The script gets math and arrays, and nothing that reads files or the
   environment or ends the program ([Part 7]).
@@ -384,7 +384,7 @@ never moves after it is made. The code depends on that: `CallFrame.slots` and
 **Random numbers belong to the instance.** `srand(time(NULL))` leaves `initVM`.
 Each VM holds the state of its own random number generator. It uses one small,
 fixed algorithm, so the same seed gives the same numbers on every platform,
-which a game replay needs. `@rand`, `@rand01` and `@randBetween` use it and keep
+which a game replay needs. `@rand`, `@rand01` and `@rand_between` use it and keep
 their current ranges (`@rand` is 0 to 2,147,483,647, which is `RAND_MAX` on the
 test machine). `krb` seeds it from the clock, as before. A host passes a seed,
 or lets Kirby pick one. Nothing in Kirby calls `srand` or `rand` any more.
@@ -668,7 +668,7 @@ bool krbDefineFunction(Kirby *k, const char *name, KrbFn fn,
 
 - `name` starts with `@`, as every native's does. A name that is already taken,
   by a built-in or by an earlier host function, is refused, so a host cannot
-  quietly replace `@strLen`. See [Q-host-names].
+  quietly replace `@str_len`. See [Q-host-names].
 - `fn` has the same shape as a native. It reports a problem with
   `return krbRaise(k, "message")`, which is [Part 3]'s `raise`.
 - `signature` is a function type in Kirby's own type syntax:
@@ -709,17 +709,17 @@ defined in one instance is unknown in another. A new E2E test,
 groups an instance gets. Only those are defined in the VM and known to the
 checker. `krb` gets all of them.
 
-| Group    | Natives                                                                                                                                                                                |
-| -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `BASE`   | `@print @println @eprint @eprintln @strConcat @numberToString @boolToString @typeof @is @isNumber @isFunction @isBool @isString @isNil @assert @panic @version` (17)                   |
-| `MATH`   | `@ceil @floor @round @trunc @abs @sqrt @pow @min @max @rand @rand01 @randBetween @parseInt @parseFloat` (14)                                                                           |
-| `STRING` | `@strLen @strIsEmpty @strContains @strStartsWith @strEndsWith @strTrim @strToUpper @strToLower @strRepeat @strSplit @strIndexOf @strSlice @strReplace @strReplaceAll @strToBytes` (15) |
-| `ARRAY`  | `@arrLen @arrPush @arrPop @arrInsert @arrRemove @arrClear @arrContains @arrCopy @arrIsEmpty @arrEqual @arrSlice @arrConcat @arrReverse @arrJoin` (14)                                  |
-| `IO`     | `@readFileToString @writeStringToFile @fileExists @prompt @stdin` (5)                                                                                                                  |
-| `OS`     | `@getenv @setenv @exit @argv @argc @clock @now` (7)                                                                                                                                    |
+| Group    | Natives                                                                                                                                                                                                       |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `BASE`   | `@print @println @eprint @eprintln @str_concat @number_to_string @bool_to_string @typeof @is @is_number @is_function @is_bool @is_string @is_nil @assert @panic @version` (17)                                |
+| `MATH`   | `@ceil @floor @round @trunc @abs @sqrt @pow @min @max @rand @rand01 @rand_between @parse_int @parse_float` (14)                                                                                               |
+| `STRING` | `@str_len @str_is_empty @str_contains @str_starts_with @str_ends_with @str_trim @str_to_upper @str_to_lower @str_repeat @str_split @str_index_of @str_slice @str_replace @str_replace_all @str_to_bytes` (15) |
+| `ARRAY`  | `@arr_len @arrPush @arrPop @arrInsert @arrRemove @arrClear @arr_contains @arr_copy @arrIsEmpty @arr_equal @arr_slice @arr_concat @arr_reverse @arr_join` (14)                                                 |
+| `IO`     | `@read_file_to_string @write_string_to_file @file_exists @prompt @stdin` (5)                                                                                                                                  |
+| `OS`     | `@getenv @setenv @exit @argv @argc @clock @now` (7)                                                                                                                                                           |
 
-Every native is in exactly one group. `@strConcat`, `@numberToString` and
-`@boolToString` are in `BASE` because the compiler calls them for string
+Every native is in exactly one group. `@str_concat`, `@number_to_string` and
+`@bool_to_string` are in `BASE` because the compiler calls them for string
 interpolation (`$"x={x}"`), so a script needs them even if it never names
 them. This is a first cut, and the default is [Q-libs].
 
@@ -741,7 +741,7 @@ ends with the runtime error `Script interrupted.`. A host that wants a time
 limit reads the clock inside `interrupt`. The same place checks memory: if the
 heap is still over `maxHeapBytes` after a collection, that is the runtime error
 `Memory limit exceeded.`. A single native that allocates a huge block, such as
-`@strRepeat`, can go over the limit before the next check ([Q-oom]).
+`@str_repeat`, can go over the limit before the next check ([Q-oom]).
 
 The cost was measured ([Q-check-cost]) and is about 1% or less. The debugger's check
 is a different, heavier one that runs before every instruction. The two can
@@ -759,7 +759,7 @@ memory and `maxHeapBytes` counts it. The compiler and the type checker keep usin
 Test first: `unit/limits.c` runs a `while (true)` loop and a method that calls
 itself forever, stopped by `interrupt`. It grows an array in a loop against
 `maxHeapBytes`, and it sets a small `maxFrames`. `unit/sandbox.c` compiles a
-call to `@readFileToString` in an instance without `IO`, and checks that it is a
+call to `@read_file_to_string` in an instance without `IO`, and checks that it is a
 compile error, and that `@getenv` is the same without `OS`.
 
 #### Part 8: A public header and a library that is easy to link
@@ -981,12 +981,12 @@ reached from a `.krb` file, so most of the new testing is C, below.
 ##### NEW: tests/run/native_functions/native_fn_unknown_name.krb
 
 ```kirby
-@println(@doesNotExist(1));
+@println(@does_not_exist(1));
 ```
 
 ###### Expected Outcome
 
-A compile error that names `@doesNotExist`, exit code 65, and nothing on
+A compile error that names `@does_not_exist`, exit code 65, and nothing on
 stdout. Today this compiles and fails when it runs with exit code 70. The exact
 wording is settled by the snapshot.
 
@@ -1030,7 +1030,7 @@ static void test_native_failures_do_not_end_the_process(void) {
       "@getenv(\"KIRBY_NOT_SET\");",
       "@panic(\"boom\");",
       "@assert(false, \"nope\");",
-      "@readFileToString(\"/no/such/file\");",
+      "@read_file_to_string(\"/no/such/file\");",
       "@println(@argv(\"x\"));",
       "@println(@stdin(1));",
       "@println(@prompt(1));",
@@ -1262,7 +1262,7 @@ the code that called it does not check for the failure.
   the jump-out of [Q-error-model] (b).
 - **The practical guard** is `maxHeapBytes`, which is checked at loops and
   calls. It cannot stop one huge allocation inside one native, so natives that
-  take a size (`@strRepeat`) should refuse absurd ones.
+  take a size (`@str_repeat`) should refuse absurd ones.
 
 ### **Q:** How is a changed script loaded into a running instance?
 
@@ -1518,7 +1518,7 @@ assertion failed: nope
 [line 1] in script
 [process exit code 70]
 
-$ ./t2_exit '@readFileToString("/no/such/file");'
+$ ./t2_exit '@read_file_to_string("/no/such/file");'
 File does not exist: '/no/such/file'
 [line 1] in script
 [process exit code 70]
@@ -1592,7 +1592,7 @@ static Value hostAdd(VM *vm, int argCount, Value *args) {
 int main(int argc, char **argv) {
   initVM(0, NULL);
   typchkSessionBegin();
-  defineNative(&vm, "@hostAdd", hostAdd);
+  defineNative(&vm, "@host_add", hostAdd);
   fprintf(stderr, "host: script calls the registered native -> %d\n",
           runSnippet(argv[1]));
   return 0;
@@ -1600,11 +1600,11 @@ int main(int argc, char **argv) {
 ```
 
 ```text
-$ ./t3_hostfn '@println(@hostAdd(1.5, 2.5));'
+$ ./t3_hostfn '@println(@host_add(1.5, 2.5));'
 4
 host: script calls the registered native -> 0
 
-$ ./t3_hostfn '@println(@hostAdd(1, 2));'
+$ ./t3_hostfn '@println(@host_add(1, 2));'
 1.5e-323
 host: script calls the registered native -> 0
 
@@ -1636,8 +1636,8 @@ Natives, and natives that have a signature for the type checker (the
 
 ```text
 definitions: 73   signatures: 58
-no signature: @argv @eprint @eprintln @instanceOf @is @isBool @isFunction
-              @isNil @isNumber @isString @print @println @prompt @stdin @typeof
+no signature: @argv @eprint @eprintln @instanceOf @is @is_bool @is_function
+              @is_nil @is_number @is_string @print @println @prompt @stdin @typeof
 ```
 
 ### A.4 The runtime half links on its own
@@ -2173,7 +2173,7 @@ old Enemy instance, speed() after reload: 1
 
 Claim: the script in [Proposed Changes] is valid Kirby and behaves as described, when the host supplies the three functions.
 
-`h/enemies.krb` is the script shown there. `h/t10.c` registers `@spawn`, `@getX` and `@setX` with the current `defineNative`, loads the file, runs `onStart` once and `onUpdate(1/60)` sixty times, using the compile-a-snippet workaround of [A.6]:
+`h/enemies.krb` is the script shown there. `h/t10.c` registers `@spawn`, `@get_x` and `@set_x` with the current `defineNative`, loads the file, runs `on_start` once and `on_update(1/60)` sixty times, using the compile-a-snippet workaround of [A.6]:
 
 ```c
 #include "common_host.h"
@@ -2185,11 +2185,11 @@ static Value hSetX(VM *vm, int argc, Value *args) { (void)vm; (void)argc; xs[(in
 static char *slurp(const char *p) { FILE *f = fopen(p, "rb"); fseek(f, 0, SEEK_END); long n = ftell(f); rewind(f); char *b = malloc(n + 1); if (fread(b, 1, n, f) != (size_t)n) return NULL; b[n] = 0; fclose(f); return b; }
 int main(void) {
   initVM(0, NULL); typchkSessionBegin();
-  defineNative(&vm, "@spawn", hSpawn); defineNative(&vm, "@getX", hGetX); defineNative(&vm, "@setX", hSetX);
+  defineNative(&vm, "@spawn", hSpawn); defineNative(&vm, "@get_x", hGetX); defineNative(&vm, "@set_x", hSetX);
   char *src = slurp("enemies.krb");
   printf("load -> %d\n", runSnippet(src));
-  printf("onStart -> %d\n", runSnippet("onStart();"));
-  for (int frame = 0; frame < 60; frame++) runSnippet("onUpdate(0.016666666);");
+  printf("on_start -> %d\n", runSnippet("on_start();"));
+  for (int frame = 0; frame < 60; frame++) runSnippet("on_update(0.016666666);");
   printf("after 60 frames: enemy0.x = %.2f, enemy1.x = %.2f (expect about 40 and 140)\n", xs[0], xs[1]);
   return 0;
 }
@@ -2201,7 +2201,7 @@ Run from `h/`, because it opens `enemies.krb` by a relative path:
 Operands must be two numbers of the same type.
 [line 17891345] in script
 load -> 2
-onStart -> 0
+on_start -> 0
 after 60 frames: enemy0.x = 40.00, enemy1.x = 140.00 (expect about 40 and 140)
 ```
 
@@ -2213,8 +2213,8 @@ a nonsense line number. That is a compiler bug, not a problem with the script:
 because `previousOpCode` reads the last byte without knowing whether it is an
 instruction or an operand. Here the last instruction is
 `OP_DEFINE_GLOBAL 11 'enemies'`, so the VM runs past the end of the script.
-The functions it defined before that point still work, which is why `onStart`
-and `onUpdate` run. What happens past the end varies: `krb run enemies.krb`
+The functions it defined before that point still work, which is why `on_start`
+and `on_update` run. What happens past the end varies: `krb run enemies.krb`
 stops with `Field declaration outside struct.`, and an AddressSanitizer build
 reports a heap-buffer-overflow in `run`. With one more line at the end of the
 file, such as `let loaded = true;`, `load` returns 0 and nothing else changes.
@@ -2231,7 +2231,7 @@ These are both technical and non technical terms used throughout the proposal.
 - **Instance**: One independent copy of Kirby inside a host, with its own
   variables, its own memory and its own settings
 - **Native function**: A built-in function written in C, named with an `@`
-  prefix, such as `@strLen`
+  prefix, such as `@str_len`
 - **Host function**: A native function that the host supplies for its own
   scripts, such as `@spawn`
 - **Library group**: A named set of native functions that a host can allow or

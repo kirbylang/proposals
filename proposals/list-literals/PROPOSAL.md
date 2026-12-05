@@ -45,7 +45,7 @@ Kirby has two sequence types: a list `[T]` that can grow, and an array `[T; n]` 
 ```kirby
 fun main(): unit {
     let xs = [1, 2, 3];
-    @listPush(xs, 4);
+    @list_push(xs, 4);
 }
 ```
 
@@ -115,7 +115,7 @@ What this proposal covers:
 - A bare literal with items and no expected type is a list.
 - `; _` after the items of a literal makes it an array.
 - The same literal still takes its type from an expected type, as it does today.
-- A literal given to an array native, such as `@arrLen([1, 2, 3])`, keeps working.
+- A literal given to an array native, such as `@arr_len([1, 2, 3])`, keeps working.
 - Moving the existing tests, docs and examples to the new rule.
 
 The following is intentionally left out of scope for this proposal:
@@ -216,7 +216,7 @@ One more place has to change, and a quick prototype of only the two lines above 
   }
 ```
 
-It needs the matching rule the other way, so that `@arrLen([1, 2, 3])` still works and gives `3`. Without it, the prototype reports `Expected [_; _], got [i64].` for that call:
+It needs the matching rule the other way, so that `@arr_len([1, 2, 3])` still works and gives `3`. Without it, the prototype reports `Expected [_; _], got [i64].` for that call:
 
 ```diff
 +  // A literal given where an array is expected is an array
@@ -231,9 +231,9 @@ A literal that has an expected type is not changed. `typchkCheckInto` already ma
 
 What a program sees afterwards:
 
-- `let xs = [1, 2, 3]; @listPush(xs, 4);` works, and `@typeof(xs)` is `"list"`.
+- `let xs = [1, 2, 3]; @list_push(xs, 4);` works, and `@typeof(xs)` is `"list"`.
 - `var xs = [1, 2]; xs = [3, 4, 5];` works, and so do `if` branches and nested literals of different lengths.
-- A variable that holds an array literal needs `; _` for the array natives: `let a = [1, 2, 3; _]; @arrLen(a);`.
+- A variable that holds an array literal needs `; _` for the array natives: `let a = [1, 2, 3; _]; @arr_len(a);`.
 - `let [a, b, c] = [1, 2];` is a run time error, `Expected a list with 3 items, got a list with 2 items.`, exit code 70. It is a compile error today. Write `[1, 2; _]` to keep the compile time check.
 - An index that is a literal and is past the end of a bare literal, as in `let a = [1]; @println(a[5]);`, is the run time error `Array index out of bounds.` It is the compile error `Index 5 is out of range for [i64; 1].` today.
 
@@ -247,7 +247,7 @@ Part 2 breaks programs that held a literal in a variable and then used an array 
  fun main(): unit {
 -    let a = [1, 2, 3];
 +    let a = [1, 2, 3; _];
-     @println(@arrLen(a));
+     @println(@arr_len(a));
  }
 ```
 
@@ -256,13 +256,13 @@ A prototype of Part 2 (the two lines above, and nothing else) was run on the who
 - Snapshots that show the bytecode listing change `OP_ARRAY` to `OP_LIST`, such as `tests/run/arrays/fixed_array_gc.krb`. Those programs get `; _` to keep testing arrays.
 - Tests of a wrong length lose their error, because two lists of different lengths are the same type. In `tests/run/arrays/array_literal_item_mismatch.krb`, `let i = [[1], [1, 2]];` no longer reports `Expected [i64; 1], got an array literal with 2 items.` These tests get `; _` too.
 
-The docs that describe the old rule change with it: `docs/TYPES.md` ("Arrays", which says "A literal such as `[1, 2, 3]` is an array of that many items, unless its type is asked for" and has the table of `let a = [1, 2, 3]; // [i64; 3]`), `book/src/reference/builtin-functions.md` (the `@arrCopy` example, `let a = [1, 2, 3];`), and a new entry in `docs/CHANGELOG.md`.
+The docs that describe the old rule change with it: `docs/TYPES.md` ("Arrays", which says "A literal such as `[1, 2, 3]` is an array of that many items, unless its type is asked for" and has the table of `let a = [1, 2, 3]; // [i64; 3]`), `book/src/reference/builtin-functions.md` (the `@arr_copy` example, `let a = [1, 2, 3];`), and a new entry in `docs/CHANGELOG.md`.
 
 ## Impacts
 
 ### Existing Syntax Or Behavior
 
-- **Breaking: an unannotated literal with items is a list.** `let a = [1, 2, 3]; @arrLen(a);` reports `Expected [T; N], got [i64].` The fix is `[1, 2, 3; _]`. A literal given straight to an array native, or to an annotated place, is unchanged.
+- **Breaking: an unannotated literal with items is a list.** `let a = [1, 2, 3]; @arr_len(a);` reports `Expected [T; N], got [i64].` The fix is `[1, 2, 3; _]`. A literal given straight to an array native, or to an annotated place, is unchanged.
 - **Breaking: a length that was checked at compile time is checked at run time.** A pattern with the wrong length, and a literal index past the end, on a bare literal. Writing `; _` keeps both checks at compile time.
 - `@typeof([1, 2])` is `"list"`. It is `"array"` for a literal that ends with `; _`.
 - No existing program uses `;` inside a literal, because it is a parse error today, so the new syntax can't change what a working program means.
@@ -275,12 +275,12 @@ The docs that describe the old rule change with it: `docs/TYPES.md` ("Arrays", w
 - [Destructuring Proposal] — Closed. It says "`[1, 2, 3]` with no expected type is an array. A list needs an expected type" and that a list is "the one case that needs an annotation". After Part 2 it is the array that needs the marker. A pattern on a bare literal has its length checked at run time.
 - [Rest Binding Proposal] — `let [a, ..rest] = [1, 2, 3];` gives an array rest today, and a list rest once a bare literal is a list. Its examples that rely on an array need `; _` after this proposal.
 - [Pattern Matching Proposal] — its test `match_destructure_array` writes `let values: [i64] = [1, 2];` "because `[1, 2]` on its own is an array `[i64; 2]`, whose length the checker knows, so there the `_` arm could never be reached". After Part 2 the annotation is not needed to get a list, and `[1, 2; _]` is the way to write the array case. It names `NODE_ARRAY` as a literal that "becomes a list or an array depending on the expected type" ([Q-pattern-names]). The marker is a third thing that decides.
-- [For-Each Proposal] — its tests loop over literals (`for (n in [1, 2, 3, 4, 5])`) and push to a list that was written as `let items = [1, 2];`. The push test does not type check today (`@listPush` rejects an array), and works after Part 2. The loops have to work over a list, and over an array written with `; _`.
+- [For-Each Proposal] — its tests loop over literals (`for (n in [1, 2, 3, 4, 5])`) and push to a list that was written as `let items = [1, 2];`. The push test does not type check today (`@list_push` rejects an array), and works after Part 2. The loops have to work over a list, and over an array written with `; _`.
 - [Formatter Proposal] — a literal ends with `; _` inside the brackets, so the formatter needs a rule for a literal that is broken over lines, and for a trailing comma before the `;` ([Q-layout], and [Q-marker] in the [Trailing Commas Proposal]).
 - [Collection Methods Proposal] — a method called on a literal, `[1, 2, 3].len()`, is a list method after Part 2, and an array method with `; _`.
 - [Top-Level Declarations Proposal] — its table says an array literal is comptime when every element is. That holds for both forms, so the row is unchanged. A top level `let names = ["a", "b"];` is a list after Part 2.
 - [Embedded Library Proposal] and [Lua Transpiler Proposal] — each has an example that expects `let a = [1]; ... a[5]` to be a run time error. That is a compile error today, and it is a run time error after Part 2, so the examples become right without a change.
-- [Mut Proposal] — `let xs = [1, 2, 3]; @listPush(xs, 4);` would need an annotation, `let xs: mut [i64] = [1, 2, 3];`, unless an unannotated literal can be `mut` ([Mut Proposal Q-inference]).
+- [Mut Proposal] — `let xs = [1, 2, 3]; @list_push(xs, 4);` would need an annotation, `let xs: mut [i64] = [1, 2, 3];`, unless an unannotated literal can be `mut` ([Mut Proposal Q-inference]).
 
 ### Testing Plan
 
@@ -297,7 +297,7 @@ fun main(): unit {
     let a = [1, 2, 3; _];
 
     @println(@typeof(a));
-    @println(@arrLen(a));
+    @println(@arr_len(a));
     @println(a[2]);
 }
 ```
@@ -311,7 +311,7 @@ Prints `array`, `3` and `3`. It works from Part 1 on.
 ```kirby
 fun main(): unit {
     let xs = [1, 2, 3];
-    @listPush(xs, 4);
+    @list_push(xs, 4);
 
     @println(@typeof(xs));
     @println(xs);
@@ -358,7 +358,7 @@ Prints `[1, 2]` and `[[1, 2], [3]]`.
 
 ```kirby
 fun main(): unit {
-    @println(@arrLen([1, 2, 3]));
+    @println(@arr_len([1, 2, 3]));
 }
 ```
 

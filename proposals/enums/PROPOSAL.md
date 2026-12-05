@@ -54,7 +54,7 @@ enum Colors {
 }
 
 impl Display for Colors {
-  fun toString(self): string {
+  fun to_string(self): string {
     // Nonexistant pattern matching syntax
     match self {
       Red => "Red",
@@ -157,7 +157,7 @@ enum Colors {
 
 ```kirby
 impl Display for Colors {
-  fun toString(self): string =
+  fun to_string(self): string =
     if (self == Colors::Red) "Red" else if (self == Colors::Green) "Green" else "Blue";
 }
 ```
@@ -216,8 +216,8 @@ enum Option[T] {
 - `Option[T]` and `Result[T, E]` are the two the sketch names. Where they are defined is [Q-option-home], and how `Option[T]` relates to `nil` is [Q-option-nil]. How `Result` is used, which natives return it, and the `?` operator are in the [Result Proposal].
 - `??` accepts an `Option[T]` on the left and a `T` on the right, and gives a `T`: `None` takes the right side. This is the answer to [Q-option-nil].
 - Part C depends entirely on the [Generic Types Proposal]. It is listed here so Parts A and B are designed so it can follow.
-- Once `Option[T]` exists, the natives that the changelog lists as pending it (`@argv`, `@prompt`, `@stdin`, `@strIndexOf`) could be given types.
-- Part C also removes `nil` ([Q-option-nil]). `@argv`, `@prompt` and `@stdin` return an `Option[T]` where they return `nil` today, and `@isNil` is removed. `unit` loses its `Display` impl at the same time ([Q-unit-methods]). C code has to be able to build an `Option` for this, which bears on [Q-option-home].
+- Once `Option[T]` exists, the natives that the changelog lists as pending it (`@argv`, `@prompt`, `@stdin`, `@str_index_of`) could be given types.
+- Part C also removes `nil` ([Q-option-nil]). `@argv`, `@prompt` and `@stdin` return an `Option[T]` where they return `nil` today, and `@is_nil` is removed. `unit` loses its `Display` impl at the same time ([Q-unit-methods]). C code has to be able to build an `Option` for this, which bears on [Q-option-home].
 - The sketch lists `Err` before `Ok` in `Result`, where Rust lists `Ok` first. The order only matters to a program if the enum has numbers ([Q-discriminants]).
 
 ### Goals and Non Goals
@@ -280,7 +280,7 @@ This plan is preliminary. It names the parts of the code that are expected to ch
 - The type substitution helper in the [Generic Types Proposal] (3.6) handles enum types, the same as struct types.
 - The checker's rule for `??` accepts an `Option[T]` on the left when the right side is a `T`, and the compiler tests for `None` where it tests for `nil` today.
 - `@argv`, `@prompt` and `@stdin` get signatures that return an `Option[T]`.
-- `nil`, `@isNil` and `impl Display for unit` are removed. `@println(());` writes `()`.
+- `nil`, `@is_nil` and `impl Display for unit` are removed. `@println(());` writes `()`.
 
 #### Part 6: Docs and tooling
 
@@ -311,7 +311,7 @@ This plan is preliminary. It names the parts of the code that are expected to ch
 - [Collection Methods Proposal] — methods that look something up, like finding an item, are natural users of `Option[T]`.
 - [String Interpolation Proposal] — an enum can be interpolated when it implements `Display`, the same rule as printing it ([Q-print]).
 - [Result Proposal] — designs how `Result[T, E]` is used: which natives return it, the `?` operator, and the error type. It needs natives written in C to create an `Option` or a `Result`, which favors option (b) or (c) of [Q-option-home].
-- [Map Proposal] — `@mapGet` returns an `Option[V]`.
+- [Map Proposal] — `@map_get` returns an `Option[V]`.
 - [For-Each Proposal] — `in` has the same reserved word question as `enum` ([Q-keyword-in]).
 - [Iterator Trait Proposal] — an iterator's `next()` returns an `Option[T]`, so it needs Part C.
 - [Trait Types Proposal] — an enum can implement a trait (Part 2), so an enum value converts to a trait type the same way a struct does.
@@ -348,12 +348,12 @@ Prints `true` twice. Exit code 0.
 enum Colors { Red, Green }
 
 impl Colors {
-  pub fun isRed(self): bool = self == Colors::Red;
+  pub fun is_red(self): bool = self == Colors::Red;
 }
 
 fun main(): unit {
-  @println(Colors::Red.isRed());
-  @println(Colors::Green.isRed());
+  @println(Colors::Red.is_red());
+  @println(Colors::Green.is_red());
 }
 ```
 
@@ -367,7 +367,7 @@ Prints `true` then `false`.
 enum Colors { Red, Green }
 
 impl Display for Colors {
-  fun toString(self): string = if (self == Colors::Red) "red" else "green";
+  fun to_string(self): string = if (self == Colors::Red) "red" else "green";
 }
 
 fun main(): unit {
@@ -650,7 +650,7 @@ enum Value {
 fun describe(v: Value): string {
   match (v) {
     Value::Bool(b) => if (b) "yes" else "no",
-    Value::Number(n) => @numberToString(n),
+    Value::Number(n) => @number_to_string(n),
   }
 }
 
@@ -836,7 +836,7 @@ Options: (a) Keep `nil` and `??` as they are. `Option[T]` is an ordinary enum ne
 
 **Status:** Answered
 
-The [Primitive Impls Proposal] gave `unit` its impls. Today `toString` is `"nil"`, `equals` is `true`, `cmp` is `0` and `default` is `()`. Options: (a) keep all four. (b) keep only `Default`. (c) remove the impls. `$"{()}"` is rejected today, which (a) would suggest allowing. `unit` is not the empty tuple ([Q-unit-empty]).
+The [Primitive Impls Proposal] gave `unit` its impls. Today `to_string` is `"nil"`, `equals` is `true`, `cmp` is `0` and `default` is `()`. Options: (a) keep all four. (b) keep only `Default`. (c) remove the impls. `$"{()}"` is rejected today, which (a) would suggest allowing. `unit` is not the empty tuple ([Q-unit-empty]).
 
 #### Answer
 

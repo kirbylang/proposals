@@ -274,7 +274,7 @@ This plan is preliminary. It names the parts of the code that are expected to ch
 - [Destructuring Proposal] — `..` already means "and the rest" in an array pattern. A range uses the same token in an expression, where it means something else.
 - [Rest Binding Proposal] and [Rest Position Proposal] — `..rest`, `[first, .., last]` and `[.., last]` are read by `arrayPattern`. In a pattern `..` is never an operator between two values, so the parser tells them apart by where they are.
 - [Collection Methods Proposal] — `slice` could take a range ([Q-slicing]), and helpers such as `step_by` and `rev` would be built on iterators.
-- [Lists Proposal] — the natives for slicing a list or array, `@listSlice` and `@arrSlice`, take two positions. A range could give them.
+- [Lists Proposal] — the natives for slicing a list or array, `@list_slice` and `@arr_slice`, take two positions. A range could give them.
 - [Sized Number Types Proposal] — Closed. The rule that a whole number literal takes the type of the other end is its rule for number literals.
 - [Tooling Data Proposal] and [Debugger Proposal] — the loop's hidden locals have no name.
 

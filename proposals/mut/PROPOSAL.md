@@ -105,13 +105,13 @@ fun main(): unit {
 **A method that changes `self` looks like one that reads it.** In `stdlib/stdlib.krb` both are written `self`:
 
 ```kirby
-pub fun len(self): i64 = @listLen(self);
-pub fun push(self, item: T): unit = @listPush(self, item);
+pub fun len(self): i64 = @list_len(self);
+pub fun push(self, item: T): unit = @list_push(self, item);
 ```
 
 **`mut` is free to use today.** It is not a keyword. `let mut = 1; @println(mut);` runs and prints `1`. No `.krb` file in `tests/`, `stdlib/`, `examples/`, `example_project/` or `lib/` uses `mut` as a name.
 
-Only five list natives change a list in place: `@listPush`, `@listPop`, `@listInsert`, `@listRemove` and `@listClear`. `@listReverse` makes a new list and leaves the old one alone, as do `@listSlice`, `@listConcat` and `@listCopy`.
+Only five list natives change a list in place: `@list_push`, `@list_pop`, `@list_insert`, `@list_remove` and `@list_clear`. `@list_reverse` makes a new list and leaves the old one alone, as do `@list_slice`, `@list_concat` and `@list_copy`.
 
 ## Proposed Changes
 
@@ -301,16 +301,16 @@ The standard library is not marked yet, so the list natives still accept any lis
 In `stdlib/stdlib.krb` the five natives and their methods change:
 
 ```diff
--native fun @listPush[T](list: [T], item: T): unit;
-+native fun @listPush[T](list: mut [T], item: T): unit;
+-native fun @list_push[T](list: [T], item: T): unit;
++native fun @list_push[T](list: mut [T], item: T): unit;
 ```
 
 ```diff
--    pub fun push(self, item: T): unit = @listPush(self, item);
-+    pub fun push(mut self, item: T): unit = @listPush(mut self, item);
+-    pub fun push(self, item: T): unit = @list_push(self, item);
++    pub fun push(mut self, item: T): unit = @list_push(mut self, item);
 ```
 
-`@listPop`, `@listInsert`, `@listRemove` and `@listClear` change the same way. The methods that make a new list (`copy`, `reverse`, `slice`, `concat`) return `mut [T]`, since nothing else holds the result ([Q-fresh-returns]).
+`@list_pop`, `@list_insert`, `@list_remove` and `@list_clear` change the same way. The methods that make a new list (`copy`, `reverse`, `slice`, `concat`) return `mut [T]`, since nothing else holds the result ([Q-fresh-returns]).
 
 From here a program that pushes to a list it did not mark `mut` stops compiling. A search of `tests/`, `stdlib/`, `examples/`, `example_project/` and `lib/` for `.push(`, `.pop(`, `.insert(`, `.remove(`, `.clear(`, `.reverse(` and the `@list` natives matches 81 `.krb` files. Not every match changes a list (`reverse` makes a new one), so the real number is lower and the first step of this part is to count it.
 
@@ -336,7 +336,7 @@ Each test that fails gets `mut` added where the checker says. Snapshots whose ou
 - [Tuples Proposal] — its answer to [Q-mutability-tuples] says "Rust allows it on a `mut` binding, and Kirby has no `mut`". If this proposal is accepted that sentence needs an edit, and the answer there that a list inside a tuple "can still be pushed to" becomes "only through a `mut` tuple".
 - [Tuple Structs Proposal] — [Q-immutability] says a list in an immutable field can be pushed to. Under [Q-field-depth] that holds only when the struct is `mut`.
 - [Collection Methods Proposal] — its method tables list `push`, `pop`, `insert`, `remove` and `clear`. Those become `mut self`, and `map`, `filter` and the other methods it adds say which of the two they are.
-- [Lists Proposal] and [List Literals Proposal] — the examples `let xs = [1, 2, 3]; @listPush(xs, 4);` and the tests built on them need an annotation. [Q-inference] decides whether a literal can be `mut` with no annotation.
+- [Lists Proposal] and [List Literals Proposal] — the examples `let xs = [1, 2, 3]; @list_push(xs, 4);` and the tests built on them need an annotation. [Q-inference] decides whether a literal can be `mut` with no annotation.
 - [For-Each Proposal] and [Iterator Trait Proposal] — [Q-mutation] there asks what happens when a loop body changes the array. With `mut`, a body can only change a list that was passed in as `mut`. A loop could take the list read only and make the question go away ([Q-for-each]).
 - [Map Proposal] and [Set Proposal] — `insert` and `remove` on them are `mut self`, as for a list.
 - [Generic Trait Methods Proposal] — a trait method signature such as `fun sort[T: Ord](items: [T], direction: SortDirection): unit;` sorts in place, so `items` would be `mut [T]`. A trait and its impl must agree on `mut`.
@@ -655,7 +655,7 @@ Options: (a) Allow it, with the marker. `mut xs` reads as "this name can now cha
 
 **Status:** Open
 
-`xs.copy()`, `xs.reverse()`, `xs.slice(a, b)` and `xs.concat(ys)` each make a new list that nothing else holds. A user function such as `fun makeList(): [i64]` can make one too.
+`xs.copy()`, `xs.reverse()`, `xs.slice(a, b)` and `xs.concat(ys)` each make a new list that nothing else holds. A user function such as `fun make_list(): [i64]` can make one too.
 
 Options: (a) A function that makes a new value says so with `mut` in its return type, and the standard library does that for the four. `let ys: mut [i64] = xs.copy();` works. (b) Nothing returns `mut`, and the user copies again to get a changeable list. No new rules, and an extra copy. (c) The checker works out which returns are new. Little to write, and the signature no longer says it.
 

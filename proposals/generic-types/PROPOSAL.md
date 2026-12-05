@@ -122,7 +122,7 @@ concrete type once it is known. Arrays are written `[T]`: `[i64]` is an array
 of `i64`.
 
 `TYPE_GENERIC_PARAM` exists, but only native function signatures can use it.
-Signatures are Kirby type text (`src/native_signatures.c`), such as `@listPop`'s
+Signatures are Kirby type text (`src/native_signatures.c`), such as `@list_pop`'s
 `fun ([T]) => T`, and inside them the names `T`, `U`, `V` and `W` are generic
 parameters. A parameter is numbered (0 is `T`, 1 is `U`, and so on) rather than
 named, and has no bound. Native signatures can also
@@ -297,12 +297,12 @@ The one place generics work is calls to native functions. When a native's
 signature has generic parameters, `typchkCheckGenericCall` (`src/typecheck.c`)
 checks the call. It goes through the arguments once, left to right. A
 parameter whose generic parameters are already filled is checked like any
-other parameter, so `@listPush(numbers, 2.5)` with `numbers: [i64]` reports
+other parameter, so `@list_push(numbers, 2.5)` with `numbers: [i64]` reports
 `Expected i64, got f64.` Otherwise the argument's type fills them, as `[i64]`
 fills `T` in `[T]`. A lambda argument is checked against the partly filled
 type, so its parameters get their types from earlier arguments. A generic
-parameter that is never filled is unknown, not an error, so `@listPop([])`
-gives an unknown type. A generic native used as a value (`let pop = @listPop;`)
+parameter that is never filled is unknown, not an error, so `@list_pop([])`
+gives an unknown type. A generic native used as a value (`let pop = @list_pop;`)
 is also unknown.
 
 The helpers are in `src/types.c`: `typeBindGenericParams` fills the slots,
@@ -468,8 +468,8 @@ impl Point {
 }
 
 impl Display for Point {
-    fun toString(self): string {
-        "(" + @numberToString(self.x) + "," + @numberToString(self.y) + ")"
+    fun to_string(self): string {
+        "(" + @number_to_string(self.x) + "," + @number_to_string(self.y) + ")"
     }
 }
 
@@ -516,14 +516,14 @@ let point_d = point_c - Point.new(5, 5);
 let point_e = point_d / Point.new(5, 5);
 let point_f = point_e * Point.new(3, 3);
 
-@println(point_a.toString());
-@println(point_b.toString());
-@println(point_c.toString());
-@println(point_d.toString());
-@println(point_e.toString());
-@println(point_f.toString());
+@println(point_a.to_string());
+@println(point_b.to_string());
+@println(point_c.to_string());
+@println(point_d.to_string());
+@println(point_e.to_string());
+@println(point_f.to_string());
 
-@println((point_a * point_b - point_c / point_d + point_e).toString());
+@println((point_a * point_b - point_c / point_d + point_e).to_string());
 ```
 
 ---
@@ -763,7 +763,7 @@ body may call them.
 A bound is written after a type parameter with a colon:
 
 ```kirby
-fun show[T: Display](x: T): string = x.toString();
+fun show[T: Display](x: T): string = x.to_string();
 
 struct Wrapper[T: Display] {
     pub var inner: T;
@@ -1585,7 +1585,7 @@ just build                 # produces build/debug/krb
 # array types and generic natives work
 ./build/krb exec 'let xs: [f64] = [1, 2.5]; @println(xs);'
 # [1, 2.5]
-./build/krb exec 'let numbers: [i64] = [1]; @listPush(numbers, 2.5);'
+./build/krb exec 'let numbers: [i64] = [1]; @list_push(numbers, 2.5);'
 # "Expected i64, got f64."
 
 # traits work

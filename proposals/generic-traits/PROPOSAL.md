@@ -76,10 +76,10 @@ A trait impl does not. Written without parameters it is rejected, and written
 with them it does not parse:
 
 ```kirby
-impl Display for Box { pub fun toString(self): string = "box"; }
+impl Display for Box { pub fun to_string(self): string = "box"; }
 // [line 2] Error at 'Box': Trait implementations on generic structs aren't supported yet.
 
-impl Display for Box[T] { pub fun toString(self): string = "box"; }
+impl Display for Box[T] { pub fun to_string(self): string = "box"; }
 // [line 2] Error at '[': Expect '{' before impl body.
 ```
 
@@ -207,7 +207,7 @@ Prints `7`.
 struct Box[T: Display] { pub var value: T; }
 
 impl Display for Box[T] {
-  pub fun toString(self): string = "Box(" + self.value.toString() + ")";
+  pub fun to_string(self): string = "Box(" + self.value.to_string() + ")";
 }
 
 fun main(): unit {
@@ -271,7 +271,7 @@ method name always finds one impl. `Iterator[T]` needs only one.
 
 **Status:** Open
 
-`impl Display for Box[T]` needs `T: Display` to call `self.value.toString()`.
+`impl Display for Box[T]` needs `T: Display` to call `self.value.to_string()`.
 A plain impl already takes its bounds from the struct, and writing them on the
 impl is an error (`tests/run/errors/generic_bound_on_impl.krb`):
 

@@ -188,7 +188,7 @@ impl Default for StringBuilder {
 }
 
 impl Display for StringBuilder {
-    fun toString(self): string = @strConcat(self.value);
+    fun to_string(self): string = @str_concat(self.value);
 }
 
 fun main(): unit {
@@ -406,7 +406,7 @@ impl Default for StringBuilder {
 }
 
 impl Display for StringBuilder {
-    fun toString(self): string = @strConcat(self.value);
+    fun to_string(self): string = @str_concat(self.value);
 }
 
 fun main(): unit {

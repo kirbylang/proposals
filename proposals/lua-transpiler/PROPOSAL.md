@@ -85,7 +85,7 @@ Checked at `from_commit` ([Appendix A]):
   write text. ([A.5])
 - **A language that is close to Lua in the ways that matter.** Both have closures
   that capture variables and not values ([A.1], row F). Both use byte strings
-  (`@strLen("é")` is 2 in Kirby and `#"é"` is 2 in Lua, [A.5]). A condition in Kirby
+  (`@str_len("é")` is 2 in Kirby and `#"é"` is 2 in Lua, [A.5]). A condition in Kirby
   has to be a `bool`, so Lua's different rule for what counts as true can never
   show through in an `if` or a `while` ([A.5]). `and` and `or` accept only
   `bool` values, so they map straight onto Lua's.
@@ -115,18 +115,18 @@ Checked at `from_commit` ([Appendix A]):
    `impl` is for (`resolved_impl_targets.c`). ([A.5])
 3. **The two languages disagree in small, sharp places.** All of these were run:
 
-   | Kirby                                                      | Lua, written the obvious way                                                         |
-   | ---------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-   | `-5 % 3` is `-2`                                           | `-5 % 3` is `1`; `math.fmod(-5, 3)` is `-2`                                          |
-   | `1.0 / 0.0` stops the program                              | `1 / 0` is `inf`                                                                     |
-   | `@println(3.0)` shows `3`                                  | `print(3.0)` shows `3` (5.1, LuaJIT) or `3.0` (5.4)                                  |
-   | `@numberToString(1.0 / 3.0)` has 16 digits                 | `tostring(1/3)` has 14 digits                                                        |
-   | an array of `unit` holds `nil`s, and `@arrLen` counts them | `#` of a table with holes is 0 or 2, depending on version and layout                 |
-   | closures made in a `for` loop share one variable (`3 3 3`) | a numeric `for` gives each its own (`0 1 2`)                                         |
-   | `a + b` joins two strings                                  | `"a" + "b"` is an error                                                              |
-   | `i64` math that overflows stops the program                | Lua 5.4 wraps around (`4611686018427387904 * 4` is `0`); 5.1 and LuaJIT give a float |
-   | `-7 / 2` is `-3`                                           | `-7 / 2` is `-3.5`, and `math.floor(-7 / 2)` is `-4`                                 |
-   | `pub` is checked when the program runs                     | a plain table has no privacy                                                         |
+| Kirby                                                       | Lua, written the obvious way                                                         |
+| ----------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| `-5 % 3` is `-2`                                            | `-5 % 3` is `1`; `math.fmod(-5, 3)` is `-2`                                          |
+| `1.0 / 0.0` stops the program                               | `1 / 0` is `inf`                                                                     |
+| `@println(3.0)` shows `3`                                   | `print(3.0)` shows `3` (5.1, LuaJIT) or `3.0` (5.4)                                  |
+| `@number_to_string(1.0 / 3.0)` has 16 digits                | `tostring(1/3)` has 14 digits                                                        |
+| an array of `unit` holds `nil`s, and `@arr_len` counts them | `#` of a table with holes is 0 or 2, depending on version and layout                 |
+| closures made in a `for` loop share one variable (`3 3 3`)  | a numeric `for` gives each its own (`0 1 2`)                                         |
+| `a + b` joins two strings                                   | `"a" + "b"` is an error                                                              |
+| `i64` math that overflows stops the program                 | Lua 5.4 wraps around (`4611686018427387904 * 4` is `0`); 5.1 and LuaJIT give a float |
+| `-7 / 2` is `-3`                                            | `-7 / 2` is `-3.5`, and `math.floor(-7 / 2)` is `-4`                                 |
+| `pub` is checked when the program runs                      | a plain table has no privacy                                                         |
 
    All but the two integer rows have a rule that makes Lua behave like Kirby,
    and the rules are in [Proposed Changes]. The two integer rows wait on
@@ -184,7 +184,7 @@ impl Default for StringBuilder {
 }
 
 impl Display for StringBuilder {
-    fun toString(self): string = @strConcat(self.value);
+    fun to_string(self): string = @str_concat(self.value);
 }
 
 let builder = StringBuilder.default()
@@ -210,12 +210,12 @@ function StringBuilder.default()
   return setmetatable({ value = krt.array({}) }, StringBuilder)
 end
 
-function StringBuilder.toString(self)
+function StringBuilder.to_string(self)
   return krt.strConcat(self.value)
 end
 
 local builder = StringBuilder.default():add("Hello"):add(" "):add("World")
-krt.println(builder:toString())
+krt.println(builder:to_string())
 ```
 
 Things to notice: a struct is a table, and its methods live in a second table
@@ -223,7 +223,7 @@ that Lua finds through the struct's _metatable_ (a table that tells Lua where to
 look when a name is not found). A method that takes `self` is called with a
 colon. An array is a table with a count kept next to its items. `@println`
 goes through a support function, because Kirby shows numbers differently from
-Lua. `StringBuilder` implements `Display`, so the writer calls `toString()`
+Lua. `StringBuilder` implements `Display`, so the writer calls `to_string()`
 before printing, as Kirby's compiler does.
 
 ### Rules
@@ -272,14 +272,14 @@ Every row was tried by hand ([A.1] to [A.3]) except the ones marked _design_ or 
 | `obj.m(x)` where `m` is a method                   | `obj:m(x)`                                                                                                                                                      | receiver type                     |
 | `obj.f(x)` where `f` is a field holding a function | `obj.f(x)`                                                                                                                                                      | receiver type                     |
 | `S.make(x)`, a static method                       | `S.make(x)`                                                                                                                                                     | —                                 |
-| `[a, b]`, `a[i]`, `a[i] = v`, `@arrLen(a)`         | `krt.array({a, b}, 2)`, `krt.get(a, i)`, `krt.set(a, i, v)`, `a.n`. Item 0 is stored at `[1]`, and the count is kept in `n`                                     | —                                 |
+| `[a, b]`, `a[i]`, `a[i] = v`, `@arr_len(a)`        | `krt.array({a, b}, 2)`, `krt.get(a, i)`, `krt.set(a, i, v)`, `a.n`. Item 0 is stored at `[1]`, and the count is kept in `n`                                     | —                                 |
 | natives                                            | a Lua function, a short support function, or a compile error where the target has no such thing ([Part 5])                                                      | —                                 |
 | a runtime error                                    | `error(message)` with Kirby's message ([Part 8])                                                                                                                | —                                 |
 
 Two rows deserve a word. The **file-as-a-table** rule costs a table lookup for each
 use of a top-level name, and it is what keeps a large file from breaking Lua's
 limits ([A.7]). A file's table is also what the host calls into: the file ends
-with `return M`, and `M.onUpdate(dt)` is the Lua form of the Embedded Library Proposal's
+with `return M`, and `M.on_update(dt)` is the Lua form of the Embedded Library Proposal's
 `krbCallGlobal` ([Part 9]). **Private fields** are not enforced by any of this. Kirby
 checks `pub` only when the program runs, and the checker does not
 ([A.6]). [Q-privacy] asks what to do.
@@ -355,7 +355,7 @@ run.
 #### Part 3: The support library
 
 `kirby_rt.lua` holds what the output calls: the `%` and `/` helpers, number
-formatting for `@println` and for `@numberToString` (the fewest digits that read
+formatting for `@println` and for `@number_to_string` (the fewest digits that read
 back as the same number, [A.1] rows C and D), the array functions that keep a
 count, and the error function. It ships as a file, and the
 binary carries a copy, so that `krb --lua --with-runtime` can paste it into the
@@ -390,7 +390,7 @@ time saying the target has no such thing.
 The groups are the ones the [Embedded Library Proposal] proposes for its `libs`
 setting (`BASE`, `MATH`, `STRING`, `ARRAY`, `IO`, `OS`). The same names can
 choose what a translation may use: `--libs base,math,string,array` refuses a
-program that calls `@readFileToString`, at translation time. `IO` and `OS` are
+program that calls `@read_file_to_string`, at translation time. `IO` and `OS` are
 the natives a host's Lua often removes, so they are the ones that can be
 unavailable ([Q-natives]).
 
@@ -456,7 +456,7 @@ line from the Lua.
 
 **Calling in.** A translated file ends with `return M`, the table that holds its
 top-level names. A host in Lua does `local game = require("enemies")` and calls
-`game.onUpdate(dt)`. This is the Lua form of the [Embedded Library Proposal]'s
+`game.on_update(dt)`. This is the Lua form of the [Embedded Library Proposal]'s
 `krbCallGlobal`. Which names appear in `M` is [Q-exports].
 
 **Calling out.** A host function such as `@spawn` is written as a call to a
@@ -516,7 +516,7 @@ translation.
   so the writer sees ordinary functions and structs and never a type parameter.
 - [Macros Proposal] — macros are expanded before the writer runs.
 - [String Interpolation Proposal] — interpolated strings compile to calls to
-  the `@strConcat`, `@numberToString` and `@boolToString` natives, which become
+  the `@str_concat`, `@number_to_string` and `@bool_to_string` natives, which become
   support functions like any other native.
 - [Primitive Impls Proposal] and [Collection Methods Proposal] — a method on a
   number, string, list or array is a plain call of a standard library function,
@@ -547,7 +547,7 @@ for (var i = 0; i < 12; i = i + 1) {
   if (i % 2 == 0) { continue; }
   if (i > 7) { break; }
   out = out + i;
-  log = log + @numberToString(i) + ",";
+  log = log + @number_to_string(i) + ",";
 }
 @println(out);
 @println(log);
@@ -567,7 +567,7 @@ with both forms of `continue` ([A.3]).
 
 ```kirby
 let a: [unit] = [nil, nil, nil];
-@println(@arrLen(a));
+@println(@arr_len(a));
 ```
 
 ###### Expected Outcome
@@ -894,13 +894,13 @@ function krt.array(items, n) items.n = n or #items; return items end
 function krt.arrPush(a, v) a.n = a.n + 1; a[a.n] = v end
 function krt.arrJoin(a, sep)
   for i = 1, a.n do
-    if type(a[i]) ~= "string" then error("function @arrJoin expects every element of argument 1 to be a string but element " .. (i - 1) .. " is a " .. type(a[i]) .. ".") end
+    if type(a[i]) ~= "string" then error("function @arr_join expects every element of argument 1 to be a string but element " .. (i - 1) .. " is a " .. type(a[i]) .. ".") end
   end
   return concat(a, sep, 1, a.n)
 end
 function krt.strConcat(a)
   for i = 1, a.n do
-    if type(a[i]) ~= "string" then error("function @strConcat expects every element of argument 1 to be a string but element " .. (i - 1) .. " is a " .. type(a[i]) .. ".") end
+    if type(a[i]) ~= "string" then error("function @str_concat expects every element of argument 1 to be a string but element " .. (i - 1) .. " is a " .. type(a[i]) .. ".") end
   end
   return concat(a, "", 1, a.n)
 end
@@ -962,10 +962,10 @@ CASES = [
     ("C: printing a number", "@println(3.0);",
      [("obvious: print(3.0)", "print(3.0)"),
       ("rule: krt.println(3.0)", "krt.println(3.0)")]),
-    ("D: a number as text", "@println(@numberToString(1.0 / 3.0));",
+    ("D: a number as text", "@println(@number_to_string(1.0 / 3.0));",
      [("obvious: tostring(1/3)", "print(tostring(1/3))"),
       ("rule: krt.numstr(1/3)", "print(krt.numstr(1/3))")]),
-    ("E: an array holding nil", "let a: [unit] = [nil, nil, nil]; @println(@arrLen(a));",
+    ("E: an array holding nil", "let a: [unit] = [nil, nil, nil]; @println(@arr_len(a));",
      [("obvious: #{nil, nil, nil}", "print(#{nil, nil, nil})"),
       ("obvious: #{nil, 1, nil}", "print(#{nil, 1, nil})"),
       ("rule: {nil, nil, nil, n = 3}.n", "print(({nil, nil, nil, n = 3}).n)")]),
@@ -1039,7 +1039,7 @@ Kirby says:    3
                                          JIT: 3
                                          5.4: 3
 === D: a number as text
-Kirby program: @println(@numberToString(1.0 / 3.0));
+Kirby program: @println(@number_to_string(1.0 / 3.0));
 Kirby says:    0.3333333333333333
   obvious: tostring(1/3)                 5.1: 0.33333333333333
                                          JIT: 0.33333333333333
@@ -1048,7 +1048,7 @@ Kirby says:    0.3333333333333333
                                          JIT: 0.3333333333333333
                                          5.4: 0.3333333333333333
 === E: an array holding nil
-Kirby program: let a: [unit] = [nil, nil, nil]; @println(@arrLen(a));
+Kirby program: let a: [unit] = [nil, nil, nil]; @println(@arr_len(a));
 Kirby says:    3
   obvious: #{nil, nil, nil}              5.1: 0
                                          JIT: 0
@@ -1142,14 +1142,14 @@ function StringBuilder.default()
   return setmetatable({ value = krt.array({}) }, StringBuilder)
 end
 
--- impl Display for StringBuilder { fun toString(self): string }
-function StringBuilder.toString(self)
+-- impl Display for StringBuilder { fun to_string(self): string }
+function StringBuilder.to_string(self)
   return krt.strConcat(self.value)
 end
 
 local builder = StringBuilder.default():add("Hello"):add(" "):add("World")
--- @println(builder): StringBuilder implements Display, so its toString() is printed
-krt.println(builder:toString())
+-- @println(builder): StringBuilder implements Display, so its to_string() is printed
+krt.println(builder:to_string())
 ```
 
 ```lua
@@ -1200,7 +1200,7 @@ for (var i = 0; i < 12; i = i + 1) {
   if (i % 2 == 0) { continue; }
   if (i > 7) { break; }
   out = out + i;
-  log = log + @numberToString(i) + ",";
+  log = log + @number_to_string(i) + ",";
 }
 @println(out);
 @println(log);
@@ -1421,7 +1421,7 @@ receiver has at run time. In a typed program the checker knows which.
 The last three claims, run through `krb`:
 
 ```text
-$ krb exec '@println(@strLen("é"));'
+$ krb exec '@println(@str_len("é"));'
 2
 
 $ krb exec 'if (0) { @println(1); } else { @println(2); }'

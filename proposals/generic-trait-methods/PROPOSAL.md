@@ -348,7 +348,7 @@ Options: (a) A trait with a generic method can not be used as a type, with an er
 
 Today `sort[T]` is one function under `sort` and `Sorting.sort`. After monomorphization the checker knows which `T`s a program uses, so it can make `sort` for `i64` and `sort` for `f64`. A call through `S: Sorting` is static once `S` is known, so the copy to call is known too.
 
-Options: (a) Name each copy from the method's name and its type arguments, and store them under the trait's name the same way. (b) Keep one erased body for trait methods and copy only free functions. (b) is smaller, but a generic method that calls a method of `T` (as `join` calls `toString`) needs the copy.
+Options: (a) Name each copy from the method's name and its type arguments, and store them under the trait's name the same way. (b) Keep one erased body for trait methods and copy only free functions. (b) is smaller, but a generic method that calls a method of `T` (as `join` calls `to_string`) needs the copy.
 
 Leave this to the monomorphization design. The proposal only states that Part 3 produces the information that design needs: which parameters of the trait method are the method's own.
 

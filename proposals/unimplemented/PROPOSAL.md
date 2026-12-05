@@ -282,7 +282,7 @@ directory:
 
 ## Alternatives Considered
 
-1. **A native function `@notImplemented()`.** No new token required, but
+1. **A native function `@not_implemented()`.** No new token required, but
    verbose, needs a global binding and an argument-count story, and loses
    the Scala-familiar syntax that is the point of the request. Note that
    `@panic("...")` already exists as a manual workaround (with the

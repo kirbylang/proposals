@@ -104,7 +104,7 @@ The following is intentionally left out of scope for this proposal:
 
 - **A list gives a list.** `[first, ..rest]` on a `[i64]` makes `rest` a `[i64]`.
 - **An array gives an array that is shorter.** The length of an array is part of its type, and the type checker knows how many items the pattern names. `[a, ..rest]` on a `[string; 8]` makes `rest` a `[string; 7]`. If the pattern names every item, the rest is `[T; 0]`, which is an empty array. The reasons are in [Q-rest-type].
-- **It is a new value.** The items are copied into it. A change to `rest`, such as `@listPush(rest, 5)`, does not change the list that was taken apart. This is also how `@listSlice` and `.slice` behave. It costs time in proportion to the number of items in the rest.
+- **It is a new value.** The items are copied into it. A change to `rest`, such as `@list_push(rest, 5)`, does not change the list that was taken apart. This is also how `@list_slice` and `.slice` behave. It costs time in proportion to the number of items in the rest.
 - **It follows `let` and `var`.** With `let`, `rest` cannot be assigned to. With `var` it can, to a value of the same type. For an array, that is an array of the same length.
 - **It can be empty.** `let [a, b, ..rest] = [1, 2];` makes `rest` an empty array. A list of two items gives an empty list.
 - **The length check does not change.** A pattern with `..` already means "at least this many items", counted from the named items only. The rest is not counted, because it can be empty. A value that is too short fails as it does today:
@@ -180,7 +180,7 @@ fun main(): unit {
 - [Destructuring Proposal] — Closed. This is the `..rest` of its [What Is Left] table. It changes nothing that is built: `..` alone means what it did.
 - [Rest Position Proposal] — the other half of the request. It lets `..` go anywhere, and with it `..name`. `OP_GET_REST` gets a second operand there, the number of items to leave at the end.
 - [Pattern Matching Proposal] — [Q-rest-position] asked for this, and this proposal answers the part about a name. `[] => ..., [first, ..rest] => ...` is then a way to take a list apart in an arm. An arm `[first, ..rest]` fits every list that has one item or more, so with `[]` it covers every list.
-- [Lists Proposal] — Closed. Its natives that make a new value from an array, `@arrSlice` and `@arrConcat`, return a list "because the length of the result isn't a length the type system can work out". For `..rest` it is, because the pattern is written in the source, and the result is an array.
+- [Lists Proposal] — Closed. Its natives that make a new value from an array, `@arr_slice` and `@arr_concat`, return a list "because the length of the result isn't a length the type system can work out". For `..rest` it is, because the pattern is written in the source, and the result is an array.
 - [List Literals Proposal] — Draft. It makes a bare `[1, 2, 3]` a list. The examples here that rely on a bare literal being an array, such as `let [a, ..rest] = [1, 2, 3];` giving a `[i64; 2]`, then give a `[i64]`, and need `; _` to stay arrays.
 - [Mut Proposal] — the rest is a new value that the original does not share, so a `mut` list that is taken apart does not make `rest` `mut`. That follows the recommended answer of [Mut Proposal Q-patterns].
 - [Default In Place Proposal] — a struct literal can end with `..Default.default()`. There `..` and what follows it supply values. Here they take values. The two stand in an expression and in a pattern, so the parser never confuses them.
@@ -308,7 +308,7 @@ fun main(): unit {
     let list: [i64] = [1, 2, 3];
     let [a, ..rest] = list;
 
-    @listPush(rest, 4);
+    @list_push(rest, 4);
 
     @println(list);
     @println(rest);
@@ -490,7 +490,7 @@ Options: (a) `..rest`, the `..` followed by the name. (b) `rest @ ..`, as in Rus
 
 **Status:** Open
 
-Options: (a) An array with the length worked out, `[T; n - k]`. A list stays a list. The type checker knows `n` and `k`, so this is one subtraction, and it is what Rust does for `[5, subarray @ ..]` on an array. The `let [b, c, d, e, ..] = rest;` of the sketch is then checked when the program is compiled, and `let [x, y, z] = rest;` is a compile error. (b) A list, as `@arrSlice` gives. The type is the same for a list and an array, so there is one rule. But every later pattern on `rest` is checked when the program runs, and the length the type had is gone.
+Options: (a) An array with the length worked out, `[T; n - k]`. A list stays a list. The type checker knows `n` and `k`, so this is one subtraction, and it is what Rust does for `[5, subarray @ ..]` on an array. The `let [b, c, d, e, ..] = rest;` of the sketch is then checked when the program is compiled, and `let [x, y, z] = rest;` is a compile error. (b) A list, as `@arr_slice` gives. The type is the same for a list and an array, so there is one rule. But every later pattern on `rest` is checked when the program runs, and the length the type had is gone.
 
 The cost of (a) is the array whose length is a parameter, which has no number to subtract from. It is only the standard library, and the answer here is a compile error for `..rest` on it. (b) has no such case.
 

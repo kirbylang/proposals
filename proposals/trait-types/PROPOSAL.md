@@ -48,7 +48,7 @@ fun f(x: T): string = x.a();
 ```
 
 ```kirby
-fun f(x: Display): string = x.toString();
+fun f(x: Display): string = x.to_string();
 // [line 1] Error at 'Display': Unknown type.
 ```
 
@@ -98,11 +98,11 @@ The following is intentionally left out of scope for this proposal:
 trait Shape { fun area(self): f64; }
 
 fun describe(shape: Shape): string =
-  $"area is {@numberToString(shape.area())}";
+  $"area is {@number_to_string(shape.area())}";
 
 let shapes: [Shape] = [Circle { radius: 1 }, Square { side: 2 }];
 
-for (var i = 0; i < @listLen(shapes); i = i + 1) {
+for (var i = 0; i < @list_len(shapes); i = i + 1) {
   @println(describe(shapes[i]));
 }
 ```
@@ -221,7 +221,7 @@ A function takes `Display` and is called with a struct and an interpolated strin
 
 ###### Expected Outcome
 
-Prints the `toString()` of each argument.
+Prints the `to_string()` of each argument.
 
 ##### NEW: tests/run/errors/trait_type_struct_does_not_implement.krb
 
@@ -282,7 +282,7 @@ Both are accepted today. Options: (a) A compile error at the second declaration.
 
 **Status:** Open
 
-Lists can be changed (`@listPush`). If `[Circle]` were accepted as `[Shape]`, a function could push a `Square` into it, and the original array would hold a `Square` under a `[Circle]` type.
+Lists can be changed (`@list_push`). If `[Circle]` were accepted as `[Shape]`, a function could push a `Square` into it, and the original array would hold a `Square` under a `[Circle]` type.
 
 Options: (a) No. `[Circle]` and `[Shape]` are different types, and the conversion happens per item. Safe, and means a caller builds a `[Shape]` explicitly. (b) Yes, for reading only. It needs a notion of a read-only view that Kirby does not have. (c) Yes, and accept that a push can break the array's type. Not recommended.
 

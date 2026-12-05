@@ -51,7 +51,7 @@ That works today (verified against `from_commit`). It does not scale, it cannot 
 
 ```kirby
 impl Display for Colors {
-  fun toString(self): string {
+  fun to_string(self): string {
     // Nonexistant pattern matching syntax
     match self {
       Red => "Red",

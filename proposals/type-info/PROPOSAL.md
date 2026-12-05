@@ -536,17 +536,17 @@ struct Point {
 }
 
 impl Point {
-  pub fun getX(self): i64 = self.x;
+  pub fun get_x(self): i64 = self.x;
 }
 
 let p = Point { x: 1 };
-@println(p.getX());
+@println(p.get_x());
 ```
 
 ###### Expected Outcome
 
-`def` lines for `Point`, its field `x`, and its method `getX`. On line 9, `Point`
-is a use of the struct and `x` is a use of the field. On line 10, `getX` is a
+`def` lines for `Point`, its field `x`, and its method `get_x`. On line 9, `Point`
+is a use of the struct and `x` is a use of the field. On line 10, `get_x` is a
 use of the method. On line 6, `x` after `self.` is a use of the field.
 
 ##### NEW: tests/types/generic_function.krb

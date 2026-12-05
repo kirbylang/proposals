@@ -383,7 +383,7 @@ fun main(): unit {
     var i = 0;
 
     while (i < 300) {
-        @listPush(list, i);
+        @list_push(list, i);
         i = i + 1;
     }
 

@@ -56,8 +56,8 @@ The standard library writes them in Kirby, and each one calls a native:
 
 ```kirby
 impl[T] [T] {
-    pub fun len(self): i64 = @listLen(self);
-    pub fun contains(self, item: T): bool = @listContains(self, item);
+    pub fun len(self): i64 = @list_len(self);
+    pub fun contains(self, item: T): bool = @list_contains(self, item);
 }
 ```
 
@@ -65,10 +65,10 @@ A call such as `xs.push(2)` is resolved at compile time from the static type of
 `xs`, into a direct call of a function ([Primitive Impls Proposal]). The
 virtual machine's `invoke()` is not involved.
 
-| Type     | Methods                                                                                                        |
-| -------- | -------------------------------------------------------------------------------------------------------------- |
-| `[T]`    | `len`, `isEmpty`, `push`, `pop`, `insert`, `remove`, `clear`, `contains`, `copy`, `reverse`, `slice`, `concat` |
-| `[T; N]` | `len`, `contains`, `copy`, `reverse`, `slice`, `concat`, `toList`                                              |
+| Type     | Methods                                                                                                         |
+| -------- | --------------------------------------------------------------------------------------------------------------- |
+| `[T]`    | `len`, `is_empty`, `push`, `pop`, `insert`, `remove`, `clear`, `contains`, `copy`, `reverse`, `slice`, `concat` |
+| `[T; N]` | `len`, `contains`, `copy`, `reverse`, `slice`, `concat`, `to_list`                                              |
 
 What is missing:
 
@@ -123,7 +123,7 @@ against the receiver, so `[i64]` and `[string]` share one method body. Tuples,
 ### Part 3 — Generic methods
 
 A method written in Kirby that needs something of the items, such as `join`
-calling `toString`, is generic code calling a method on a value that may be a
+calling `to_string`, is generic code calling a method on a value that may be a
 number or a string. That works after monomorphization ([Generic Types Proposal]
 Part 5). See [Q-generics-order].
 
@@ -198,7 +198,7 @@ list and array impls without it.
 
 Arrays are typed by their items: `[i64]` is an array of `i64`. The array
 natives are typed through generic parameters in their signatures, which only
-native signatures can use: `@listPush` is `fun ([T], T) => unit`. A lambda
+native signatures can use: `@list_push` is `fun ([T], T) => unit`. A lambda
 passed to a generic native gets its parameter types from earlier arguments,
 which is what a typed `filter` or `map` needs. So a native such as `@arrMap`
 could be typed as `fun ([T], fun (T) => U) => [U]` today. User code can
@@ -210,14 +210,14 @@ parameter, even though the standard library implements traits for them
 
 Options: (a) wait for trait bounds ([Generic Types Proposal], Part 4), so
 collection methods can be written in Kirby and typed from the start; (b) ship them as
-typed natives first, the way `@listPush` and `@listContains` already work, and
+typed natives first, the way `@list_push` and `@list_contains` already work, and
 turn them into methods later. (b) unblocks this sooner but means a second
 pass later to move them; (a) avoids that second pass but is blocked on a
 proposal with its own open questions.
 
 #### Answer
 
-(a): wait. Trait bounds are built, but a method such as `join` calls `toString`
+(a): wait. Trait bounds are built, but a method such as `join` calls `to_string`
 on each item, and for a number or string that is a call on a primitive inside
 generic code. Primitives have their impls ([Primitive Impls Proposal]).
 Generic code can call them once each copy of it knows its type, which is
@@ -290,7 +290,7 @@ proposal.
   function at compile time, by rewriting (mangling) the call into a direct
   reference to a generated function name, rather than looking the method up
   in a runtime table. This is how [Primitive Impls Proposal] resolves calls
-  like `x.toString()` for `f64`.
+  like `x.to_string()` for `f64`.
 - **Dynamic dispatch**: resolving a method call at runtime, by looking the
   method name up in the receiver's method table. This is how `invoke()`
   already resolves method calls on struct instances.

@@ -53,7 +53,7 @@ Visiting every item of a list takes a counter, the length, and an index on every
 ```kirby
 let names: [string] = ["a", "b", "c"];
 
-for (var i = 0; i < @listLen(names); i = i + 1) {
+for (var i = 0; i < @list_len(names); i = i + 1) {
   @println(names[i]);
 }
 ```
@@ -71,9 +71,9 @@ Other facts that shape the design:
 - **There is no range.** `0..3` is not valid: `@println(1..2);` reports `Expect ')' after arguments.` A counted loop needs the C-style form. The [Ranges Proposal] adds one.
 - **The parser can look two tokens ahead.** `tsPeek` and `tsPeekNext` are in `src/token_stream.h`. `for (name in` can be told from `for (var name` or `for (i = 0` by looking at the token after the name.
 - **The loop node has four parts.** `NODE_FOR` holds `init`, `condition`, `increment` and `body` (`src/ast.h`, `src/parser.c`), and `break` and `continue` already work in it (`tests/run/flow_control/for_continue.krb`).
-- **Lists can change while read.** `@listPush`, `@listPop`, `@listInsert`, `@listRemove` and `@listClear` all change a list in place, so a loop over a list has to say what happens if the body does. An array `[T; n]` cannot change length.
+- **Lists can change while read.** `@list_push`, `@list_pop`, `@list_insert`, `@list_remove` and `@list_clear` all change a list in place, so a loop over a list has to say what happens if the body does. An array `[T; n]` cannot change length.
 
-Collections that are coming make the gap bigger. The [Map Proposal] has no way to look at all entries without `@mapKeys`, the [String Encoding Proposal] needs a character by character walk that is easy to get wrong, and the [Destructuring Proposal] designs patterns, including ones for tuples ([Tuples Proposal]), that a loop should be able to use.
+Collections that are coming make the gap bigger. The [Map Proposal] has no way to look at all entries without `@map_keys`, the [String Encoding Proposal] needs a character by character walk that is easy to get wrong, and the [Destructuring Proposal] designs patterns, including ones for tuples ([Tuples Proposal]), that a loop should be able to use.
 
 ## Proposed Changes
 
@@ -183,8 +183,8 @@ This plan is preliminary. It names the parts of the code that are expected to ch
 - [Iterator Trait Proposal] — Part C of this proposal. Designs `Iterator[T]` and `Iterable[T]` and how the loop calls them.
 - [Generic Types Proposal] — type parameters and trait bounds, both built. `Iterator[T]` and `Iterable[T]` are generic traits, which the [Generic Traits Proposal] designs.
 - [Collection Methods Proposal] — methods like `map` and `filter` on arrays would be built from the same iteration rule.
-- [Lists Proposal] — the loop works on a list `[T]` and a fixed size array `[T; n]` alike. The natives that change an array while it is read (`@listPush` and the others) are `@list*` natives.
-- [List Literals Proposal] — Draft. It makes a bare literal a list. The tests that loop over a literal (`for (n in [1, 2, 3, 4, 5])`) then loop over a list, and an array needs `; _`. `for_each_push_while_looping` writes `let items = [1, 2];` and then calls `@listPush(items, ...)`. That is a type error today, because the literal is an array, and it type checks once that proposal is built.
+- [Lists Proposal] — the loop works on a list `[T]` and a fixed size array `[T; n]` alike. The natives that change an array while it is read (`@list_push` and the others) are `@list*` natives.
+- [List Literals Proposal] — Draft. It makes a bare literal a list. The tests that loop over a literal (`for (n in [1, 2, 3, 4, 5])`) then loop over a list, and an array needs `; _`. `for_each_push_while_looping` writes `let items = [1, 2];` and then calls `@list_push(items, ...)`. That is a type error today, because the literal is an array, and it type checks once that proposal is built.
 - [Trait Types Proposal] — a function that takes any `Iterable` is a use of a trait type, though generic traits would need to be allowed ([Q-iterator-trait]).
 - [Tooling Data Proposal] and [Debugger Proposal] — the binding is a local variable with a short life, and the hidden locals have no name.
 - [Mut Proposal] — [Q-mutation] asks what happens when a loop body changes the array. With `mut`, a loop could take the array read only, so the body can not push to it ([Mut Proposal Q-for-each]).
@@ -258,7 +258,7 @@ Prints the four pairs in order, and the inner binding does not clash with the ou
 let items = [1, 2];
 
 for (n in items) {
-  if (n < 3) { @listPush(items, n + 2); }
+  if (n < 3) { @list_push(items, n + 2); }
   @println(n);
 }
 ```
@@ -331,7 +331,7 @@ Options: (a) The length is read on each pass. Items added in the body are visite
 
 **Status:** Open
 
-The answer follows [Q-model] in the [String Encoding Proposal]. Under the recommended answer there (UTF-8 text with byte positions): (a) The loop gives characters, each as a one character string. What most people expect. (b) The loop gives bytes. Matches `@strToBytes`, and is almost never what a text program wants. (c) A string is not loopable and a program uses `@strCharSize` as in that proposal.
+The answer follows [Q-model] in the [String Encoding Proposal]. Under the recommended answer there (UTF-8 text with byte positions): (a) The loop gives characters, each as a one character string. What most people expect. (b) The loop gives bytes. Matches `@str_to_bytes`, and is almost never what a text program wants. (c) A string is not loopable and a program uses `@str_char_size` as in that proposal.
 
 (a) is the recommendation, and (c) is the safe first step.
 

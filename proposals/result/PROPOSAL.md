@@ -41,11 +41,11 @@ Technical terms are kept to a minimum. Where a term is unavoidable, it is define
 A failure in Kirby stops the program. Each of these was verified against a build of `from_commit`:
 
 ```kirby
-@println(@parseInt("12x"));
-// function @parseInt expects argument 1 to be a whole number but got "12x".
+@println(@parse_int("12x"));
+// function @parse_int expects argument 1 to be a whole number but got "12x".
 // [line 1] in script          (exit code 70)
 
-@println(@readFileToString("/nonexistent"));
+@println(@read_file_to_string("/nonexistent"));
 // File does not exist: '/nonexistent'   (exit code 70)
 
 @println(@getenv("NOPE_NOT_SET"));
@@ -55,7 +55,7 @@ A failure in Kirby stops the program. Each of these was verified against a build
 In C each of these natives reports the error and exits, the same way `strSliceNative` does:
 
 ```c
-runtimeError(vm, "function @strSlice expects argument 2 to be less than or "
+runtimeError(vm, "function @str_slice expects argument 2 to be less than or "
                  "equal to argument 3.");
 exit(EXIT_CODE_RUNTIME_ERR);
 ```
@@ -102,18 +102,18 @@ This is the rule Rust uses, and it keeps `Result` out of every array read.
 
 Under the rule, these natives change. Signatures are written in the style of `src/native_signatures.c`:
 
-| Native                          | Today                          | Proposed                                       |
-| ------------------------------- | ------------------------------ | ---------------------------------------------- |
-| `@parseInt`                     | `fun (string) => i64`          | `fun (string) => Result[i64, string]`          |
-| `@parseFloat`                   | `fun (string) => f64`          | `fun (string) => Result[f64, string]`          |
-| `@readFileToString`             | `fun (string) => string`       | `fun (string) => Result[string, string]`       |
-| `@writeStringToFile`            | `fun (string, string) => unit` | `fun (string, string) => Result[unit, string]` |
-| `@getenv`                       | `fun (string) => string`       | `fun (string) => Option[string]`               |
-| `@strFromBytes`, `@strFromCode` | see the [Strings Proposal]     | `Result[string, string]`                       |
+| Native                              | Today                          | Proposed                                       |
+| ----------------------------------- | ------------------------------ | ---------------------------------------------- |
+| `@parse_int`                        | `fun (string) => i64`          | `fun (string) => Result[i64, string]`          |
+| `@parse_float`                      | `fun (string) => f64`          | `fun (string) => Result[f64, string]`          |
+| `@read_file_to_string`              | `fun (string) => string`       | `fun (string) => Result[string, string]`       |
+| `@write_string_to_file`             | `fun (string, string) => unit` | `fun (string, string) => Result[unit, string]` |
+| `@getenv`                           | `fun (string) => string`       | `fun (string) => Option[string]`               |
+| `@str_from_bytes`, `@str_from_code` | see the [Strings Proposal]     | `Result[string, string]`                       |
 
-- `Err` holds the message the native prints today, so no information is lost. What type that is, for natives and for user code, is [Q-error-type]. This table assumes `string`. `@parseInt("12x")` gives `Err("expected a whole number but got \"12x\"")`.
+- `Err` holds the message the native prints today, so no information is lost. What type that is, for natives and for user code, is [Q-error-type]. This table assumes `string`. `@parse_int("12x")` gives `Err("expected a whole number but got \"12x\"")`.
 - `@getenv` returns an `Option` because a missing variable is a normal answer and not an error.
-- `@argv`, `@prompt` and `@stdin` are already waiting for `Option[T]` (`docs/TYPES.md`) and are covered by the [Enums Proposal]. `@strIndexOf` returns `-1` when there is no match and does not need one.
+- `@argv`, `@prompt` and `@stdin` are already waiting for `Option[T]` (`docs/TYPES.md`) and are covered by the [Enums Proposal]. `@str_index_of` returns `-1` when there is no match and does not need one.
 
 How this change reaches existing programs is [Q-native-migration].
 
@@ -122,9 +122,9 @@ How this change reaches existing programs is [Q-native-migration].
 `?` after an expression of type `Result[T, E]` gives the `T` when it is `Ok`, and returns the `Err` from the function it is in when it is not:
 
 ```kirby
-fun readNumber(path: string): Result[i64, string] {
-  let text = @readFileToString(path)?;
-  let number = @parseInt(@strTrim(text))?;
+fun read_number(path: string): Result[i64, string] {
+  let text = @read_file_to_string(path)?;
+  let number = @parse_int(@str_trim(text))?;
 
   Ok(number * 2)
 }
@@ -133,8 +133,8 @@ fun readNumber(path: string): Result[i64, string] {
 This means the same as:
 
 ```kirby
-fun readNumber(path: string): Result[i64, string] {
-  let text = match (@readFileToString(path)) {
+fun read_number(path: string): Result[i64, string] {
+  let text = match (@read_file_to_string(path)) {
     Ok(value) => value,
     Err(error) => return Err(error),
   };
@@ -201,7 +201,7 @@ This plan is preliminary. It names the parts of the code that are expected to ch
 - [Enums Proposal] — defines `Result[T, E]` and `Option[T]`. This proposal needs natives to create them ([Q-option-home]) and uses `Option` for `@getenv`. Variant order (`Err` before `Ok` in the sketch) only matters to a program if the enum has numbers ([Q-discriminants]).
 - [Generic Types Proposal] — `Result[T, E]` needs generic enums. 10.9 there covers enum types in substitution.
 - [Pattern Matching Proposal] — the way to take a `Result` apart, and the model for how `?` compiles.
-- [Strings Proposal] — `@strFromBytes` and `@strFromCode` return a `Result`. The [String Encoding Proposal] ([Q-invalid-input]) asks the same question about reading invalid text.
+- [Strings Proposal] — `@str_from_bytes` and `@str_from_code` return a `Result`. The [String Encoding Proposal] ([Q-invalid-input]) asks the same question about reading invalid text.
 - [Trait Types Proposal] — an error that any struct can implement is a use of a trait type ([Q-error-type]).
 - [Unimplemented Proposal] — `???` and `unwrap()` both stop the program with a message.
 - [Top-Level Declarations Proposal] — puts a script's statements in `main`, which `?` at the top level depends on ([Q-try-top-level]).
@@ -226,8 +226,8 @@ fun show(r: Result[i64, string]): string {
   }
 }
 
-@println(show(@parseInt("42")));
-@println(show(@parseInt("12x")));
+@println(show(@parse_int("42")));
+@println(show(@parse_int("12x")));
 ```
 
 ###### Expected Outcome
@@ -238,7 +238,7 @@ Prints `ok 42`, then `err` followed by the message for `"12x"`. The program exit
 
 ```kirby
 fun twice(s: string): Result[i64, string] {
-  let n = @parseInt(s)?;
+  let n = @parse_int(s)?;
 
   Ok(n * 2)
 }
@@ -254,7 +254,7 @@ Prints `Ok(42)` for the first call and an `Err` for the second. Nothing after th
 
 ```kirby
 fun f(s: string): i64 {
-  @parseInt(s)?
+  @parse_int(s)?
 }
 ```
 
@@ -298,7 +298,7 @@ Options: (a) `string`. The native error text goes in as it is, and a program can
 
 **Status:** Open
 
-Options: (a) Change the signatures in place. One name per job, and every call site must be updated. The changelog has precedent for this kind of change: `@parseNumber` was replaced by `@parseInt` and `@parseFloat`, and `@len` by `@strLen` and `@arrLen`. (b) Add new names, such as `@tryParseInt`, and keep the old ones. Nothing breaks, and the language keeps two names for each job, one of which stops the program. (c) Change in place and add `unwrap()` so the old behavior is one word away.
+Options: (a) Change the signatures in place. One name per job, and every call site must be updated. The changelog has precedent for this kind of change: `@parse_number` was replaced by `@parse_int` and `@parse_float`, and `@len` by `@str_len` and `@arr_len`. (b) Add new names, such as `@try_parse_int`, and keep the old ones. Nothing breaks, and the language keeps two names for each job, one of which stops the program. (c) Change in place and add `unwrap()` so the old behavior is one word away.
 
 (c) is the recommendation. It takes the break once and gives a short migration.
 
