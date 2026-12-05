@@ -1,13 +1,31 @@
 ---
-status: Draft
+status: Closed
 category: feature
 created: 2026-09-20
-from_commit: 2f96a2e
+from_commit: ee4518c2
 ---
 
 # Proposal: Destructuring
 
-This proposal adds destructuring to Kirby: taking a struct or an array apart into several new variables in a single `let` or `var` declaration, like `let Box { value } = box;` and `let [a, b, c] = values;`. It also defines the pattern syntax that the [Pattern Matching Proposal] builds on. This is a skeleton built from [Issue #86], which is a rough sketch, so the details are expected to change.
+Kirby has destructuring: a `let` or `var` can take a value apart with a pattern, so one statement declares several variables. Patterns exist for structs, tuples, lists and arrays. They nest, and `_` skips a value.
+
+```kirby
+struct Point {
+    pub x: i64;
+    pub y: i64;
+}
+
+fun main(): unit {
+    let Point { x, y } = Point { x: 1, y: 2 };   // struct pattern
+    let (a, b) = (3, 4);                         // tuple pattern
+    let list: [i64] = [5, 6, 7];
+    let [first, second, ..] = list;              // list or array pattern
+
+    @println(x + y + a + b + first + second);    // 21
+}
+```
+
+It was built in four pull requests: [PR #218] (struct patterns), [PR #219] (tuple patterns), [PR #220] (patterns at the top level) and [PR #222] (list and array patterns, `..` and `_`). Field shorthand in struct literals came first, in commit `9cf3253e`. The sections below describe what was built. Work that is left belongs to other proposals ([What Is Left]).
 
 ---
 
@@ -15,7 +33,7 @@ This proposal adds destructuring to Kirby: taking a struct or an array apart int
 
 ### Living Document
 
-This proposal is a living document while in Draft status. It's an ongoing process to understand the changes being proposed and what impacts they will have. That research is largely tracked in the form of [Questions].
+This proposal is Closed. It records what was built and why.
 
 ### Linking
 
@@ -27,8 +45,9 @@ Technical terms are kept to a minimum. Where a term is unavoidable, it is define
 
 ### Existing vs Proposed Behaviors
 
-- When the proposal text says Kirby "does" or "has" something, that is true for the current implementation.
-- When the proposal text says Kirby "should" or "will" do something, that is true after changes presented in this proposal.
+- When the proposal text says Kirby "does" or "has" something, that is true for the current implementation. Examples were run on the `from_commit`.
+- When the proposal text says Kirby "will" do something, another proposal plans it.
+- The [Questions] are kept as they were asked, so they describe Kirby from before [PR #218].
 
 ### Code & Changes
 
@@ -38,324 +57,244 @@ Technical terms are kept to a minimum. Where a term is unavoidable, it is define
 
 ## Problem Statement
 
-A `let` or `var` declaration introduces exactly one name today. Reading several fields or items out of a value takes one statement each:
+Before [PR #218], a `let` or `var` declaration introduced exactly one name. Reading several fields or items out of a value took one statement each:
 
 ```kirby
 struct Box {
-  pub var value: f64;
+    pub var value: f64;
 }
 
-let box = Box { value: 123 };
-let value = box.value;
+fun main(): unit {
+    let box = Box { value: 123 };
+    let value = box.value;
 
-let values = [1, 2, 3];
-let a = values[0];
-let b = values[1];
-let c = values[2];
-```
-
-[Issue #86] proposes taking the value apart in one declaration:
-
-```kirby
-struct Box {
-  pub var value: f64;
+    let values = [1, 2, 3];
+    let a = values[0];
+    let b = values[1];
+    let c = values[2];
 }
-
-let box = Box { value: 123 };
-
-let Box { value } = box;
-
-@println(value); // 123
-
-let values = [1, 2, 3];
-let [a, b, c] = values;
-
-let [a, b, c, d] = values; // Error: TODO: Error message here
 ```
 
-Neither form works today. Verified against a clean build of `from_commit`:
+[Issue #86] proposed taking the value apart in one declaration. The patterns it sketched did not parse:
 
 ```
 let Box { value } = box;    // Error at 'Box': 'let' binding requires an initializer.
 let [a, b, c] = values;     // Error at '[': Expect variable name.
 ```
 
-Several things that already exist shape the design. Each was verified:
+The pattern syntax also had to serve the [Pattern Matching Proposal], which reuses it in `match` arms.
 
-- **A declaration holds one name.** `varDeclaration` in `src/parser.c` reads one identifier, and the AST node for a declaration (`NODE_VAR_DECL`) holds one name token.
-- **Field shorthand is not supported for struct literals.** `Box { value }` reports `Expect ':' after field name.` The sketch uses that shorthand in a pattern. See [Q-shorthand].
-- **Field privacy is per struct and checked at run time.** A private field can be used by the struct's own `impl` methods, and reading one from outside reports `Field 'balance' is private to 'Account'.` at run time. A pattern that names a private field has to follow the same rule.
-- **A list's length is not part of its type.** (The [Lists Proposal] added a fixed size array type, `[T; n]`, whose length is part of its type, and left `[T]` as a list.) The checker knows a list's item type (`let s: string = values[0];` reports `Expected string, got i64.`) but not how many items it has. So `let [a, b, c, d] = values;` can only be found wrong when the program runs. An out of range index reports `Array index out of bounds.` at run time (exit code 70).
-- **The keyword decides mutability.** `let a = 1; a = 2;` reports `Cannot assign to immutable binding`. A `let` pattern should make every name in it immutable, and `var` should make them all assignable.
-- **Destructuring is needed for pattern matching.** [Issue #39] says as much. The pattern syntax defined here is what a `match` arm would use.
+## What Is Built
 
-## Proposed Changes
+### 1. Where patterns can appear
 
-### Where patterns can appear
+A pattern can be used in place of the name in a `let` or `var`, inside functions and at the top level of a file. A pattern has no type annotation and needs an initializer.
 
-A pattern can be used in place of the name in a `let` or `var` declaration. It must have an initializer, like `let` does today. `let` makes every name in the pattern immutable and `var` makes every name assignable.
-
-Where a type annotation goes, like `: [i64]`, is [Q-annotation].
-
-### Struct patterns
+- `let` makes every name in the pattern immutable. `var` makes every name assignable.
+- The initializer is evaluated once, and it cannot see the names the pattern declares.
+- A name that is already declared in the scope is the usual `Already declared in this scope.` error, and so is a name used twice in one pattern. `_` is the exception ([section 5](#5-ignoring-a-value-with-_)).
+- Patterns nest: a struct pattern can hold a tuple pattern, and so on.
 
 ```kirby
-let Box { value } = box;
+struct Order {
+    pub id: i64;
+    pub item: (string, [i64; 2]);
+}
+
+fun main(): unit {
+    let Order { id: _, item: (name, [_, quantity]) } = Order { id: 1, item: ("pen", [2, 3]) };
+
+    @println(name);     // pen
+    @println(quantity); // 3
+}
 ```
 
-This declares `value` and sets it to `box.value`. The name in front of the braces must be the struct's type. Each field named must exist and be visible where the pattern is written: public, or private inside the struct's own `impl` methods. Each new variable has the type of its field. Renaming, shorthand, and leaving fields out are [Q-rename], [Q-shorthand], and [Q-partial].
+### 2. Struct patterns
 
-### Array patterns
+`Name { field, other: pattern }`. The name must be the struct of the value. It works with `Self`, with type aliases, and with generic structs, whose fields get their types from the value.
+
+- `field` on its own is shorthand for `field: field`.
+- `Box { value: v }` names the variable `v` instead. A field can hold any other pattern.
+- Every field has to be listed. A missing one is the error `The pattern for P doesn't list the field 'y'.`
+- Reading a private field follows the same rules as `point.x`: it is an error outside the struct's `impl`, reported when the program runs. A private field taken by `_` is still read, so it is checked the same way.
+- A pattern can't destructure an enum: `'E' is an enum, so a pattern can't destructure it.`
+
+Shorthand also works in struct literals, so a pattern and the literal it takes apart look the same:
 
 ```kirby
-let [a, b, c] = values;
+struct Point {
+    pub x: f64;
+    pub y: f64;
+}
+
+fun main(): unit {
+    let x: f64 = 1;
+    let y: f64 = 2;
+    let point = Point { x, y };
+
+    let Point { x: a, y: b } = point;
+    @println(a + b); // 3
+}
 ```
 
-This declares `a`, `b`, and `c` from the first three items in order. Each has the array's item type. If the array does not have the items the pattern asks for, the program stops with a run time error. What exactly counts as not fitting, and the error message, are [Q-array-mismatch].
+### 3. Tuple patterns
 
-### Tuple and tuple struct patterns
+`(a, b)` declares one variable per item. The pattern needs at least one item and exactly as many items as the tuple, so `(a,)` is the pattern for a tuple of one item and `()` is not a pattern. A tuple of another size is the type error `Expected a tuple with 2 items, got (i64, i64, i64).`
 
-`let (a, b) = pair;` and `let Value(v) = val;` are the same idea for tuples and tuple structs. They are listed so the design leaves room for them. Kirby has tuples ([Tuples Proposal]), so tuple patterns can be built. Tuple struct patterns wait for the [Tuple Structs Proposal].
+```kirby
+fun main(): unit {
+    let (low, high) = (2, 9);
+    let (name, (x, y)) = ("point", (3, 4));
 
-### Nesting and ignoring
+    @println(high - low); // 7
+}
+```
 
-A pattern can contain other patterns, and a placeholder could stand in for an item that is not needed. Both are candidates. See [Q-wildcard].
+### 4. List and array patterns
 
-### Goals and Non Goals
+`[a, b]` takes a list or an array. The pattern needs exactly that many items. `[]` matches a list or array with no items.
 
-What this proposal covers:
+A pattern that ends with `..` takes any list or array with at least that many items, as in `[a, b, ..]`. `..` has to be the last item and it can't have a name. `[..]` matches any list or array. `..` is not allowed in tuple and struct patterns.
 
-- Struct patterns and array patterns in `let` and `var` declarations
-- Typed, correctly scoped variables from each pattern
-- Respecting field privacy
-- A clear run time error when an array pattern does not fit
-- A pattern syntax that the [Pattern Matching Proposal] can reuse
+What happens when the length is wrong depends on whether the length is part of the type ([Lists Proposal]):
 
-The following is intentionally left out of scope for this proposal:
+| Value                             | Pattern of the wrong length | Reported   |
+| --------------------------------- | --------------------------- | ---------- |
+| array, `[i64; 3]`                 | compile error               | type check |
+| list, `[i64]`                     | the program stops, exit 70  | run time   |
+| array whose length is a parameter | the program stops, exit 70  | run time   |
 
-- `match`. See the [Pattern Matching Proposal].
-- Patterns in function or lambda parameters, like `fun f(Box { value }: Box)`
-- Patterns in `for` loops
-- Assigning to variables that already exist, like `[a, b] = [b, a]`
-- Patterns that can fail in ways other than an array's length, such as choosing an enum variant. Those belong to pattern matching.
-- Adding field shorthand to struct literals. See [Q-shorthand].
+```
+Expected an array with 3 items, got [i64; 2].
+Expected an array with at least 3 items, got [i64; 2].
+Expected a list with 3 items, got a list with 2 items.
+Expected a list with at least 2 items, got a list with 1 item.
+```
 
-### Implementation Plan
+The length check runs before any name is read, so a pattern that does not fit leaves nothing half declared. Only the standard library can have an array with a length parameter today.
 
-This plan is preliminary. It names the parts of the code that are expected to change so the size of the work is visible.
+`[1, 2, 3]` with no expected type is an array. A list needs an expected type, as in `let list: [i64] = [1, 2, 3];`.
 
-#### Part 1: Pattern nodes
+### 5. Ignoring a value with `_`
 
-- New AST node kinds for patterns: a single name, a struct pattern (a struct name and field and pattern pairs), and an array pattern (a list of patterns). Tuple, tuple struct, and placeholder patterns are added later.
-- `NODE_VAR_DECL` holds one name token. A declaration with a pattern needs either a pattern in place of the name, or a new declaration node.
-- The [Pattern Matching Proposal] reuses these nodes, so the two should be designed together.
+Inside a pattern, `_` takes a value without declaring a variable. It can appear any number of times in one pattern, in every kind of pattern and at every depth.
 
-#### Part 2: Parser
+```kirby
+struct Point {
+    pub x: i64;
+    pub y: i64;
+}
 
-- `varDeclaration` in `src/parser.c` reads one identifier with `consumeDeclarationIdentifier`. It should look at the token after `let` or `var` first. An identifier followed by `{` starts a struct pattern, and `[` starts an array pattern.
-- A `{` after an identifier is also how a struct literal starts. That is not a problem here, because a pattern is only read straight after `let` or `var`.
-- A pattern must have an initializer. `var [a, b];` is an error.
+fun main(): unit {
+    let Point { x, y: _ } = Point { x: 4, y: 5 };
+    let (_, label, _) = (1, "total", 3);
+    let [_, last] = [10, 20];
 
-#### Part 3: Type checker
+    @println(x);     // 4
+    @println(label); // total
+    @println(last);  // 20
+}
+```
 
-- The initializer is inferred first. A struct pattern must match the struct's type, each field must exist and be visible, and each new variable gets the field's type. An array pattern needs an array type and each new variable gets its item type.
-- The new variables go into the scope like any other declaration, so a repeated name is the usual "already declared" error.
-- `src/definite_assignment.c` must treat every name from a pattern as assigned.
+- A struct pattern still has to list every field, so an unused field is written `field: _`. A bare `_` among the fields, as in `Point { x, _ }`, is a field called `_`, which doesn't exist.
+- A list pattern with `_` still checks the length.
+- `_` doesn't declare anything, so `@println(_)` after `let (_, b) = pair;` is an undefined variable.
+- Everywhere else `_` stays an ordinary name. `let _ = 5;` and `var _ = 3;` declare a variable called `_`, and a function parameter called `_` is a parameter.
 
-#### Part 4: Compiler
+### 6. At the top level of a file
 
-- The initializer is evaluated once and kept in a hidden temporary. Each new variable is then read from it, with the existing opcodes `OP_GET_PROPERTY` for a struct field and `OP_GET_INDEX` for an array item.
-- At the top level each name becomes a global (`OP_DEFINE_GLOBAL`). Inside a function or block each name takes a stack slot, and the hidden temporary takes one too. The bookkeeping that tracks stack slots needs care here. There is an existing test for locals, `tests/run/locals_bookkeeping.krb`.
-- The length check of a list needs either a new opcode or a call to `@listLen`. It should run before any name is defined, so a pattern that does not fit does not leave some of its names defined. An array `[T; n]` has its length in its type, so its pattern is checked when the program is compiled and needs no run time check.
+A pattern at the top level declares a global for each name. Its value has to be a comptime value, like any top-level `let` or `var` ([Top-Level Declarations Proposal]): `A top-level 'let' can only be assigned a comptime value.` The names of a `let` pattern count as comptime `let`s for later declarations, and the names of a `var` pattern do not. A name called `main` is rejected.
 
-#### Part 5: Docs and tooling
+```kirby
+struct Pair {
+    pub first: i64;
+    pub second: i64;
+}
 
-- `docs/TYPES.md` or a new syntax page, and `docs/CHANGELOG.md`.
-- Each new variable needs its own source location, and the hidden temporary must not show up as a variable a user wrote. See [Tooling Data Proposal].
+let (a, b) = (1, 2);
+let sum = a + b;
+let Pair { first, second } = Pair { first: sum, second: a };
+
+fun main(): unit {
+    @println(sum); // 3
+}
+```
+
+A top-level list pattern of the wrong length fails while the file loads, the same kind of failure as `1 / 0` there.
+
+### 7. Limits
+
+- A function has at most 255 locals. Each pattern also uses one hidden local for the value it takes apart, and each nested pattern uses one more. So 85 two-name patterns fit in one function and the 86th is an error, and a tuple or list pattern of 254 names fits and 255 is an error. A `_` takes no local.
+- A pattern has at most 255 items. With `..` the count is only the named items.
+
+### 8. How it works
+
+- **Scanner.** `..` is the new token `TOKEN_DOT_DOT`. A single `.` is still `TOKEN_DOT`.
+- **AST.** `NODE_PATTERN_DECL` holds the pattern, the initializer and whether it is `var`. The pattern is one of `NODE_PATTERN_NAME`, `NODE_PATTERN_STRUCT`, `NODE_PATTERN_TUPLE`, `NODE_PATTERN_ARRAY` or `NODE_PATTERN_WILDCARD`. `astPatternForEachName` visits every name in a pattern, which definite assignment and the top-level check use.
+- **Parser.** `varDeclaration` in `src/parser.c` looks at the token after `let` or `var`. A `(` or `[` starts a pattern, and an identifier followed by `{` starts a struct pattern. A `{` after an identifier is also how a struct literal starts, but a pattern is only read straight after `let` or `var`.
+- **Type checker.** `typchkCheckPatternDecl` infers the initializer and `typchkCheckPattern` declares each name with the type of its part. After an error the names are declared without a type, so one mistake does not cause more errors where they are used. For a list or array pattern the checker sets `checkLength` on the node when the length is only known at run time.
+- **Compiler.** The initializer is evaluated once and kept in a hidden local, a local with an empty name. Each name is then read with `OP_GET_LOCAL` followed by `OP_GET_PROPERTY`, `OP_GET_TUPLE_ITEM` or `OP_GET_FIXED_INDEX`. A nested pattern gets its own hidden local. At the top level the values sit on the stack, each name becomes a global with `OP_DEFINE_GLOBAL`, and the temporaries are popped.
+- **Instructions.** Three are new, appended to the end of the table: `OP_CHECK_LENGTH` (53), `OP_GET_FIXED_INDEX` (54) and `OP_CHECK_MIN_LENGTH` (55). The two checks share one case in `src/vm.c`. The check is skipped for `[..]`.
+
+```c
+// src/ast.h
+typedef struct {
+  AstNode **items;
+  int count;
+  // Ends with `..`, which takes any items that are left
+  bool hasRest;
+  // Set by the type checker. True when the length of the value is only known
+  // when the program runs, which is every list.
+  bool checkLength;
+} PatternArrayNode;
+```
+
+The VS Code grammar highlights the fields of struct patterns and literals as properties, the names in a pattern as variables, and `_` and `..` as their own scopes.
+
+## What Is Left
+
+| Work                                                                    | Where it belongs                                               |
+| ----------------------------------------------------------------------- | -------------------------------------------------------------- |
+| Tuple struct patterns, `let Value(v) = x;`                              | [Tuple Structs Proposal]                                       |
+| `match`, and patterns that can fail: literals, enum variants            | [Pattern Matching Proposal]                                    |
+| What `let` does with a pattern that can fail                            | [Pattern Matching Proposal] ([Q-refutable])                    |
+| The names of the array pattern node and its instructions                | [Pattern Matching Proposal] ([Q-pattern-names])                |
+| `..` at the start or in the middle, and a name for the rest, `..rest`   | [Pattern Matching Proposal] ([Q-rest-position])                |
+| A pattern in a `for` loop head, `for ((key, value) in map)`             | [For-Each Proposal] ([Q-pattern])                              |
+| `if let` and `let ... else`                                             | [Pattern Matching Proposal]                                    |
+
+No proposal plans a pattern in a function or lambda parameter, like `fun f(Box { value }: Box)`, a pattern that assigns to variables that already exist, like `[a, b] = [b, a]`, or `..` in tuple and struct patterns.
 
 ## Impacts
 
 ### Existing Syntax Or Behavior
 
-- `let Name {` and `let [` are compile errors today, so no valid program changes meaning.
-- If `_` becomes a placeholder inside patterns, that touches an existing behavior. `_` is a valid variable name today: `var _ = 3;` works (verified). See [Q-wildcard].
-- Struct literals still do not accept field shorthand. Only patterns would.
+- `let Name {` and `let [` were compile errors, so no valid program changed meaning.
+- Struct literals accept field shorthand. `Box { value }` was an error, `Expect ':' after field name.`
+- `_` means "skip" only inside patterns. It was an ordinary name in a pattern before [PR #222], where it declared a variable called `_` and a second one was an `Already declared in this scope.` error. No program in the repository depended on that.
 
 ### Related Proposals
 
-- [Lists Proposal] — a fixed size array `[T; n]` has its length in its type, so a pattern of the wrong length can be a compile error instead of a run time error. A list `[T]` keeps the run time check ([Q-array-mismatch]).
-- [Tuples Proposal] — tuple patterns build on it. It is built.
-- [Tuple Structs Proposal] — tuple struct patterns depend on it.
-- [Pattern Matching Proposal] — depends on this proposal. It reuses the pattern nodes and adds patterns that can fail, such as literals and enum variants. It also takes on tracking which patterns can fail, what `let` does with one ([Q-refutable]), the names of the array pattern node and its instructions ([Q-pattern-names]), and where `..` can go ([Q-rest-position]).
+- [Lists Proposal] — a fixed size array `[T; n]` has its length in its type, so its pattern of the wrong length is a compile error. A list `[T]` keeps the run time check.
+- [Tuples Proposal] — tuple patterns are built.
+- [Tuple Structs Proposal] — tuple struct patterns are not built. They need tuple structs and the same machinery, and they are now part of that proposal.
+- [Pattern Matching Proposal] — depends on this proposal. It reuses the pattern nodes, and the placeholder `_` is already one of them (`NODE_PATTERN_WILDCARD`). It adds patterns that can fail, and takes on tracking which patterns can fail, what `let` does with one ([Q-refutable]), the names of the array pattern node and its instructions ([Q-pattern-names]), and where `..` can go ([Q-rest-position]).
 - [Enums Proposal] — an enum variant can not be taken apart by `let`, because the value might be a different variant. That is done with `match`.
-- [For-Each Proposal] — a pattern that cannot fail could replace the name in a loop head, as in `for ((key, value) in map)` ([Q-pattern]). The loop would use this proposal's pattern nodes and hidden temporary.
+- [For-Each Proposal] — a pattern that cannot fail could replace the name in a loop head, as in `for ((key, value) in map)` ([Q-pattern]). The loop would use the pattern nodes and the hidden local built here.
 - [Map Proposal] — a map's entries are pairs of key and value, which a tuple pattern takes apart.
-- [Tooling Data Proposal] — records the names of local variables and the range of code each is alive for. A pattern declares several names from one statement, plus a hidden temporary that has no name.
-- [Debugger Proposal] — its variables view lists locals, so the hidden temporary should not appear there.
-- [Top-Level Declarations Proposal] — a `let` or `var` with a pattern at the top level is still a declaration, and its initializer must be a comptime value. The names a `let` pattern binds count as `let` names for that proposal's "earlier `let`" rule, and the names a `var` pattern binds do not. Whichever node holds a pattern declaration, the top-level check has to recognise it, and it has no single name token to point its error at. An array pattern that does not fit fails while the file loads ([Q-array-mismatch]), the same kind of failure as `1 / 0` there. The samples here that use top-level statements are converted the next time this proposal is edited ([Q-samples]).
+- [Tooling Data Proposal] — records the names of local variables and the range of code each is alive for. A pattern declares several names from one statement, plus hidden locals that have an empty name. A search of the headers found no table of local names, so the hidden locals probably appear nowhere a tool would read today. When that proposal is built, it should skip locals with an empty name.
+- [Debugger Proposal] — its variables view lists locals, so the hidden locals should not appear there.
+- [Top-Level Declarations Proposal] — a pattern at the top level follows its comptime rules ([section 6](#6-at-the-top-level-of-a-file)). Its error has a line and no token to point at.
 
 ### Testing Plan
 
-How do we know the implemented proposal works?
+The tests are in the language repository:
 
-#### E2E Tests
+- `tests/run/destructuring/` has 193 programs. Names follow `destructure_<thing>[_<case>][_errors]`: `destructure_struct_*`, `destructure_tuple_*`, `destructure_array_*` (which cover lists and arrays), `destructure_top_level_*` and `destructure_wildcard_*`.
+- `tests/parse/patterns/` has 65 programs that print the syntax tree, such as `(let (pattern-struct Point (field x x)) point)`, `(pattern-tuple a b)` and `(pattern-array a b ..)`.
+- `tests/run/structs/struct_init_shorthand*.krb` has 6 programs for field shorthand in struct literals.
 
-The E2E syntax tests should cover all valid and invalid parser/compiler/runtime error cases.
-
-##### NEW: tests/run/destructuring/destructure_struct.krb
-
-```kirby
-struct Box {
-  pub var value: f64;
-}
-
-let box = Box { value: 123 };
-
-let Box { value } = box;
-
-@println(value);
-```
-
-###### Expected Outcome
-
-Prints `123`. Exit code 0.
-
-##### NEW: tests/run/destructuring/destructure_array.krb
-
-```kirby
-let values = [1, 2, 3];
-let [a, b, c] = values;
-
-@println(a);
-@println(b);
-@println(c);
-```
-
-###### Expected Outcome
-
-Prints `1`, `2`, `3`.
-
-##### NEW: tests/run/destructuring/destructure_var_assignable.krb
-
-```kirby
-var [a, b] = [1, 2];
-
-a = 5;
-
-@println(a);
-```
-
-###### Expected Outcome
-
-Prints `5`.
-
-##### NEW: tests/run/destructuring/destructure_let_immutable.krb
-
-```kirby
-let [a, b] = [1, 2];
-
-a = 5;
-```
-
-###### Expected Outcome
-
-Compile error `Cannot assign to immutable binding`. Exit code 65.
-
-##### NEW: tests/run/destructuring/destructure_array_too_short.krb
-
-```kirby
-let values = [1, 2, 3];
-let [a, b, c, d] = values;
-```
-
-###### Expected Outcome
-
-Run time error. Exit code 70. The message is to be decided ([Q-array-mismatch]).
-
-##### NEW: tests/run/destructuring/destructure_initializer_evaluated_once.krb
-
-```kirby
-var calls = 0;
-
-fun make(): [i64] {
-  calls = calls + 1;
-  [1, 2]
-}
-
-let [a, b] = make();
-
-@println(calls);
-```
-
-###### Expected Outcome
-
-Prints `1`.
-
-##### NEW: tests/run/destructuring/destructure_struct_private_field.krb
-
-```kirby
-struct Account {
-  balance: f64;
-}
-
-impl Account {
-  pub fun new(balance: f64): Self = Self { balance: balance };
-}
-
-let account = Account.new(1);
-
-let Account { balance } = account;
-```
-
-###### Expected Outcome
-
-An error saying the field is private. Whether it is found at compile time or run time is to be decided, and should match how a private `account.balance` read is reported.
-
-##### NEW: tests/run/destructuring/destructure_struct_unknown_field.krb
-
-```kirby
-struct Box {
-  pub var value: f64;
-}
-
-let box = Box { value: 1 };
-
-let Box { missing } = box;
-```
-
-###### Expected Outcome
-
-Compile error that `Box` has no field `missing`. Exit code 65.
-
-##### NEW: tests/run/destructuring/destructure_struct_wrong_type.krb
-
-```kirby
-struct Box {
-  pub var value: f64;
-}
-
-struct Other {
-  pub var value: f64;
-}
-
-let box = Box { value: 1 };
-
-let Other { value } = box;
-```
-
-###### Expected Outcome
-
-Compile error that `Other` was expected and `Box` was given. Exit code 65.
-
-##### NEW: tests/run/destructuring/destructure_without_initializer.krb
-
-```kirby
-var [a, b];
-```
-
-###### Expected Outcome
-
-Compile error. Exit code 65. Today this reports `Expect variable name.`, and the message may improve.
+Each error message above has a test. The bytecode listing in the `.err` snapshot of a successful program shows the instructions each pattern compiles to.
 
 ## Questions
 
@@ -363,35 +302,49 @@ Compile error. Exit code 65. Today this reports `Expect variable name.`, and the
 
 <!-- [Q-shorthand]: #q-should-struct-patterns-allow-field-shorthand-when-struct-literals-do-not -->
 
-**Status:** Open
+**Status:** Answered
 
 The sketch writes `let Box { value } = box;`, which uses shorthand: `value` means `value: value`. Building the same struct today needs `Box { value: value }`, because `Box { value }` reports `Expect ':' after field name.`
 
 Options: (a) Allow shorthand in patterns only, as sketched. A pattern and the literal it takes apart then look different. (b) Allow shorthand in both. Struct literal shorthand is useful on its own, and would be its own small proposal. (c) Require `value: value` in patterns until (b) exists, which is repetitive.
 
+#### Answer
+
+(b). A pattern and the literal it takes apart look the same: `Box { value }` builds a struct from a variable called `value` and takes one apart into a variable called `value`. Shorthand in struct literals was built first, in commit `9cf3253e`, so the pattern syntax had no exception to explain.
+
 ### **Q:** How is a field bound to a different name?
 
 <!-- [Q-rename]: #q-how-is-a-field-bound-to-a-different-name -->
 
-**Status:** Open
+**Status:** Answered
 
 The sketch has no way to name a variable differently from its field, which matters when the field name is already taken. Options: (a) `let Box { value: v } = box;`, which mirrors a struct literal `Box { value: 123 }` where the position after the colon is now a pattern. This is also the form nested patterns would use, like `let Outer { inner: Box { value } } = outer;`. (b) Some other keyword, like `value as v`. (a) needs no new keyword and matches the literal.
+
+#### Answer
+
+(a). `Box { value: v }` names the variable `v`, and the position after the colon holds any pattern, which is how patterns nest.
 
 ### **Q:** Must a pattern list every field and every item?
 
 <!-- [Q-partial]: #q-must-a-pattern-list-every-field-and-every-item -->
 
-**Status:** Open
+**Status:** Answered
 
 Options: (a) Yes, always. A struct pattern names every field and an array pattern gives every item. This is strict but easy to explain. (b) Struct patterns may leave fields out, and array patterns may take the first few items. Convenient, but a struct pattern that quietly ignores a field that is added later is easy to miss. (c) Everything must be listed unless the pattern ends with a marker for "and the rest", such as `..`. This is the Rust approach. `..` is not a token in Kirby today (a single `.` is), so this needs a scanner change.
 
 Only the struct case is in the sketch, where the struct has one field.
 
+#### Answer
+
+(a) for structs and tuples, and (c) for lists and arrays. A struct pattern lists every field and a tuple pattern has every item. A field that isn't needed is written `field: _`, so a field added to the struct later is still an error in every pattern that takes it apart.
+
+A list or array pattern has exactly that many items unless it ends with `..`, which means "at least that many". `..` is a new token, `TOKEN_DOT_DOT`. It has to be last and can't have a name. Taking only the start of a collection whose length is not fixed is the common case, so `..` is allowed there and nowhere else. Where `..` could go next is [Q-rest-position].
+
 ### **Q:** What happens when an array pattern does not fit?
 
 <!-- [Q-array-mismatch]: #q-what-happens-when-an-array-pattern-does-not-fit -->
 
-**Status:** Open
+**Status:** Answered
 
 The length of an array is not in its type, so the checker cannot see a mismatch. The sketch ends with an error and a TODO for its message. Two separate points:
 
@@ -400,11 +353,22 @@ The length of an array is not in its type, so the checker cannot see a mismatch.
 
 (a) with exact length is the smallest change. (b) and (c) are the choices to reach for if run time errors from `let` are not wanted.
 
+#### Answer
+
+Exact length, and "at least" when the pattern ends with `..` ([Q-partial]). The [Lists Proposal] split the type in two, which made the first point depend on the type:
+
+- An array `[T; n]` has its length in its type, so a pattern of the wrong length is a compile error: `Expected an array with 3 items, got [i64; 2].`
+- A list `[T]` has no length in its type. A plain `let` accepts the pattern and stops the program when the length is wrong, exit code 70: `Expected a list with 3 items, got a list with 2 items.` An array whose length is a parameter is checked the same way.
+
+The message names the expected and the actual length, so it does not reuse `Array index out of bounds.`
+
+This answers the second point for lists and arrays only, with (a). Whether other patterns that can fail, such as enum variants and literals, are accepted by a plain `let` is not decided here. It is [Q-refutable] in the [Pattern Matching Proposal]. Until then nothing but a list pattern can fail. `if let` and `let ... else` also belong to the [Pattern Matching Proposal].
+
 ### **Q:** Is the underscore a placeholder in patterns?
 
 <!-- [Q-wildcard]: #q-is-the-underscore-a-placeholder-in-patterns -->
 
-**Status:** Open
+**Status:** Answered
 
 An item that is not needed, like the second in `let [a, _, c] = values;`, needs a name that says "ignore this". `_` is the usual choice. But `_` is a valid variable name in Kirby today (`var _ = 3; @println(_);` prints `3`, and no `.krb` file in the repository uses it as a name).
 
@@ -412,13 +376,23 @@ Options: (a) Reserve `_` so it can never be a variable name. Simple, but it brea
 
 The [Pattern Matching Proposal] needs the same answer for a catch-all arm.
 
+#### Answer
+
+(b). `_` takes a value without naming it only inside a pattern, as the node `NODE_PATTERN_WILDCARD`. It can repeat in one pattern. Everywhere else it is an ordinary name, so no program changes meaning: `let _ = 5;` still declares a variable, and a function parameter called `_` still works, since a parameter is not a pattern. The [Pattern Matching Proposal] can use the same node for a catch-all arm.
+
+The cost named in the question is real: `let _ = 1;` and `let (_, b) = pair;` treat `_` differently. It was accepted because (a) breaks programs and (c) makes unused values awkward.
+
 ### **Q:** Where does a type annotation go?
 
 <!-- [Q-annotation]: #q-where-does-a-type-annotation-go -->
 
-**Status:** Open
+**Status:** Answered
 
 A declaration can have a type annotation after the name, like `let count: f64 = 1;`. With a pattern there are several names, and no single name to put it after. Options: (a) After the whole pattern, describing the initializer's type, like `let [a, b]: [i64] = values;`. (b) Not allowed on patterns. The types come from the initializer, and each name can be checked when it is used.
+
+#### Answer
+
+(b). `let (a, b): (i64, i64) = pair;` is the parse error `A pattern can't have a type.` The types come from the initializer. A list is the one case that needs an annotation, because `[1, 2, 3]` is an array. It goes on a variable first: `let list: [i64] = [1, 2, 3]; let [a, b, c] = list;`.
 
 ## Glossary
 
@@ -426,15 +400,19 @@ These are both technical and non-technical terms used throughout the proposal.
 
 <!-- The glossary should be towards the bottom of the document -->
 
-- **Changes**: Changes refer to the proposed changes in this document
+- **Changes**: Changes refer to the changes this proposal made
 - **Destructuring**: Taking a value apart into its pieces and giving each piece a name, in one step.
-- **Pattern**: A description of the shape of a value, written with names where the pieces should go. `Box { value }` and `[a, b, c]` are patterns.
+- **Pattern**: A description of the shape of a value, written with names where the pieces should go. `Box { value }`, `(a, b)` and `[a, b, ..]` are patterns.
 - **Struct pattern**: A pattern that takes a struct apart by field.
-- **Array pattern**: A pattern that takes an array apart by position.
+- **Tuple pattern**: A pattern that takes a tuple apart by position.
+- **List or array pattern**: A pattern in square brackets that takes a list or an array apart by position.
+- **Wildcard**: The pattern `_`. It takes a value and does not name it.
+- **Rest**: The `..` that ends a list or array pattern. It stands for all the items that are left.
 - **Shorthand**: Writing `value` to mean `value: value`.
 - **Initializer**: The expression after `=` in a declaration.
-- **Hidden temporary**: A variable the compiler creates to hold the initializer while its pieces are read. The user never writes or sees it.
-- **Can fail**: A pattern can fail if some values of the right type do not fit it. An array pattern can fail because arrays have different lengths.
+- **Hidden local**: A local the compiler creates to hold the initializer while its pieces are read. It has an empty name, so a program can't refer to it.
+- **Can fail**: A pattern can fail if some values of the right type do not fit it. A list pattern can fail because lists have different lengths.
+- **Comptime value**: A value that can be worked out before the program runs. A top-level `let` needs one.
 
 ## Link References
 
@@ -445,10 +423,11 @@ These are both technical and non-technical terms used throughout the proposal.
 [Links]: #link-references
 [Glossary]: #glossary
 [Questions]: #questions
-[Related Proposals]: #related-proposals
+[What Is Left]: #what-is-left
 
 <!-- Related proposals -->
 
+[Lists Proposal]: ../lists/PROPOSAL.md
 [Tuples Proposal]: ../tuples/PROPOSAL.md
 [Tuple Structs Proposal]: ../tuple-structs/PROPOSAL.md
 [Pattern Matching Proposal]: ../pattern-matching/PROPOSAL.md
@@ -460,18 +439,16 @@ These are both technical and non-technical terms used throughout the proposal.
 [Debugger Proposal]: ../debugger/PROPOSAL.md
 [Top-Level Declarations Proposal]: ../top-level-declarations/PROPOSAL.md
 [For-Each Proposal]: ../for-each/PROPOSAL.md
-[Map Proposal]: ../map/PROPOSAL.md
-[Lists Proposal]: ../lists/PROPOSAL.md
-
-<!-- Other proposals' questions -->
-
-[Q-samples]: ../top-level-declarations/PROPOSAL.md#q-when-do-code-samples-in-other-proposals-change
 [Q-pattern]: ../for-each/PROPOSAL.md#q-can-a-pattern-replace-the-name
+[Map Proposal]: ../map/PROPOSAL.md
 
 <!-- External -->
 
 [Issue #86]: https://github.com/kirbylang/kirbylang/issues/86
-[Issue #39]: https://github.com/kirbylang/kirbylang/issues/39
+[PR #218]: https://github.com/kirbylang/kirbylang/pull/218
+[PR #219]: https://github.com/kirbylang/kirbylang/pull/219
+[PR #220]: https://github.com/kirbylang/kirbylang/pull/220
+[PR #222]: https://github.com/kirbylang/kirbylang/pull/222
 
 <!-- Questions -->
 

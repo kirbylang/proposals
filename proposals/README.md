@@ -10,6 +10,7 @@
 - ✅ [top-level-declarations](/proposals/top-level-declarations/PROPOSAL.md)
 - ✅ [primitive-impls](/proposals/primitive-impls/PROPOSAL.md)
 - ✅ [tuples](/proposals/tuples/PROPOSAL.md)
+- ✅ [destructuring](/proposals/destructuring/PROPOSAL.md)
 
 ## Draft
 
@@ -27,7 +28,6 @@ Grouped by category. See the [roadmap](/ROADMAP.md) for what each category means
 ### Features
 
 - [collection-methods](/proposals/collection-methods/PROPOSAL.md)
-- [destructuring](/proposals/destructuring/PROPOSAL.md)
 - [enums](/proposals/enums/PROPOSAL.md)
 - [for-each](/proposals/for-each/PROPOSAL.md)
 - [map](/proposals/map/PROPOSAL.md)

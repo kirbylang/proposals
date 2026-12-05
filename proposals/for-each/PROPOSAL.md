@@ -363,7 +363,7 @@ Options: (a) No. Counted loops stay in the C-style form. (b) `a..b` stops before
 
 `for ((key, value) in map)` and `for (Point { x, y } in points)` take each item apart. Options: (a) Not in this proposal. The name is a plain name. (b) Yes, any pattern the [Destructuring Proposal] allows in `let` that cannot fail. (c) Yes, and patterns that can fail skip the items they do not fit. A bigger change that needs the [Pattern Matching Proposal].
 
-(b) is the recommendation, built when the Destructuring Proposal lands.
+(b) is the recommendation. The patterns that cannot fail are built ([Destructuring Proposal]), so it only needs a loop head that reads a pattern.
 
 ### **Q:** How does a user type become loopable?
 

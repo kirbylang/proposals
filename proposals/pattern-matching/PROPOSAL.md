@@ -107,8 +107,8 @@ fun describe(n: f64): string {
 
 Patterns are the ones from the [Destructuring Proposal], plus patterns that can fail to fit. They can be added in stages, according to what each one depends on:
 
-- **Needs nothing new.** A literal (`1`, `"a"`, `true`), a name that takes whatever value is there, and the placeholder `_`.
-- **Needs the destructuring work.** Struct and array patterns, tuple patterns, and tuple struct patterns once tuple structs exist, all of which can be nested.
+- **Needs nothing new.** A literal (`1`, `"a"`, `true`), a name that takes whatever value is there, and the placeholder `_`, which the destructuring work built (`NODE_PATTERN_WILDCARD`).
+- **Built by the destructuring work.** Struct patterns, list and array patterns, and tuple patterns, all of which can be nested. Tuple struct patterns follow the [Tuple Structs Proposal].
 - **Needs enums.** A variant, with or without patterns for the values it carries, like `Colors::Red` or `Shape::Circle(radius)`. See the [Enums Proposal]. Whether the enum name is needed in front of the variant is [Q-bare-variants].
 - **Later candidates.** A condition on an arm (`pattern if condition`), several patterns for one arm, a range of values, and a name that also captures the whole value. See [Q-first-version].
 
@@ -161,7 +161,7 @@ This plan is preliminary. It names the parts of the code that are expected to ch
 #### Part 2: Parser and AST
 
 - A `NODE_MATCH` node holding the value and a list of arms, each a pattern and an expression. It is read as a prefix expression, the same way `if` is.
-- The pattern nodes come from [Destructuring Proposal] Part 1, plus new kinds for literals, the placeholder, and variants. Whether the existing names are kept is [Q-pattern-names].
+- The pattern nodes are the ones the [Destructuring Proposal] built: `NODE_PATTERN_NAME`, `NODE_PATTERN_WILDCARD`, `NODE_PATTERN_STRUCT`, `NODE_PATTERN_TUPLE` and `NODE_PATTERN_ARRAY`. This proposal adds new kinds for literals and variants. Whether the existing names are kept is [Q-pattern-names].
 
 #### Part 3: Type checker
 
@@ -187,14 +187,14 @@ This plan is preliminary. It names the parts of the code that are expected to ch
 
 ### Existing Syntax Or Behavior
 
-- `match` becomes a reserved word, and `_` may too ([Q-keyword], [Q-wildcard]). Both are valid variable names today, so a program that uses either as a name would stop compiling. Nothing in this repository does.
+- `match` becomes a reserved word ([Q-keyword]). It is a valid variable name today, so a program that uses it as a name would stop compiling. Nothing in this repository does. `_` is not reserved: it is a placeholder only inside a pattern, and stays an ordinary name elsewhere ([Q-wildcard]), so a `match` arm can use it as a catch-all without changing any program.
 - `=>` is already a token, so no change to the scanner is needed for it.
 - `if`, `else`, and the comparison operators are unchanged, and `if` chains keep working.
 - A `{` after an expression is still a struct literal. Anything else that follows a value with `{` must be made unambiguous ([Q-scrutinee]).
 
 ### Related Proposals
 
-- [Destructuring Proposal] — this proposal depends on it. The patterns and their AST nodes are shared. It also settles the meaning of `_` for patterns ([Q-wildcard]). Its question about array patterns that do not fit ([Q-array-mismatch]) has a natural answer here: in a `match` an arm that does not fit just falls through to the next. What `let` does with a pattern that can fail is [Q-refutable], and the names its patterns and instructions have are [Q-pattern-names].
+- [Destructuring Proposal] — this proposal depends on it. The patterns and their AST nodes are shared. It also settled the meaning of `_` for patterns ([Q-wildcard]). Its answer about list and array patterns that do not fit ([Q-array-mismatch]) is that a plain `let` stops the program, and the natural answer here is that in a `match` an arm that does not fit falls through to the next. What `let` does with a pattern that can fail is [Q-refutable], and the names its patterns and instructions have are [Q-pattern-names].
 - [Enums Proposal] — the main reason for this proposal. An enum with values inside a variant cannot be used without it. Fieldless enums can be used with `==` alone.
 - [Tuples Proposal] and [Tuple Structs Proposal] — their patterns depend on them.
 - [Unimplemented Proposal] — `???` type-checks only where an expected type exists, and `if` branches are not such a place. Whether arms are one is [Q-arms-expected].
@@ -528,7 +528,7 @@ Options: (a) Keep the limits until a use needs more. (b) Allow `..` anywhere, wi
 
 Options: (a) A reserved word, like every other keyword in Kirby's scanner. It is simple, and a program that uses `match` as a name stops compiling. (b) Only a keyword where a statement or expression is expected to start, so `match` can still be a variable name elsewhere. Nothing breaks, but the parser has more to decide, and `match (x)` could be a call of a function named `match`.
 
-The changelog can record whichever is chosen. The same choice for `_` is [Q-wildcard]. `in`, from the [For-Each Proposal], has the same question ([Q-keyword-in]), and the two should make the same choice.
+The changelog can record whichever is chosen. For `_`, [Q-wildcard] chose the second: it is a placeholder only inside patterns. `in`, from the [For-Each Proposal], has the same question ([Q-keyword-in]), and the two should make the same choice.
 
 ## Glossary
 

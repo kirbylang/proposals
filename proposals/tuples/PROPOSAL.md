@@ -177,7 +177,6 @@ A tuple can't be interpolated into a string, because it doesn't implement
 
 | Work                                                        | Where it belongs                                       |
 | ----------------------------------------------------------- | ------------------------------------------------------ |
-| Taking a tuple apart, such as `let (a, b) = t;`             | [Destructuring Proposal]                               |
 | Matching on a tuple                                         | [Pattern Matching Proposal]                            |
 | Methods on tuples                                           | [Collection Methods Proposal]                          |
 | `contains` finding an equal tuple in a list                 | [Collection Methods Proposal] ([Q-list-equality])      |
@@ -203,8 +202,9 @@ writing the `unit` type as `()`.
 - [Primitive Impls Proposal] — `unit` has impls ([Q-unit]). The [Enums Proposal] Part C removes `nil` and `unit`'s `Display`, and `()` then prints as `()` ([Q-unit-methods]). `unit` is not the empty tuple ([Q-unit-empty]).
 - [Generic Types Proposal] — 10.4 is about `==` on objects, which tuple equality depends on. The substitution helper in 3.6 covers tuple types, which answers the tuple half of 10.9.
 - [Tuple Structs Proposal] — uses the same syntax to read a field by position.
-- [Destructuring Proposal] and [Pattern Matching Proposal] — tuple patterns build on tuples.
-- [Map Proposal] and [For-Each Proposal] — looping over a map gives a pair of key and value, which is a tuple. `for ((key, value) in map)` also needs the [Destructuring Proposal].
+- [Destructuring Proposal] — built. Tuple patterns take a tuple apart, as in `let (a, b) = t;`.
+- [Pattern Matching Proposal] — tuple patterns in `match` arms build on tuples.
+- [Map Proposal] and [For-Each Proposal] — looping over a map gives a pair of key and value, which is a tuple. `for ((key, value) in map)` uses a tuple pattern from the [Destructuring Proposal], which is built, and a loop head that takes a pattern ([Q-pattern]).
 - [Top-Level Declarations Proposal] — a tuple literal only builds data, so it is a comptime value when its items are, and can start a top-level `let` or `var`.
 - [Formatter Proposal] — the trailing comma in a one-item tuple, `(1,)`, is what tells it apart from a grouping, so the formatter always keeps it. Whether other lists may end with a comma is [Q-trailing-format] there. A tuple literal is a list for its line breaking rules.
 
@@ -410,6 +410,7 @@ These are both technical and non-technical terms used throughout the proposal.
 [Q-unit]: ../primitive-impls/PROPOSAL.md#q-does-unit-get-impls-too
 [Q-unit-methods]: ../enums/PROPOSAL.md#q-what-should-units-trait-methods-return
 [Q-list-equality]: ../collection-methods/PROPOSAL.md#q-should--and-contains-on-lists-use-the-item-types-eq
+[Q-pattern]: ../for-each/PROPOSAL.md#q-can-a-pattern-replace-the-name
 [Enums Proposal]: ../enums/PROPOSAL.md
 
 <!-- External -->

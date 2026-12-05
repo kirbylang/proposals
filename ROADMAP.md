@@ -23,7 +23,7 @@ This is a high level view of the proposals and how they relate to each other.
 | ----- | ------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 1     | [Tuples]                                                                  |                                                                                                          | Done        | [PR #205]                                                                                                                                            |
 | 1     | [Enums]: [Part A: plain variants][en-a]                                   |                                                                                                          | Done        | [PR #202]                                                                                                                                            |
-| 1     | [Destructuring]: [struct patterns][de-struct], [array patterns][de-array] |                                                                                                          | Ready       |                                                                                                                                                      |
+| 1     | [Destructuring]: [struct patterns][de-struct], [array patterns][de-array] |                                                                                                          | Done        | [PR #218], [PR #220], [PR #222]                                                                                                                      |
 | 1     | [For-Each]: [Part A: arrays][fe-a], [Part B: ranges][fe-b]                |                                                                                                          | Ready       |                                                                                                                                                      |
 | 1     | [String Encoding]                                                         |                                                                                                          | Ready       |                                                                                                                                                      |
 | 1     | [Primitive Impls]: calls on values whose type is known                    |                                                                                                          | Done        | [PR #178]. Standard library impls only                                                                                                               |
@@ -31,10 +31,10 @@ This is a high level view of the proposals and how they relate to each other.
 | 1     | [Trait Types]                                                             |                                                                                                          | Ready       |                                                                                                                                                      |
 | 1     | [Unimplemented]                                                           |                                                                                                          | Ready       |                                                                                                                                                      |
 | 2     | [Generic Traits]                                                          | generic-types: type parameters, trait bounds                                                             | Ready       | Traits with their own type parameters, and impls on generic types. Draft                                                                             |
-| 2     | [Tuple Structs]                                                           | tuples                                                                                                   | Ready       |                                                                                                                                                      |
-| 2     | [Pattern Matching]                                                        | destructuring: struct and array patterns; enums: plain variants                                          | Not started | Tuple patterns in `match` follow destructuring's                                                                                                     |
+| 2     | [Tuple Structs]                                                           | tuples                                                                                                   | Ready       | Includes its patterns, `let Value(v) = x;`                                                                                                           |
+| 2     | [Pattern Matching]                                                        | destructuring: struct and array patterns; enums: plain variants                                          | Ready       | Tuple patterns in `match` follow destructuring's                                                                                                     |
 | 2     | [Strings]                                                                 | string-encoding                                                                                          | Not started |                                                                                                                                                      |
-| 3     | [Destructuring]: [tuple and tuple struct patterns][de-tuple]              | tuples, tuple-structs                                                                                    | Not started |                                                                                                                                                      |
+| 2     | [Destructuring]: [tuple patterns][de-tuple]                               | tuples                                                                                                   | Done        | [PR #219]                                                                                                                                            |
 | 3     | [Enums]: [Part B: variants that carry values][en-b]                       | pattern-matching                                                                                         | Not started | Unusable without `match`                                                                                                                             |
 | 4     | [Enums]: [Part C: type parameters][en-c]                                  | enums: variants that carry values; **generic-types: type parameters**                                    | Not started | `Option[T]`, `Result[T, E]`, removing `nil`. Methods on them need [generic-traits][Generic Traits]                                                 |
 | 4     | [Collection Methods]                                                      | primitive-impls; generic-types: monomorphization                                                         | Not started | `Map`/`Set` methods [wait for generics][Q-generics-order]. Generic methods such as `join` call methods on numbers and strings, so they wait for monomorphization |
@@ -108,7 +108,7 @@ None.
 | [Top-Level Declarations] | epic     | Done        |
 | [Type Info]              | epic     | Not started |
 | [Collection Methods]     | feature  | Not started |
-| [Destructuring]          | feature  | Not started |
+| [Destructuring]          | feature  | Done        |
 | [Enums]                  | feature  | Partial     |
 | [For-Each]               | feature  | Not started |
 | [Generic Traits]         | feature  | Not started |
@@ -252,6 +252,10 @@ proposal, and generic types doesn't reopen.
 [PR #192]: https://github.com/kirbylang/kirbylang/pull/192
 [PR #202]: https://github.com/kirbylang/kirbylang/pull/202
 [PR #205]: https://github.com/kirbylang/kirbylang/pull/205
+[PR #218]: https://github.com/kirbylang/kirbylang/pull/218
+[PR #219]: https://github.com/kirbylang/kirbylang/pull/219
+[PR #220]: https://github.com/kirbylang/kirbylang/pull/220
+[PR #222]: https://github.com/kirbylang/kirbylang/pull/222
 [gt-4]: ./proposals/generic-types/PROPOSAL.md#part-4--trait-bounds
 [gt-5]: ./proposals/generic-types/PROPOSAL.md#part-5--monomorphization
 [td-1]: ./proposals/tooling-support-data/PROPOSAL.md#part-1--the-span
@@ -265,9 +269,9 @@ proposal, and generic types doesn't reopen.
 [fe-a]: ./proposals/for-each/PROPOSAL.md#part-a-arrays
 [fe-b]: ./proposals/for-each/PROPOSAL.md#part-b-ranges
 [fe-c]: ./proposals/for-each/PROPOSAL.md#part-c-one-rule-for-everything-else
-[de-struct]: ./proposals/destructuring/PROPOSAL.md#struct-patterns
-[de-array]: ./proposals/destructuring/PROPOSAL.md#array-patterns
-[de-tuple]: ./proposals/destructuring/PROPOSAL.md#tuple-and-tuple-struct-patterns
+[de-struct]: ./proposals/destructuring/PROPOSAL.md#2-struct-patterns
+[de-array]: ./proposals/destructuring/PROPOSAL.md#4-list-and-array-patterns
+[de-tuple]: ./proposals/destructuring/PROPOSAL.md#3-tuple-patterns
 [el-1]: ./proposals/embedded-library/PROPOSAL.md#part-1-the-runtime-links-without-the-compiler
 [el-8]: ./proposals/embedded-library/PROPOSAL.md#part-8-a-public-header-and-a-library-that-is-easy-to-link
 [el-9]: ./proposals/embedded-library/PROPOSAL.md#part-9-compiled-scripts-and-a-runtime-only-build

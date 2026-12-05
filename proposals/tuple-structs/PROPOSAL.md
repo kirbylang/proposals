@@ -158,6 +158,22 @@ struct Counter(pub var f64);    // public, can be assigned
 
 Like a regular struct, a tuple struct has its own type, and two tuple structs with the same fields are still different types. The declaration must be at the top level, the same as `struct`.
 
+### Taking one apart
+
+A tuple struct pattern is the struct's name and a pattern for each field in parentheses. It is used where the [Destructuring Proposal] allows a pattern, which is a `let` or `var`, inside a function or at the top level of a file.
+
+```kirby
+struct Point(pub f64, pub f64);
+
+let Point(x, y) = Point(1, 2);
+let Point(first, _) = Point(3, 4);
+```
+
+- Every field has to be listed, as in a struct pattern. A field that is not needed is `_`. `..` is not allowed, as in tuple and struct patterns.
+- The name has to be the tuple struct of the value, and each name gets the type of its field. A pattern with the wrong number of fields is a type error.
+- Reading a private field follows the same rules as `val.0`. `_` still reads the field, so it is checked the same way.
+- `let` makes every name immutable and `var` makes every name assignable, as for any pattern.
+
 ### Building and reading
 
 - `Value(123)` builds a value. Inside an `impl` block, `Self(value)` does the same. The number and types of the arguments are checked. How this is written is [Q-constructor].
@@ -181,10 +197,11 @@ What this proposal covers:
 - `pub`, `let` and `var` on each field, the same as a regular struct
 - Building a value and reading a field by position
 - `impl` blocks and trait impls on tuple structs
+- Taking a tuple struct apart with a pattern, such as `let Value(v) = x;`. The [Destructuring Proposal] built the pattern syntax and nodes for structs, tuples, lists and arrays, and left this one for here because it needs tuple structs
 
 The following is intentionally left out of scope for this proposal:
 
-- Taking a tuple struct apart, such as `let Value(v) = x;`. See the [Destructuring Proposal] and the [Pattern Matching Proposal].
+- Tuple struct patterns in `match`. See the [Pattern Matching Proposal].
 - Unit structs with no fields at all, such as `struct Marker;`. They are wanted later, following Rust ([Q-struct-value])
 - Generic tuple structs, such as `struct Wrapper[T](T);`. See the [Generic Types Proposal].
 - Structs with both named and positional fields
@@ -214,7 +231,14 @@ This plan is preliminary. It names the parts of the code that are expected to ch
 - Reuse the struct opcodes. `OP_STRUCT` and `OP_FIELD` declare the struct and its fields, and `OP_FIELD` already carries a flag for public or private and a flag for mutable.
 - Building a value from a call needs the virtual machine to accept a struct in call position. Today it reports `Can only call functions and structs.` for a call with arguments.
 
-#### Part 5: Docs and tooling
+#### Part 5: Patterns
+
+- The parser reads a name followed by `(` after `let` or `var` as a tuple struct pattern. `pattern` in `src/parser.c` does the same inside another pattern. A `(` after a name is also how a call starts, but a pattern is only read straight after `let` or `var`, or inside a pattern.
+- The pattern holds the name and one pattern per field. It can be a new node kind, or the struct pattern node with fields named `0`, `1`, and so on. A new kind needs a case in `astPatternForEachName`, the type checker, the compiler and the printed syntax tree, as the other pattern kinds have.
+- The type checker looks up the tuple struct, checks the field count, and gives each name its field's type. After an error it declares the names without a type, as the other patterns do.
+- The compiler reads each field with the same instruction that `val.0` uses, from the hidden local that holds the value.
+
+#### Part 6: Docs and tooling
 
 - `docs/TYPES.md` gets a Tuple Structs section under Structs. `docs/CHANGELOG.md` gets an entry.
 - Check the VS Code extension for anything that needs updating.
@@ -231,8 +255,8 @@ This plan is preliminary. It names the parts of the code that are expected to ch
 ### Related Proposals
 
 - [Tuples Proposal] — built. This proposal uses its syntax for reading by position, and its answer to [Q-nested-access-tuples]. Tuple items cannot be assigned to ([Q-mutability-tuples]), which matches a field here that is not marked `var`.
-- [Destructuring Proposal] — `let Value(v) = x;` is a destructuring pattern. It depends on this proposal.
-- [Pattern Matching Proposal] — tuple struct patterns depend on this proposal.
+- [Destructuring Proposal] — built. This proposal adds the tuple struct pattern `let Value(v) = x;` to the patterns it built, and reuses its hidden local, its `_`, and its rules for what a pattern can and can't have.
+- [Pattern Matching Proposal] — tuple struct patterns in `match` arms depend on this proposal.
 - [Enums Proposal] — a variant like `Bool(bool)` is a close relative of a tuple struct. Both need positional fields, and the two should share how they are stored and how they are written. A variant is written with the enum's name and `::`, as in `Shape::Circle(1)`.
 - [Generic Types Proposal] — generic tuple structs would need the same substitution work as generic structs (Part 3.5 there). Out of scope here.
 - [Top-Level Declarations Proposal] — a tuple struct declaration is a declaration, and it must be at the top level anyway. A value built as `Meters(1)` only builds data, so it would count as a comptime value when its arguments do, the same as a struct literal, once [Q-constructor] settles how it is written. The samples here that use top-level statements are converted the next time this proposal is edited ([Q-samples]).
@@ -399,6 +423,46 @@ let f: Feet = m;
 ###### Expected Outcome
 
 Compile error that a `Feet` was expected and a `Meters` was given. Exit code 65.
+
+##### NEW: tests/tuple_structs/tuple_struct_destructure.krb
+
+```kirby
+struct Point(pub f64, pub f64);
+
+let Point(x, y) = Point(1, 2);
+let Point(first, _) = Point(3, 4);
+
+@println(x + y);
+@println(first);
+```
+
+###### Expected Outcome
+
+Prints `3`, then `3`.
+
+##### NEW: tests/tuple_structs/tuple_struct_destructure_wrong_field_count.krb
+
+```kirby
+struct Point(pub f64, pub f64);
+
+let Point(x) = Point(1, 2);
+```
+
+###### Expected Outcome
+
+Compile error that the pattern for `Point` has one field and `Point` has two. Exit code 65.
+
+##### NEW: tests/tuple_structs/tuple_struct_destructure_private_field.krb
+
+```kirby
+struct Meters(f64);
+
+let Meters(value) = Meters(1);
+```
+
+###### Expected Outcome
+
+An error saying the field is private. It is reported the same way as reading `Meters(1).0` from outside the `impl`, which is [Q-enforcement].
 
 ## Questions
 

@@ -453,7 +453,7 @@ static bool isDeclaration(const AstNode *node) {
 
 The list grows as declarations are added. `enum` ([Enums Proposal]) and a `let`
 or `var` with a pattern ([Destructuring Proposal]) each need a case. A pattern
-has no single name token, so its error points at the start of the pattern.
+has no single name token, so its error has a line and no token.
 
 It runs from `compileSource` after `parse`, for files only, and it does not stop
 the type checker, so both kinds of error appear in one run ([Q-check-where]):
@@ -651,7 +651,7 @@ the same way. The docs to update are `docs/CLI.md` and `book/src/cli.md`
 - [Destructuring Proposal] — a `let` or `var` with a pattern is still a
   declaration with a comptime initializer. The names a `let` pattern binds
   count as `let` names for the "earlier `let`" rule, and a `var` pattern's do
-  not. An array pattern that does not fit fails while the file loads, the same
+  not. A list pattern that does not fit fails while the file loads, the same
   kind of failure as `1 / 0` ([Q-array-mismatch]). That proposal is updated to
   say so.
 - [Pattern Matching Proposal], [Generic Types Proposal],
