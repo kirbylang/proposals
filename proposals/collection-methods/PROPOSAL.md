@@ -92,7 +92,7 @@ User code can not write these impls.
   generic type arguments. They work for structs a program declares
   (`Box[f64]`, [PR #169]), and no built-in type other than `[T]` and `[T; N]`
   takes them yet. See [Q-generics-order].
-- [Map Proposal] designs `Map[K, V]`, with its operations written as natives (`@mapGet`, `@mapSet`) and a question about whether they become methods ([Q-api-shape]). It is the sketch of `Map`'s shape that option (b) of [Q-scope-order] asks for.
+- [Map Proposal] designs `Map[K, V]`, with its operations written as methods (`m.get(key)`, `m.set(key, value)`), over natives or in Kirby, as lists do ([Q-api-shape]). Methods on a built-in collection do not wait for this proposal. It is the sketch of `Map`'s shape that option (b) of [Q-scope-order] asks for.
 - [For-Each Proposal] adds `for (item in collection)`. Methods like `filter` and `map` on arrays would be built on the same iteration rule.
 - [Tuples Proposal] designs the tuple type this proposal mentions. It writes
   the type `(f64, string)` ([Q-type-spelling]), and gives a tuple a fixed

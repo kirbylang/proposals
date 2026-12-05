@@ -39,7 +39,7 @@ This is a high level view of the proposals and how they relate to each other.
 | 4     | [Enums]: [Part C: type parameters][en-c]                                  | enums: variants that carry values; **generic-types: type parameters**                                    | Not started | `Option[T]`, `Result[T, E]`, removing `nil`. Methods on them need [generic-traits][Generic Traits]                                                 |
 | 4     | [Collection Methods]                                                      | primitive-impls; generic-types: monomorphization                                                         | Not started | `Map`/`Set` methods [wait for generics][Q-generics-order]. Generic methods such as `join` call methods on numbers and strings, so they wait for monomorphization |
 | 5     | [Result]                                                                  | enums: type parameters; pattern-matching                                                                 | Not started |                                                                                                                                                      |
-| 5     | [Map]                                                                     | enums: type parameters                                                                                   | Not started | `@mapGet` returns `Option[V]`                                                                                                                        |
+| 5     | [Map]                                                                     | enums: type parameters                                                                                   | Not started | `get` and `remove` return `Option[V]`. Written in Kirby ([where][Q-map-where]), string and number keys also wait for monomorphization                |
 | 5     | [Iterator Trait] (was [For-Each]: [Part C][fe-c])                         | for-each: arrays, ranges; enums: type parameters; **generic-types: type parameters**; **generic-traits** | Not started | `Iterator[T]`, `Iterable[T]`                                                                                                                         |
 
 **Bold** marks an epic.
@@ -223,6 +223,7 @@ proposal, and generic types doesn't reopen.
 [Lua Transpiler]: ./proposals/lua-transpiler/PROPOSAL.md
 [Macros]: ./proposals/macros/PROPOSAL.md
 [Map]: ./proposals/map/PROPOSAL.md
+[Q-map-where]: ./proposals/map/PROPOSAL.md#q-is-the-map-a-runtime-object-in-c-or-a-struct-in-the-standard-library
 [Modules]: ./proposals/modules/PROPOSAL.md
 [Pattern Matching]: ./proposals/pattern-matching/PROPOSAL.md
 [Prefixed Native Functions]: ./proposals/prefixed-native-functions/PROPOSAL.md
