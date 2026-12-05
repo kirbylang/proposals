@@ -189,6 +189,7 @@ This plan is preliminary. It depends on the order in [ROADMAP.md](../../ROADMAP.
 - [For-Each Proposal] — gives the loop. Part C of it moves here.
 - [Ranges Proposal] — gives `a..b` and the `Range[T]` type, and asks whether the loop over one needs these traits ([Ranges Proposal Q-loop]).
 - [Generic Traits Proposal] — needed to declare `Iterator[T]` and to write `impl Iterator[i64] for Countdown`. Its `Iterator` examples are the first use of a generic trait.
+- [Generic Trait Methods Proposal] — `map`, `filter` and `fold` declared on a trait have type parameters of their own (`fun map[U](self, f: fun (T) => U)`), which a trait method can not have yet.
 - [Enums Proposal] — needed for `Option[T]`, the type `next` returns.
 - [Pattern Matching Proposal] — the loop's test for `None` is the same test as a `match` arm.
 - [Collection Methods Proposal] — methods like `map` and `filter` can be written once on `Iterator[T]`. Whether to wait for them is [Q-methods-here].
@@ -410,6 +411,7 @@ These are both technical and non-technical terms used throughout the proposal.
 
 [For-Each Proposal]: ../for-each/PROPOSAL.md
 [Generic Traits Proposal]: ../generic-traits/PROPOSAL.md
+[Generic Trait Methods Proposal]: ../generic-trait-methods/PROPOSAL.md
 [Enums Proposal]: ../enums/PROPOSAL.md
 [Pattern Matching Proposal]: ../pattern-matching/PROPOSAL.md
 [Collection Methods Proposal]: ../collection-methods/PROPOSAL.md

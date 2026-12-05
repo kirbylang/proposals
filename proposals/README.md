@@ -31,6 +31,7 @@ Grouped by category. See the [roadmap](/ROADMAP.md) for what each category means
 - [default-in-place](/proposals/default-in-place/PROPOSAL.md)
 - [enums](/proposals/enums/PROPOSAL.md)
 - [for-each](/proposals/for-each/PROPOSAL.md)
+- [generic-trait-methods](/proposals/generic-trait-methods/PROPOSAL.md)
 - [iterator-trait](/proposals/iterator-trait/PROPOSAL.md)
 - [list-literals](/proposals/list-literals/PROPOSAL.md)
 - [map](/proposals/map/PROPOSAL.md)

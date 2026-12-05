@@ -170,6 +170,7 @@ The parts below are in the order they can be built. Each is its own patch.
   can require something of `T` is [Q-list-bounds] in the
   [Collection Methods Proposal]: it will be able to, after monomorphization.
 - [Trait Types Proposal] — a function taking any `Iterable[T]`.
+- [Generic Trait Methods Proposal] — a trait method with type parameters of its own, such as `fun map[U](self, f: fun (T) => U)`. A trait's parameters (Part 2 here) and a method's own parameters have to be stored side by side and substituted together.
 
 ### Testing Plan
 
@@ -330,6 +331,7 @@ These are both technical and non-technical terms used throughout the proposal.
 [Q-one-impl]: ../iterator-trait/PROPOSAL.md#q-can-one-type-implement-iterator-for-more-than-one-item-type
 [Q-iterator-is-iterable]: ../iterator-trait/PROPOSAL.md#q-is-an-iterator-itself-loopable
 [Trait Types Proposal]: ../trait-types/PROPOSAL.md
+[Generic Trait Methods Proposal]: ../generic-trait-methods/PROPOSAL.md
 
 <!-- Questions -->
 

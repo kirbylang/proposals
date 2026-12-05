@@ -905,6 +905,11 @@ trait that mentions `Self` outside its receiver, like `Eq`, can be a bound but
 can not be a trait type, which is one reason a bound is not a replacement for
 it.
 
+A trait can not declare a method with type parameters of its own yet (`fun
+sort[T: Ord](items: [T]): unit;` is a parse error in a trait body), though the
+same method is fine in an `impl`. The [Generic Trait Methods Proposal] adds it, and
+Part 5 must copy such a method per type arguments ([Q-generic-trait-methods-mono]).
+
 ## Part 5 — Monomorphization
 
 Building this part also removes these limits that earlier parts leave in place:
@@ -1617,6 +1622,8 @@ just build                 # produces build/debug/krb
 [Primitive Impls Proposal]: ../primitive-impls/PROPOSAL.md
 [Q-float-order]: ../primitive-impls/PROPOSAL.md#q-how-are-floats-ordered-when-a-value-is-nan
 [Generic Traits Proposal]: ../generic-traits/PROPOSAL.md
+[Generic Trait Methods Proposal]: ../generic-trait-methods/PROPOSAL.md
+[Q-generic-trait-methods-mono]: ../generic-trait-methods/PROPOSAL.md#q-mono-how-does-a-generic-method-of-a-trait-impl-get-copied-per-type
 [Enums Proposal]: ../enums/PROPOSAL.md
 [Trait Types Proposal]: ../trait-types/PROPOSAL.md
 [Map Proposal]: ../map/PROPOSAL.md

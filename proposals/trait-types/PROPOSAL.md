@@ -130,6 +130,8 @@ let x: Eq = ...;
 
 By that rule `Display` can be used as a type and `Eq`, `Ord` and `Default` can not. A trait the user writes can be used as a type whenever it has no such method. See [Q-self-traits] for the options.
 
+A method with type parameters of its own, once the [Generic Trait Methods Proposal] allows one in a trait, is the same kind of problem and is recommended to be in the same rule ([Q-generic-trait-methods]): a trait with such a method can not be used as a type.
+
 ### Part C: Arrays of trait types
 
 An array is typed by its items (`[Shape]`). Whether `[Circle]` can be passed where `[Shape]` is expected is [Q-array-variance].
@@ -171,6 +173,7 @@ This plan is preliminary. It names the parts of the code that are expected to ch
 ### Related Proposals
 
 - [Generic Types Proposal] — trait bounds (`T: Display`) are the static counterpart. They resolve at compile time and can use `Self`, so `T: Eq` works where `Eq` as a type does not. Section 1.7 there describes the dispatch this proposal relies on.
+- [Generic Trait Methods Proposal] — a trait with a method that has its own type parameters is recommended to be unusable as a type ([Q-generic-trait-methods]).
 - [Enums Proposal] — enums can implement traits (Part 2 there), so an enum value converts to a trait type by the same rule. For a closed set of cases an enum is the better tool.
 - [Tuple Structs Proposal] — a tuple struct is a struct, so it converts the same way.
 - [Default In Place Proposal] — `Default.default()` writes the trait name where a type would go, but it is a call that takes `Self` from the expected type, and not a use of `Default` as a type. It does not conflict with Part B or [Q-self-traits].
@@ -346,6 +349,7 @@ These are both technical and non-technical terms used throughout the proposal.
 <!-- Related proposals -->
 
 [Generic Types Proposal]: ../generic-types/PROPOSAL.md
+[Generic Trait Methods Proposal]: ../generic-trait-methods/PROPOSAL.md
 [Enums Proposal]: ../enums/PROPOSAL.md
 [Tuple Structs Proposal]: ../tuple-structs/PROPOSAL.md
 [Default In Place Proposal]: ../default-in-place/PROPOSAL.md
@@ -360,6 +364,7 @@ These are both technical and non-technical terms used throughout the proposal.
 <!-- Other proposals' questions -->
 
 [Q-error-trait]: ../result/PROPOSAL.md#q-what-is-the-error-type
+[Q-generic-trait-methods]: ../generic-trait-methods/PROPOSAL.md#q-trait-types-can-a-trait-with-a-generic-method-be-used-as-a-type
 
 <!-- Questions -->
 

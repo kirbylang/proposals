@@ -34,6 +34,7 @@ This is a high level view of the proposals and how they relate to each other.
 | 1     | [List Literals]                                                           |                                                                                                          | Ready       | A bare `[1, 2, 3]` is a list. `[1, 2, 3; _]` is a fixed size array. Breaks programs that use array natives on a bare literal                         |
 | 1     | [Default In Place]                                                        |                                                                                                          | Ready       | `Default.default()` takes its type from where it is used. `Point { .. }` fills the rest of a struct from its `Default` impl. `[T]` gets a `Default`  |
 | 2     | [Generic Traits]                                                          | generic-types: type parameters, trait bounds                                                             | Ready       | Traits with their own type parameters, and impls on generic types. Draft                                                                             |
+| 2     | [Generic Trait Methods]                                                   | generic-types: type parameters, trait bounds                                                             | Not started | Trait method signatures with type parameters, such as `fun sort[T: Ord](items: [T]): unit;`. Works in an `impl` today                                |
 | 2     | [Tuple Structs]                                                           | tuples                                                                                                   | Ready       | Includes its patterns, `let Value(v) = x;`                                                                                                           |
 | 2     | [Pattern Matching]                                                        | destructuring: struct and array patterns; enums: plain variants                                          | Ready       | Tuple patterns in `match` follow destructuring's                                                                                                     |
 | 2     | [Strings]                                                                 | string-encoding                                                                                          | Not started |                                                                                                                                                      |
@@ -120,6 +121,7 @@ None.
 | [For-Each]               | feature  | Not started |
 | [Iterator Trait]         | feature  | Not started |
 | [Generic Traits]         | feature  | Not started |
+| [Generic Trait Methods]  | feature  | Not started |
 | [List Literals]          | feature  | Not started |
 | [Map]                    | feature  | Not started |
 | [Pattern Matching]       | feature  | Not started |
@@ -230,6 +232,7 @@ proposal, and generic types doesn't reopen.
 [Iterator Trait]: ./proposals/iterator-trait/PROPOSAL.md
 [Formatter]: ./proposals/formatter/PROPOSAL.md
 [Generic Traits]: ./proposals/generic-traits/PROPOSAL.md
+[Generic Trait Methods]: ./proposals/generic-trait-methods/PROPOSAL.md
 [Generic Types]: ./proposals/generic-types/PROPOSAL.md
 [Language Server]: ./proposals/language-server/PROPOSAL.md
 [List Literals]: ./proposals/list-literals/PROPOSAL.md
