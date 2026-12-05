@@ -81,7 +81,7 @@ What is missing:
   monomorphization.
 - Methods for tuples, which have none, and for `Set` and `Map`, which do not
   exist. Tuples are built ([Tuples Proposal]). `Map` is designed in the
-  [Map Proposal]. `Set` has no design.
+  [Map Proposal] and `Set` in the [Set Proposal].
 
 User code can not write these impls.
 
@@ -93,6 +93,7 @@ User code can not write these impls.
   (`Box[f64]`, [PR #169]), and no built-in type other than `[T]` and `[T; N]`
   takes them yet. See [Q-generics-order].
 - [Map Proposal] designs `Map[K, V]`, with its operations written as methods (`m.get(key)`, `m.set(key, value)`), over natives or in Kirby, as lists do ([Q-api-shape]). Methods on a built-in collection do not wait for this proposal. It is the sketch of `Map`'s shape that option (b) of [Q-scope-order] asks for.
+- [Set Proposal] designs `Set[T]`, with its operations written as methods the same way, and `==` and `contains` on a set follow the answer to [Q-list-equality] (contents, with the elements' `Eq`). It is the sketch of `Set`'s shape that option (b) of [Q-scope-order] asks for.
 - [For-Each Proposal] adds `for (item in collection)`. Methods like `filter` and `map` on arrays would be built on the same iteration rule.
 - [Ranges Proposal] adds `a..b`. `slice` could take a range ([Ranges Proposal Q-slicing]), and helpers such as `step_by` and `rev` on ranges belong with the other iterator helpers.
 - [Tuples Proposal] designs the tuple type this proposal mentions. It writes
@@ -129,7 +130,8 @@ Part 5). See [Q-generics-order].
 ### Part 4 — Explicitly out of scope
 
 This proposal does not design tuples, `Set`, or `Map`/`Dict` themselves —
-none of them exist yet. `Map` is designed in the [Map Proposal]. It only tries to scope the _mechanism_ question, so
+none of them exist yet. `Map` is designed in the [Map Proposal] and `Set` in the
+[Set Proposal]. It only tries to scope the _mechanism_ question, so
 that whichever of them get built later — and arrays, which already
 exist — have somewhere to attach methods to.
 
@@ -314,6 +316,7 @@ proposal.
 [Generic Types Proposal]: ../generic-types/PROPOSAL.md
 [Tuples Proposal]: ../tuples/PROPOSAL.md
 [Map Proposal]: ../map/PROPOSAL.md
+[Set Proposal]: ../set/PROPOSAL.md
 [For-Each Proposal]: ../for-each/PROPOSAL.md
 [Ranges Proposal]: ../ranges/PROPOSAL.md
 [Ranges Proposal Q-slicing]: ../ranges/PROPOSAL.md#q-can-a-range-slice-a-list

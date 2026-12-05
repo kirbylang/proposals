@@ -142,6 +142,7 @@ These go in `stdlib/stdlib.krb`, as the existing trait impls for primitives do (
 | `[T; n]`        | each item (the compiler's loop is faster) | [Q-array-impl]                                     |
 | `string`        | what [Q-string-iteration] decides         | [For-Each Proposal Q-string-iteration]             |
 | `Map[K, V]`     | `(K, V)` pairs                            | the [Map Proposal]                                 |
+| `Set[T]`        | each value                                | the [Set Proposal]                                 |
 | a range `a..b`  | each number in the range                  | [Ranges Proposal Q-loop]                           |
 
 Every row waits on the proposal named in it. The list impl is the first and the only one that needs nothing else.
@@ -193,7 +194,7 @@ This plan is preliminary. It depends on the order in [ROADMAP.md](../../ROADMAP.
 - [Collection Methods Proposal] — methods like `map` and `filter` can be written once on `Iterator[T]`. Whether to wait for them is [Q-methods-here].
 - [Primitive Impls Proposal] — the list and string impls are standard library impls of the kind it built.
 - [Trait Types Proposal] — a function that takes any `Iterable[i64]` is a trait type. It needs the generic trait question in the [Generic Traits Proposal] to be answered.
-- [Map Proposal] and [String Encoding Proposal] — give the item types for those rows.
+- [Map Proposal], [Set Proposal] and [String Encoding Proposal] — give the item types for those rows.
 - [Tooling Data Proposal] and [Debugger Proposal] — the iterator is a hidden local, with no name.
 
 ### Testing Plan
@@ -415,6 +416,7 @@ These are both technical and non-technical terms used throughout the proposal.
 [Primitive Impls Proposal]: ../primitive-impls/PROPOSAL.md
 [Trait Types Proposal]: ../trait-types/PROPOSAL.md
 [Map Proposal]: ../map/PROPOSAL.md
+[Set Proposal]: ../set/PROPOSAL.md
 [String Encoding Proposal]: ../string-encoding/PROPOSAL.md
 [Tooling Data Proposal]: ../tooling-support-data/PROPOSAL.md
 [Debugger Proposal]: ../debugger/PROPOSAL.md

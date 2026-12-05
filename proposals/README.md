@@ -35,6 +35,7 @@ Grouped by category. See the [roadmap](/ROADMAP.md) for what each category means
 - [ranges](/proposals/ranges/PROPOSAL.md)
 - [pattern-matching](/proposals/pattern-matching/PROPOSAL.md)
 - [result](/proposals/result/PROPOSAL.md)
+- [set](/proposals/set/PROPOSAL.md)
 - [string-encoding](/proposals/string-encoding/PROPOSAL.md)
 - [strings](/proposals/strings/PROPOSAL.md)
 - [trait-types](/proposals/trait-types/PROPOSAL.md)

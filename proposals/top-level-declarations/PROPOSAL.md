@@ -675,6 +675,8 @@ the same way. The docs to update are `docs/CLI.md` and `book/src/cli.md`
   its record is built. That proposal is updated to say so.
 - [Map Proposal] — a map literal only builds data, so it would be a comptime
   value when its keys and values are. That proposal is updated to say so.
+- [Set Proposal] — a set literal only builds data, so it would be a comptime
+  value when its elements are. That proposal is updated to say so.
 - [Result Proposal] — `?` needs a function that returns a `Result`, so it is
   not valid in a top-level `let` or `var` initializer. Whether it is valid in a
   script's loose statements is [Q-try-top-level]. That proposal is updated to
@@ -1499,6 +1501,7 @@ These are both technical and non-technical terms used throughout the proposal.
 [Language Server Proposal]: ../language-server/PROPOSAL.md
 [Lua Transpiler Proposal]: ../lua-transpiler/PROPOSAL.md
 [Map Proposal]: ../map/PROPOSAL.md
+[Set Proposal]: ../set/PROPOSAL.md
 [Result Proposal]: ../result/PROPOSAL.md
 [Strings Proposal]: ../strings/PROPOSAL.md
 [String Encoding Proposal]: ../string-encoding/PROPOSAL.md

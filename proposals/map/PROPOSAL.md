@@ -91,7 +91,7 @@ What this proposal covers:
 
 The following is intentionally left out of scope for this proposal:
 
-- `Set`. It is a map with no values and can follow once `Map` exists.
+- `Set`. It is a map with no values, and the [Set Proposal] designs it on top of this one.
 - Maps sorted by key
 - Methods like `filter` and `map` on a map. See the [Collection Methods Proposal].
 - Merging, copying and comparing whole maps
@@ -220,6 +220,7 @@ Way 2, a struct in the standard library:
 - [Generic Traits Proposal] — `Hash` is a plain trait and needs nothing from it. A generic `Hash` impl on a generic type (a hashable `(K, V)` pair) would.
 - [Enums Proposal] — `get` and `remove` return an `Option[V]`, which is Part C there.
 - [Primitive Impls Proposal] — closed. It is why `impl[T] [T]` can hold methods for a built-in collection, and the model for `Hash` impls on `string`, `bool` and numbers.
+- [Set Proposal] — a set is a map with no values. It reuses this proposal's storage ([Q-where]), keys ([Q-key-types]), order ([Q-order]) and the `Hash` trait, so those answers decide it too. Its literal `| 1, 2, 3 |` starts with a different token than a map's `{`.
 - [Collection Methods Proposal] — whether the operations are methods ([Q-api-shape]), and its question about whether to wait for `Set` and `Map` ([Q-scope-order]). This proposal is the sketch of `Map`'s shape that its option (b) asks for.
 - [For-Each Proposal] and [Iterator Trait Proposal] — looping over a map gives key and value pairs, as the table in the iterator proposal says.
 - [Tuples Proposal] and [Destructuring Proposal] — both closed. A pair of key and value is a tuple, and `let (key, value) = pair;` works today. A loop head that takes the pattern is [For-Each Proposal] [Q-pattern].
@@ -418,6 +419,7 @@ These are both technical and non-technical terms used throughout the proposal.
 [Roadmap]: ../../ROADMAP.md
 [Enums Proposal]: ../enums/PROPOSAL.md
 [Collection Methods Proposal]: ../collection-methods/PROPOSAL.md
+[Set Proposal]: ../set/PROPOSAL.md
 [Lists Proposal]: ../lists/PROPOSAL.md
 [For-Each Proposal]: ../for-each/PROPOSAL.md
 [Tuples Proposal]: ../tuples/PROPOSAL.md

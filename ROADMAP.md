@@ -42,6 +42,7 @@ This is a high level view of the proposals and how they relate to each other.
 | 5     | [Result]                                                                  | enums: type parameters; pattern-matching                                                                 | Not started |                                                                                                                                                      |
 | 5     | [Map]                                                                     | enums: type parameters                                                                                   | Not started | `get` and `remove` return `Option[V]`. Written in Kirby ([where][Q-map-where]), string and number keys also wait for monomorphization                |
 | 5     | [Iterator Trait] (was [For-Each]: [Part C][fe-c])                         | for-each: arrays; ranges; enums: type parameters; **generic-types: type parameters**; **generic-traits** | Not started | `Iterator[T]`, `Iterable[T]`                                                                                                                         |
+| 6     | [Set]                                                                     | map                                                                                                      | Not started | A map with no values. Uses no `Option`, so it could follow Map's storage ([Q-set-order]). Literal: [open][Q-set-literal]                             |
 
 **Bold** marks an epic.
 
@@ -71,6 +72,7 @@ monomorphization would then make redundant.
 | 11   | [Collection Methods]                                                           | steps 1, 10 (and step 7 if methods go through `Iterator[T]`)          |
 | 12   | [Result], [Map], [Iterator Trait]                                              | steps 7, 8                                                            |
 | 13   | [Modules], with [Projects]                                                     | step 10                                                               |
+| 14   | [Set]                                                                          | step 12 ([Map])                                                       |
 
 Tuples come before Destructuring in this order, though struct and array
 patterns don't need them.
@@ -119,6 +121,7 @@ None.
 | [Primitive Impls]        | feature  | Done        |
 | [Ranges]                 | feature  | Not started |
 | [Result]                 | feature  | Not started |
+| [Set]                    | feature  | Not started |
 | [String Encoding]        | feature  | Not started |
 | [Strings]                | feature  | Not started |
 | [Trait Types]            | feature  | Not started |
@@ -144,14 +147,15 @@ None.
   third path. It does not wait on monomorphization or modules.
 - **Features:** destructuring: struct and array patterns → pattern-matching →
   enums: variants that carry values → enums: type parameters → result, map,
-  for-each: everything else. Five stages. Joins the epics at generic-types:
-  type parameters. Everything that uses `Option` or `Result` waits on it.
+  for-each: everything else. Set follows map. Six stages. Joins the epics at
+  generic-types: type parameters. Everything that uses `Option` or `Result` waits on it.
 
 ## Unsettled order
 
 Answering these can move a row between stages.
 
 - [Collection Methods: lists alone, or after a `Map`/`Set` sketch?][Q-scope-order]
+- [Set: after all of Map, or after Map's storage part?][Q-set-order]
 - Debugger and testing: `krb test` support goes in whichever lands second.
 
 ## Closed
@@ -233,6 +237,7 @@ proposal, and generic types doesn't reopen.
 [Projects]: ./proposals/projects/PROPOSAL.md
 [Ranges]: ./proposals/ranges/PROPOSAL.md
 [Result]: ./proposals/result/PROPOSAL.md
+[Set]: ./proposals/set/PROPOSAL.md
 [Sized Number Types]: ./proposals/sized-number-types/PROPOSAL.md
 [String Encoding]: ./proposals/string-encoding/PROPOSAL.md
 [String Interpolation]: ./proposals/string-interpolation/PROPOSAL.md
@@ -292,6 +297,8 @@ proposal, and generic types doesn't reopen.
 <!-- Questions in proposals -->
 
 [Q-generics-order]: ./proposals/collection-methods/PROPOSAL.md#q-does-this-wait-on-generics-or-ship-an-untyped-version-first
+[Q-set-order]: ./proposals/set/PROPOSAL.md#q-is-set-built-on-map-or-is-it-its-own-type
+[Q-set-literal]: ./proposals/set/PROPOSAL.md#q-is-there-a-literal-and-what-does-it-look-like
 [Q-scope-order]: ./proposals/collection-methods/PROPOSAL.md#q-should-this-start-from-arrays-alone-or-wait-until-tuplessetmap-are-at-least-sketched
 [Q-category]: ./proposals/collection-methods/PROPOSAL.md#q-is-collection-type-one-category-or-two
 [Q-bodyform]: ./proposals/modules/PROPOSAL.md#q-in-what-form-does-a-module-ship-its-generic-bodies

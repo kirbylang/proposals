@@ -174,6 +174,7 @@ This plan is preliminary. It names the parts of the code that are expected to ch
 ### Related Proposals
 
 - [Map Proposal] — the loop is how a program visits all entries. A map yields pairs.
+- [Set Proposal] — the loop is how a program visits all values of a set. A set yields each value.
 - [String Encoding Proposal] and [Strings Proposal] — the natives for walking a string by character, and [Q-string-iteration], which asks what a loop over a string gives.
 - [Tuples Proposal] and [Destructuring Proposal] — a pair is a tuple, and a pattern in the loop head takes it apart ([Q-pattern]).
 - [Pattern Matching Proposal] — the same hidden local and keyword question ([Q-keyword-match]).
@@ -393,6 +394,7 @@ These are both technical and non-technical terms used throughout the proposal.
 <!-- Related proposals -->
 
 [Map Proposal]: ../map/PROPOSAL.md
+[Set Proposal]: ../set/PROPOSAL.md
 [String Encoding Proposal]: ../string-encoding/PROPOSAL.md
 [Strings Proposal]: ../strings/PROPOSAL.md
 [Tuples Proposal]: ../tuples/PROPOSAL.md
