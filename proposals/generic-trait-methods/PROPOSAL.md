@@ -220,6 +220,7 @@ At run time nothing changes. The VM finds a method by name on the receiver (`OP_
 - [Iterator Trait Proposal] — `map`, `filter` and `fold` on an iterator are generic methods.
 - [Collection Methods Proposal] — generic methods of lists such as `join` are written in an `impl`, which already works. A trait that declares them needs this.
 - [Default In Place Proposal] — `T.default()` is a different gap, a static call on a type parameter.
+- [Mut Proposal] — a trait signature such as `fun sort[T: Ord](items: [T], direction: SortDirection): unit;` sorts in place, so `items` would be `mut [T]`, and a trait and its impl have to agree on `mut` and `mut self`.
 
 ### Testing Plan
 
@@ -382,6 +383,7 @@ These are both technical and non-technical terms used throughout the proposal.
 [Iterator Trait Proposal]: ../iterator-trait/PROPOSAL.md
 [Collection Methods Proposal]: ../collection-methods/PROPOSAL.md
 [Default In Place Proposal]: ../default-in-place/PROPOSAL.md
+[Mut Proposal]: ../mut/PROPOSAL.md
 
 <!-- Questions -->
 

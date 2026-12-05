@@ -263,6 +263,7 @@ Both forms are documented in `book/` next to struct literals and traits. The VS 
 - [Tuple Structs Proposal] and [Enums Proposal] — a literal like `Pair(1, 2)` and a variant have no field names, so `..` is not defined for them. This proposal leaves them alone.
 - [Formatter Proposal] — `{ .. }` and `{ x: 1, .. }` need a layout rule: `..` is the last item and is never followed by a comma. That proposal is updated to say so.
 - [Lua Transpiler Proposal] — its first example is the `StringBuilder` of this proposal, with `StringBuilder.default()`. The writer sees `Default.default()` as an ordinary call to a known function once the checker has resolved it, and `..` as a call followed by field reads. Nothing changes there.
+- [Mut Proposal] — `Default.default()` and `Point { .. }` make new values, which can start a `mut` name with no marker. The examples here that call `push` on a `let` list need `mut`.
 
 ### Testing Plan
 
@@ -753,6 +754,7 @@ These are both technical and non-technical terms used throughout the proposal.
 [Lua Transpiler Proposal]: ../lua-transpiler/PROPOSAL.md
 [Language Server Proposal]: ../language-server/PROPOSAL.md
 [Macros Proposal]: ../macros/PROPOSAL.md
+[Mut Proposal]: ../mut/PROPOSAL.md
 
 <!-- Questions -->
 

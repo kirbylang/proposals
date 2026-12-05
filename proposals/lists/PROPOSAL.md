@@ -241,6 +241,7 @@ The compiler emits a new opcode, `OP_ARRAY` (43), for an array literal, with the
 - [Prefixed Native Functions Proposal] — Closed. It set the `@` prefix. Adding the `@list` and `@arr` prefixes follows its rules, and the hover files and snippets it describes are renamed with them.
 - [List Literals Proposal] — Draft. Reverses [Q-literal-default] and the rule in Part 4 that a literal with items and no expected type is an array. An array literal is then written `[1, 2, 3; _]`.
 - [Strings Proposal] — `@strToBytes` and `@strSplit` return lists, and `@arrJoin` on a list of strings is `@listJoin`. Nothing else changes.
+- [Mut Proposal] — the five natives that change a list in place (`@listPush`, `@listPop`, `@listInsert`, `@listRemove`, `@listClear`) would take `mut [T]`, and the examples here that push to a `let` list would need `mut`.
 
 ### Testing Plan
 
@@ -453,3 +454,4 @@ These are both technical and non-technical terms used throughout the proposal.
 [Enums Proposal]: ../enums/PROPOSAL.md
 [Prefixed Native Functions Proposal]: ../prefixed-native-functions/PROPOSAL.md
 [Top-Level Declarations Proposal]: ../top-level-declarations/PROPOSAL.md
+[Mut Proposal]: ../mut/PROPOSAL.md

@@ -296,6 +296,8 @@ proposal.
   already resolves method calls on struct instances.
 - **Receiver**: the value a method is called on — the `x` in `x.method()`.
 
+**Related:** the [Mut Proposal] would make `push`, `pop`, `insert`, `remove` and `clear` take `mut self`, and `copy`, `reverse`, `slice` and `concat` return `mut [T]`. A method added here says which of the two it is.
+
 ## Link References
 
 <!-- Sections -->
@@ -321,6 +323,7 @@ proposal.
 [Ranges Proposal]: ../ranges/PROPOSAL.md
 [Ranges Proposal Q-slicing]: ../ranges/PROPOSAL.md#q-can-a-range-slice-a-list
 [Lists Proposal]: ../lists/PROPOSAL.md
+[Mut Proposal]: ../mut/PROPOSAL.md
 
 <!-- External -->
 

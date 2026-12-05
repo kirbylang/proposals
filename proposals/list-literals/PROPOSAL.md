@@ -279,6 +279,7 @@ The docs that describe the old rule change with it: `docs/TYPES.md` ("Arrays", w
 - [Collection Methods Proposal] — a method called on a literal, `[1, 2, 3].len()`, is a list method after Part 2, and an array method with `; _`.
 - [Top-Level Declarations Proposal] — its table says an array literal is comptime when every element is. That holds for both forms, so the row is unchanged. A top level `let names = ["a", "b"];` is a list after Part 2.
 - [Embedded Library Proposal] and [Lua Transpiler Proposal] — each has an example that expects `let a = [1]; ... a[5]` to be a run time error. That is a compile error today, and it is a run time error after Part 2, so the examples become right without a change.
+- [Mut Proposal] — `let xs = [1, 2, 3]; @listPush(xs, 4);` would need an annotation, `let xs: mut [i64] = [1, 2, 3];`, unless an unannotated literal can be `mut` ([Mut Proposal Q-inference]).
 
 ### Testing Plan
 
@@ -517,6 +518,8 @@ These are both technical and non-technical terms used throughout the proposal.
 [Top-Level Declarations Proposal]: ../top-level-declarations/PROPOSAL.md
 [Embedded Library Proposal]: ../embedded-library/PROPOSAL.md
 [Lua Transpiler Proposal]: ../lua-transpiler/PROPOSAL.md
+[Mut Proposal]: ../mut/PROPOSAL.md
+[Mut Proposal Q-inference]: ../mut/PROPOSAL.md#q-inference-is-an-unannotated-list-ever-mut
 
 <!-- Questions -->
 

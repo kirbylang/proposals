@@ -207,6 +207,7 @@ writing the `unit` type as `()`.
 - [Map Proposal] and [For-Each Proposal] — looping over a map gives a pair of key and value, which is a tuple. `for ((key, value) in map)` uses a tuple pattern from the [Destructuring Proposal], which is built, and a loop head that takes a pattern ([Q-pattern]).
 - [Top-Level Declarations Proposal] — a tuple literal only builds data, so it is a comptime value when its items are, and can start a top-level `let` or `var`.
 - [Formatter Proposal] — the trailing comma in a one-item tuple, `(1,)`, is what tells it apart from a grouping, so the formatter always keeps it. Whether other lists may end with a comma is [Q-trailing-format] there. A tuple literal is a list for its line breaking rules.
+- [Mut Proposal] — its answer to [Q-mutability] says "Kirby has no `mut`", which is true today. If `mut` is built, a tuple item still can not be assigned, and a list inside a tuple can be pushed to only through a `mut` tuple.
 
 ### Testing Plan
 
@@ -412,6 +413,8 @@ These are both technical and non-technical terms used throughout the proposal.
 [Q-list-equality]: ../collection-methods/PROPOSAL.md#q-should--and-contains-on-lists-use-the-item-types-eq
 [Q-pattern]: ../for-each/PROPOSAL.md#q-can-a-pattern-replace-the-name
 [Enums Proposal]: ../enums/PROPOSAL.md
+[Mut Proposal]: ../mut/PROPOSAL.md
+[Q-mutability]: #q-can-an-item-of-a-tuple-be-assigned-to
 
 <!-- External -->
 

@@ -254,6 +254,7 @@ This part is only needed if [Q-literal-syntax] keeps a literal.
 - [Lists Proposal] — closed. `@listIsEmpty`, `@listContains` and the other list natives are what the set natives follow. `@setToList` returns a list.
 - [Primitive Impls Proposal] — closed. It is why `impl[T] Set[T]` could hold methods for a built-in type, and the model for `Hash` impls.
 - [Pattern Matching Proposal] and [Destructuring Proposal] — a set has no fixed shape and no order a program may rely on, so it has no pattern. Nothing changes there.
+- [Mut Proposal] — `insert` and `remove` on a set would take `mut self`. Building a set in a loop needs a `mut` name.
 
 ### Testing Plan
 
@@ -521,6 +522,7 @@ These are both technical and non-technical terms used throughout the proposal.
 [Primitive Impls Proposal]: ../primitive-impls/PROPOSAL.md
 [Pattern Matching Proposal]: ../pattern-matching/PROPOSAL.md
 [Destructuring Proposal]: ../destructuring/PROPOSAL.md
+[Mut Proposal]: ../mut/PROPOSAL.md
 [Roadmap]: ../../ROADMAP.md
 
 <!-- Other proposals' questions -->

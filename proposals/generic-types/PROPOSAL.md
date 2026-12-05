@@ -1605,6 +1605,8 @@ just build                 # produces build/debug/krb
 # "Only the standard library can implement 'Eq' for 'f64'."
 ```
 
+**Related:** the [Mut Proposal] adds `mut T` as a type, so the substitution in Part 3 has to see through it. `mut` on a bare type parameter is [Mut Proposal Q-type-param].
+
 ## Link References
 
 [PR #169]: https://github.com/kirbylang/kirbylang/pull/169
@@ -1629,6 +1631,8 @@ just build                 # produces build/debug/krb
 [Map Proposal]: ../map/PROPOSAL.md
 [Result Proposal]: ../result/PROPOSAL.md
 [Lists Proposal]: ../lists/PROPOSAL.md
+[Mut Proposal]: ../mut/PROPOSAL.md
+[Mut Proposal Q-type-param]: ../mut/PROPOSAL.md#q-type-param-can-mut-wrap-a-bare-type-parameter
 [Q-nested-types]: ../tuples/PROPOSAL.md#q-can-a-tuple-type-be-used-inside-other-types
 [Q-equality-tuples]: ../tuples/PROPOSAL.md#q-how-does-tuple-equality-compare-items
 [Q-equality-enums]: ../enums/PROPOSAL.md#q-how-does-equality-work-on-enums

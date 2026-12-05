@@ -523,6 +523,7 @@ translation.
   which the writer translates like any other function.
 - [Prefixed Native Functions Proposal] (Closed) and [Additional Native Functions
   Proposal] (Closed) — the natives that [Part 5] maps.
+- [Mut Proposal] — `mut` is erased by the type checker, so the generated Lua does not change.
 
 ### Testing Plan
 
@@ -1727,6 +1728,7 @@ These are both technical and non technical terms used throughout the proposal.
 [Collection Methods Proposal]: ../collection-methods/PROPOSAL.md
 [Prefixed Native Functions Proposal]: ../prefixed-native-functions/PROPOSAL.md
 [Additional Native Functions Proposal]: ../additional-native-functions/PROPOSAL.md
+[Mut Proposal]: ../mut/PROPOSAL.md
 
 <!-- Other proposals' parts and questions -->
 

@@ -287,6 +287,7 @@ No proposal plans a pattern in a function or lambda parameter, like `fun f(Box {
 - [Tooling Data Proposal] — records the names of local variables and the range of code each is alive for. A pattern declares several names from one statement, plus hidden locals that have an empty name. A search of the headers found no table of local names, so the hidden locals probably appear nowhere a tool would read today. When that proposal is built, it should skip locals with an empty name.
 - [Debugger Proposal] — its variables view lists locals, so the hidden locals should not appear there.
 - [Top-Level Declarations Proposal] — a pattern at the top level follows its comptime rules ([section 6](#6-at-the-top-level-of-a-file)). Its error has a line and no token to point at.
+- [Mut Proposal] — whether a name bound by a pattern is `mut` when the value matched is `mut` is [Mut Proposal Q-patterns]. The recommended answer is no. `let` and `var` keep their meaning.
 
 ### Testing Plan
 
@@ -445,6 +446,8 @@ These are both technical and non-technical terms used throughout the proposal.
 [Q-pattern]: ../for-each/PROPOSAL.md#q-can-a-pattern-replace-the-name
 [Map Proposal]: ../map/PROPOSAL.md
 [Ranges Proposal]: ../ranges/PROPOSAL.md
+[Mut Proposal]: ../mut/PROPOSAL.md
+[Mut Proposal Q-patterns]: ../mut/PROPOSAL.md#q-patterns-is-a-name-from-a-pattern-mut
 
 <!-- External -->
 

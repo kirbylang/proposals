@@ -260,6 +260,7 @@ Two smaller limits have no proposal:
   methods are found as a struct's are. A variant cast to a number is an ordinary
   number.
 - [Modules Proposal] — which module may write an impl.
+- [Mut Proposal] — impls on lists are where `mut self` is first needed (`push`, `pop`, `insert`, `remove`, `clear`). A trait method and its impl write `mut self` the same way.
 
 ### Testing Plan
 
@@ -464,6 +465,7 @@ static methods of one name are still an error ([Q-hidden-static]).
 [Strings Proposal]: ../strings/PROPOSAL.md
 [Trait Types Proposal]: ../trait-types/PROPOSAL.md
 [Tuples Proposal]: ../tuples/PROPOSAL.md
+[Mut Proposal]: ../mut/PROPOSAL.md
 [sized-number-types]: ../sized-number-types/PROPOSAL.md
 
 <!-- Other proposals' questions -->

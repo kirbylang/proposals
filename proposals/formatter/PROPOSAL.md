@@ -533,6 +533,7 @@ Data Proposal]'s Parts 1 and 2, which are Ready.
 - [Embedded Library Proposal] — its Part 4 sends compile errors through a
   hook. `krb format` reports parse errors the same way `krb compile` does, so it
   follows whatever that proposal changes.
+- [Mut Proposal] — `mut` is a keyword that is printed with one space after it, in a type, before an argument and before `self`.
 
 ### Testing Plan
 
@@ -935,6 +936,7 @@ These are both technical and non-technical terms used throughout the proposal.
 [Embedded Library Proposal]: ../embedded-library/PROPOSAL.md
 [List Literals Proposal]: ../list-literals/PROPOSAL.md
 [Default In Place Proposal]: ../default-in-place/PROPOSAL.md
+[Mut Proposal]: ../mut/PROPOSAL.md
 [Q-layout]: ../list-literals/PROPOSAL.md#q-layout-how-is-an-array-literal-laid-out-over-several-lines
 
 <!-- Parts of other proposals -->

@@ -197,6 +197,7 @@ This plan is preliminary. It depends on the order in [ROADMAP.md](../../ROADMAP.
 - [Trait Types Proposal] — a function that takes any `Iterable[i64]` is a trait type. It needs the generic trait question in the [Generic Traits Proposal] to be answered.
 - [Map Proposal], [Set Proposal] and [String Encoding Proposal] — give the item types for those rows.
 - [Tooling Data Proposal] and [Debugger Proposal] — the iterator is a hidden local, with no name.
+- [Mut Proposal] — a list iterator that reads the length on each `next` call, as [For-Each Proposal Q-mutation] describes, only matters if the list can change during the loop. A read only loop over the list ([Mut Proposal Q-for-each]) removes that case for the common loop.
 
 ### Testing Plan
 
@@ -429,6 +430,8 @@ These are both technical and non-technical terms used throughout the proposal.
 [For-Each Proposal Q-mutation]: ../for-each/PROPOSAL.md#q-what-if-the-body-changes-the-array
 [For-Each Proposal Q-string-iteration]: ../for-each/PROPOSAL.md#q-what-does-a-for-loop-over-a-string-give
 [Ranges Proposal]: ../ranges/PROPOSAL.md
+[Mut Proposal]: ../mut/PROPOSAL.md
+[Mut Proposal Q-for-each]: ../mut/PROPOSAL.md#q-for-each-does-a-for-loop-take-its-list-mut-or-read-only
 [Ranges Proposal Q-loop]: ../ranges/PROPOSAL.md#q-does-the-loop-need-a-trait
 [Q-string-iteration]: ../for-each/PROPOSAL.md#q-what-does-a-for-loop-over-a-string-give
 

@@ -187,6 +187,7 @@ This plan is preliminary. It names the parts of the code that are expected to ch
 - [List Literals Proposal] — Draft. It makes a bare literal a list. The tests that loop over a literal (`for (n in [1, 2, 3, 4, 5])`) then loop over a list, and an array needs `; _`. `for_each_push_while_looping` writes `let items = [1, 2];` and then calls `@listPush(items, ...)`. That is a type error today, because the literal is an array, and it type checks once that proposal is built.
 - [Trait Types Proposal] — a function that takes any `Iterable` is a use of a trait type, though generic traits would need to be allowed ([Q-iterator-trait]).
 - [Tooling Data Proposal] and [Debugger Proposal] — the binding is a local variable with a short life, and the hidden locals have no name.
+- [Mut Proposal] — [Q-mutation] asks what happens when a loop body changes the array. With `mut`, a loop could take the array read only, so the body can not push to it ([Mut Proposal Q-for-each]).
 
 ### Testing Plan
 
@@ -412,6 +413,8 @@ These are both technical and non-technical terms used throughout the proposal.
 [List Literals Proposal]: ../list-literals/PROPOSAL.md
 [Iterator Trait Proposal]: ../iterator-trait/PROPOSAL.md
 [Ranges Proposal]: ../ranges/PROPOSAL.md
+[Mut Proposal]: ../mut/PROPOSAL.md
+[Mut Proposal Q-for-each]: ../mut/PROPOSAL.md#q-for-each-does-a-for-loop-take-its-list-mut-or-read-only
 
 <!-- Other proposals' questions -->
 

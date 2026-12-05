@@ -260,6 +260,7 @@ This plan is preliminary. It names the parts of the code that are expected to ch
 - [Enums Proposal] — a variant like `Bool(bool)` is a close relative of a tuple struct. Both need positional fields, and the two should share how they are stored and how they are written. A variant is written with the enum's name and `::`, as in `Shape::Circle(1)`.
 - [Generic Types Proposal] — generic tuple structs would need the same substitution work as generic structs (Part 3.5 there). Out of scope here.
 - [Top-Level Declarations Proposal] — a tuple struct declaration is a declaration, and it must be at the top level anyway. A value built as `Meters(1)` only builds data, so it would count as a comptime value when its arguments do, the same as a struct literal, once [Q-constructor] settles how it is written. The samples here that use top-level statements are converted the next time this proposal is edited ([Q-samples]).
+- [Mut Proposal] — [Q-immutability] says a list in an immutable field can be pushed to. Under the [Mut Proposal] that holds only when the struct is `mut` ([Mut Proposal Q-field-depth]). `var` on a field stays, and an assignment needs both.
 
 ### Testing Plan
 
@@ -583,6 +584,8 @@ These are both technical and non-technical terms used throughout the proposal.
 [Enums Proposal]: ../enums/PROPOSAL.md
 [Generic Types Proposal]: ../generic-types/PROPOSAL.md
 [Top-Level Declarations Proposal]: ../top-level-declarations/PROPOSAL.md
+[Mut Proposal]: ../mut/PROPOSAL.md
+[Mut Proposal Q-field-depth]: ../mut/PROPOSAL.md#q-field-depth-does-mut-reach-into-a-structs-fields
 
 <!-- Other proposals' questions -->
 

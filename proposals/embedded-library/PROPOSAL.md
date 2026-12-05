@@ -960,6 +960,7 @@ in `tests/`.
 - [Type Info Proposal] — adds two pieces of front-end state, a unit count and a
   pointer to the tables being filled in. They belong in the `FrontEnd` bundle of
   [Part 2]. That proposal is updated to say so.
+- [Mut Proposal] — `mut` is checked by the type checker only. A native called from C still changes a list, however the program that holds it was written.
 
 ### Testing Plan
 
@@ -2346,6 +2347,7 @@ These are both technical and non technical terms used throughout the proposal.
 [String Interpolation Proposal]: ../string-interpolation/PROPOSAL.md
 [Language Server Proposal]: ../language-server/PROPOSAL.md
 [Type Info Proposal]: ../type-info/PROPOSAL.md
+[Mut Proposal]: ../mut/PROPOSAL.md
 
 <!-- Other proposals' questions -->
 

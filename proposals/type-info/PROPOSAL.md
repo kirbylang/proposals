@@ -497,6 +497,7 @@ Steps 2 to 5 need spans, so they come after the [Tooling Data Proposal]'s Parts
   unit count and the `TypeInfo *` would live. That proposal is updated to say so.
 - [Macros Proposal] — a span in generated syntax carries an origin. The tables
   store spans as they are, and tools follow the origin.
+- [Mut Proposal] — a `mut` type is a type of its own, so the type records have to say it.
 
 ### Testing Plan
 
@@ -730,6 +731,7 @@ These are both technical and non-technical terms used throughout the proposal.
 [Modules Proposal]: ../modules/PROPOSAL.md
 [Embedded Library Proposal]: ../embedded-library/PROPOSAL.md
 [Macros Proposal]: ../macros/PROPOSAL.md
+[Mut Proposal]: ../mut/PROPOSAL.md
 
 <!-- Other proposals' questions -->
 

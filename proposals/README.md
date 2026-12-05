@@ -58,4 +58,4 @@ Grouped by category. See the [roadmap](/ROADMAP.md) for what each category means
 
 ### Experimental
 
-None.
+- [mut](/proposals/mut/PROPOSAL.md)

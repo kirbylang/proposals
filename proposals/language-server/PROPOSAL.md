@@ -381,6 +381,7 @@ Steps 1 to 5 need nothing that is not built yet.
   `krb format --stdin` until then, and is removed once the server formats. Both
   proposals add a row to the `commands` table in `src/main.c`, and either can
   land first.
+- [Mut Proposal] — hover on a name shows `mut [T]` where the type is `mut`.
 
 ### Testing Plan
 
@@ -648,6 +649,7 @@ These are both technical and non-technical terms used throughout the proposal.
 [Modules Proposal]: ../modules/PROPOSAL.md
 [Projects Proposal]: ../projects/PROPOSAL.md
 [Formatter Proposal]: ../formatter/PROPOSAL.md
+[Mut Proposal]: ../mut/PROPOSAL.md
 
 <!-- Other proposals' questions -->
 

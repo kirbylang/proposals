@@ -228,6 +228,7 @@ Way 2, a struct in the standard library:
 - [Result Proposal] — none of the map operations fail for outside reasons, so nothing here returns a `Result`.
 - [Trait Types Proposal] — a map of `string` to a trait type (`Map[string, Shape]`) is how an open set of values is stored by name.
 - [Top-Level Declarations Proposal] — a map literal builds data, and would count as a comptime value when its keys and values do.
+- [Mut Proposal] — `insert` and `remove` on a map would take `mut self`, as `push` does on a list. Methods such as `get` stay `self`.
 
 ### Testing Plan
 
@@ -428,6 +429,7 @@ These are both technical and non-technical terms used throughout the proposal.
 [Result Proposal]: ../result/PROPOSAL.md
 [Trait Types Proposal]: ../trait-types/PROPOSAL.md
 [Top-Level Declarations Proposal]: ../top-level-declarations/PROPOSAL.md
+[Mut Proposal]: ../mut/PROPOSAL.md
 
 <!-- Other proposals' questions -->
 

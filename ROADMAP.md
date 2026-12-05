@@ -101,7 +101,9 @@ follows step 1.
 
 ## Experimental
 
-None.
+| Stage | Proposal | Needs | Status      | Notes                                                                                                                      |
+| ----- | -------- | ----- | ----------- | -------------------------------------------------------------------------------------------------------------------------- |
+| 1     | [Mut]    |       | Not started | `mut [T]`, `push(mut xs, 1)`, `mut self`. Parts 1 to 3 only add the check. Part 4 marks the standard library and breaks programs |
 
 ## Progress
 
@@ -142,6 +144,7 @@ None.
 | [Language Server]        | tooling  | Not started |
 | [Lua Transpiler]         | tooling  | Not started |
 | [Testing]                | tooling  | Not started |
+| [Mut]                    | experimental | Not started |
 
 ## Critical paths
 
@@ -240,6 +243,7 @@ proposal, and generic types doesn't reopen.
 [Lua Transpiler]: ./proposals/lua-transpiler/PROPOSAL.md
 [Macros]: ./proposals/macros/PROPOSAL.md
 [Map]: ./proposals/map/PROPOSAL.md
+[Mut]: ./proposals/mut/PROPOSAL.md
 [Q-map-where]: ./proposals/map/PROPOSAL.md#q-is-the-map-a-runtime-object-in-c-or-a-struct-in-the-standard-library
 [Modules]: ./proposals/modules/PROPOSAL.md
 [Pattern Matching]: ./proposals/pattern-matching/PROPOSAL.md
