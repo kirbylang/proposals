@@ -160,7 +160,8 @@ The parts below are in the order they can be built. Each is its own patch.
 - [Generic Types Proposal] — type parameters and bounds are built. Monomorphization
   ([Part 5]) must copy generic trait impls, and the orphan rule (6.4) must say who
   may write `impl Iterator[f64] for Counter`.
-- [For-Each Proposal] — Part C defines `Iterator[T]` and `Iterable[T]` with this.
+- [For-Each Proposal] — Part C moved to the [Iterator Trait Proposal], which defines `Iterator[T]` and `Iterable[T]` with this.
+- [Iterator Trait Proposal] — the first user of a generic trait. Its [Q-one-impl] is the same question as "Can one type implement the same trait with different arguments?" here, and its blanket impl question ([Q-iterator-is-iterable]) needs an impl over a bound.
 - [Enums Proposal] — Part C: methods on `Option[T]` and `Result[T, E]` need trait
   impls on generic types.
 - [Collection Methods Proposal] — methods built from `Iterator[T]`.
@@ -321,10 +322,13 @@ These are both technical and non-technical terms used throughout the proposal.
 [Generic Types Proposal]: ../generic-types/PROPOSAL.md
 [Part 5]: ../generic-types/PROPOSAL.md#part-5--monomorphization
 [For-Each Proposal]: ../for-each/PROPOSAL.md
+[Iterator Trait Proposal]: ../iterator-trait/PROPOSAL.md
 [Enums Proposal]: ../enums/PROPOSAL.md
 [Collection Methods Proposal]: ../collection-methods/PROPOSAL.md
 [Primitive Impls Proposal]: ../primitive-impls/PROPOSAL.md
 [Q-list-bounds]: ../collection-methods/PROPOSAL.md#q-can-a-list-or-array-impl-require-something-of-its-item-type
+[Q-one-impl]: ../iterator-trait/PROPOSAL.md#q-can-one-type-implement-iterator-for-more-than-one-item-type
+[Q-iterator-is-iterable]: ../iterator-trait/PROPOSAL.md#q-is-an-iterator-itself-loopable
 [Trait Types Proposal]: ../trait-types/PROPOSAL.md
 
 <!-- Questions -->

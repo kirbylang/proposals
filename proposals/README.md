@@ -30,6 +30,7 @@ Grouped by category. See the [roadmap](/ROADMAP.md) for what each category means
 - [collection-methods](/proposals/collection-methods/PROPOSAL.md)
 - [enums](/proposals/enums/PROPOSAL.md)
 - [for-each](/proposals/for-each/PROPOSAL.md)
+- [iterator-trait](/proposals/iterator-trait/PROPOSAL.md)
 - [map](/proposals/map/PROPOSAL.md)
 - [pattern-matching](/proposals/pattern-matching/PROPOSAL.md)
 - [result](/proposals/result/PROPOSAL.md)

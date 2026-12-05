@@ -125,24 +125,9 @@ for (i in 0..3) {
 
 ### Part C: One rule for everything else
 
-Strings, maps and types written by users should not each get their own special case. The rule: a loop over a value works when the value's type can produce its items one at a time. For an array, the compiler knows how and can use the counter it would otherwise write by hand. For other types, a trait says how:
+Strings, maps and types written by users should not each get their own special case. The rule: a loop over a value works when the value's type can produce its items one at a time. For an array, the compiler knows how and can use the counter it would otherwise write by hand. For other types, a trait says how.
 
-```kirby
-trait Iterator[T] {
-  fun next(self): Option[T];
-}
-
-trait Iterable[T] {
-  fun iter(self): Iterator[T];
-}
-```
-
-- `for (x in v)` calls `v.iter()` once, then calls `next()` on the result until it gives `None`.
-- A user type implements `Iterable` to be loopable, and the iterator it returns can be a separate struct that remembers where it is.
-- A map would give a pair of key and value. With a pattern in place of the name, `for ((key, value) in map)` takes the pair apart ([Q-pattern]).
-- A string gives what [Q-string-iteration] decides.
-
-This part depends on generic traits (the [Generic Traits Proposal]) and `Option[T]`. Parts A and B need neither, which is why they come first and why the array loop does not go through `Iterator`.
+The [Iterator Trait Proposal] designs that trait: `Iterator[T]` with `next(self): Option[T]`, and `Iterable[T]` to start a walk. It also says what a loop over a string, a map or a user type gives. Parts A and B need neither generics nor `Option[T]`, which is why they come first and why the array loop does not go through the traits.
 
 ### Implementation Plan
 
@@ -172,7 +157,7 @@ This plan is preliminary. It names the parts of the code that are expected to ch
 
 #### Part 5: Iterator traits (C)
 
-- The two traits and the call of `iter()` and `next()` in the compiled loop. Needs generics ([Generic Types Proposal]) and enums ([Enums Proposal]).
+- Planned in the [Iterator Trait Proposal].
 
 #### Part 6: Docs and tooling
 
@@ -193,6 +178,7 @@ This plan is preliminary. It names the parts of the code that are expected to ch
 - [Tuples Proposal] and [Destructuring Proposal] — a pair is a tuple, and a pattern in the loop head takes it apart ([Q-pattern]).
 - [Pattern Matching Proposal] — the same hidden local and keyword question ([Q-keyword-match]).
 - [Enums Proposal] — `Option[T]` is the result of `next()`, and `enum` has the same keyword question ([Q-keyword-enum]).
+- [Iterator Trait Proposal] — Part C of this proposal. Designs `Iterator[T]` and `Iterable[T]` and how the loop calls them.
 - [Generic Types Proposal] — type parameters and trait bounds, both built. `Iterator[T]` and `Iterable[T]` are generic traits, which the [Generic Traits Proposal] designs.
 - [Collection Methods Proposal] — methods like `map` and `filter` on arrays would be built from the same iteration rule.
 - [Lists Proposal] — the loop works on a list `[T]` and a fixed size array `[T; n]` alike. The natives that change an array while it is read (`@listPush` and the others) are `@list*` natives.
@@ -367,13 +353,16 @@ Options: (a) No. Counted loops stay in the C-style form. (b) `a..b` stops before
 
 ### **Q:** How does a user type become loopable?
 
-<!-- [Q-iterator-trait]: #q-how-does-a-user-type-become-loopable -->
+<!-- [Q-iterator-trait]: #q-how-does-a-user-type-become-loopable
+[Q-two-traits]: ../iterator-trait/PROPOSAL.md#q-one-trait-or-two -->
 
-**Status:** Open
+**Status:** Answered
 
-Part C sketches `Iterator[T]` and `Iterable[T]`. Options: (a) Two generic traits as written. Familiar from Rust, and needs generic traits and `Option`. (b) One trait, `Iterable[T]`, with a `next(self): Option[T]` method on the type itself. The type can only be walked once at a time, since it holds its own place. (c) Nothing: only built-in collections are loopable.
+Part C sketched `Iterator[T]` and `Iterable[T]`. Options: (a) Two generic traits as written. Familiar from Rust, and needs generic traits and `Option`. (b) One trait, `Iterable[T]`, with a `next(self): Option[T]` method on the type itself. The type can only be walked once at a time, since it holds its own place. (c) Nothing: only built-in collections are loopable.
 
-(a) is the recommendation, and (c) is where this proposal can stop if generics are far away. Arrays do not use either trait.
+#### Answer
+
+Moved to the [Iterator Trait Proposal], where it is [Q-two-traits]. (a) is its recommendation, and (c) is where this proposal can stop if generics are far away. Arrays do not use either trait.
 
 ## Glossary
 
@@ -414,6 +403,7 @@ These are both technical and non-technical terms used throughout the proposal.
 [Tooling Data Proposal]: ../tooling-support-data/PROPOSAL.md
 [Debugger Proposal]: ../debugger/PROPOSAL.md
 [Lists Proposal]: ../lists/PROPOSAL.md
+[Iterator Trait Proposal]: ../iterator-trait/PROPOSAL.md
 
 <!-- Other proposals' questions -->
 
@@ -430,3 +420,4 @@ These are both technical and non-technical terms used throughout the proposal.
 [Q-ranges]: #q-does-kirby-get-ranges
 [Q-pattern]: #q-can-a-pattern-replace-the-name
 [Q-iterator-trait]: #q-how-does-a-user-type-become-loopable
+[Q-two-traits]: ../iterator-trait/PROPOSAL.md#q-one-trait-or-two

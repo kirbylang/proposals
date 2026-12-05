@@ -312,7 +312,8 @@ This plan is preliminary. It names the parts of the code that are expected to ch
 - [String Interpolation Proposal] — an enum can be interpolated when it implements `Display`, the same rule as printing it ([Q-print]).
 - [Result Proposal] — designs how `Result[T, E]` is used: which natives return it, the `?` operator, and the error type. It needs natives written in C to create an `Option` or a `Result`, which favors option (b) or (c) of [Q-option-home].
 - [Map Proposal] — `@mapGet` returns an `Option[V]`.
-- [For-Each Proposal] — an iterator's `next()` returns an `Option[T]`, and `in` has the same reserved word question as `enum` ([Q-keyword-in]).
+- [For-Each Proposal] — `in` has the same reserved word question as `enum` ([Q-keyword-in]).
+- [Iterator Trait Proposal] — an iterator's `next()` returns an `Option[T]`, so it needs Part C.
 - [Trait Types Proposal] — an enum can implement a trait (Part 2), so an enum value converts to a trait type the same way a struct does.
 - [Top-Level Declarations Proposal] — `enum` would join `fun`, `struct`, `impl`, `trait`, and `type` in the list of declarations a file's top level may hold. A plain variant, `Colors::Red`, only builds data, so it is a comptime value. A variant with values, `Shape::Circle(1)`, would count as one when its contents do. `Option` and `Result` in `stdlib/stdlib.krb` ([Q-option-home], option (a)) are declarations only, so they fit.
 - [Formatter Proposal] — a trailing comma after the last variant is allowed here, and no list in Kirby allows one today. Whether every list should, and whether the formatter always prints one when it breaks a list over lines, is [Q-trailing-format] there. If it is answered yes, this rule becomes the general rule.
@@ -957,6 +958,7 @@ These are both technical and non-technical terms used throughout the proposal.
 [Result Proposal]: ../result/PROPOSAL.md
 [Map Proposal]: ../map/PROPOSAL.md
 [For-Each Proposal]: ../for-each/PROPOSAL.md
+[Iterator Trait Proposal]: ../iterator-trait/PROPOSAL.md
 [Trait Types Proposal]: ../trait-types/PROPOSAL.md
 [Formatter Proposal]: ../formatter/PROPOSAL.md
 [Q-trailing-format]: ../formatter/PROPOSAL.md#q-should-lists-broken-over-lines-end-with-a-comma

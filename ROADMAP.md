@@ -40,7 +40,7 @@ This is a high level view of the proposals and how they relate to each other.
 | 4     | [Collection Methods]                                                      | primitive-impls; generic-types: monomorphization                                                         | Not started | `Map`/`Set` methods [wait for generics][Q-generics-order]. Generic methods such as `join` call methods on numbers and strings, so they wait for monomorphization |
 | 5     | [Result]                                                                  | enums: type parameters; pattern-matching                                                                 | Not started |                                                                                                                                                      |
 | 5     | [Map]                                                                     | enums: type parameters                                                                                   | Not started | `@mapGet` returns `Option[V]`                                                                                                                        |
-| 5     | [For-Each]: [Part C: one rule for everything else][fe-c]                  | for-each: arrays, ranges; enums: type parameters; **generic-types: type parameters**; **generic-traits** | Not started | `Iterator[T]`                                                                                                                                        |
+| 5     | [Iterator Trait] (was [For-Each]: [Part C][fe-c])                         | for-each: arrays, ranges; enums: type parameters; **generic-types: type parameters**; **generic-traits** | Not started | `Iterator[T]`, `Iterable[T]`                                                                                                                         |
 
 **Bold** marks an epic.
 
@@ -68,7 +68,7 @@ monomorphization would then make redundant.
 | 9    | [Tooling Data]: [Part 1: the span][td-1], [Part 2: a span on every node][td-2] |                                                                       |
 | 10   | [Generic Types]: [Part 5: monomorphization][gt-5]                              | step 9. After step 7 so generic traits are specialized from the start |
 | 11   | [Collection Methods]                                                           | steps 1, 10 (and step 7 if methods go through `Iterator[T]`)          |
-| 12   | [Result], [Map], [For-Each]: [Part C][fe-c]                                    | steps 7, 8                                                            |
+| 12   | [Result], [Map], [Iterator Trait]                                              | steps 7, 8                                                            |
 | 13   | [Modules], with [Projects]                                                     | step 10                                                               |
 
 Tuples come before Destructuring in this order, though struct and array
@@ -111,6 +111,7 @@ None.
 | [Destructuring]          | feature  | Done        |
 | [Enums]                  | feature  | Partial     |
 | [For-Each]               | feature  | Not started |
+| [Iterator Trait]         | feature  | Not started |
 | [Generic Traits]         | feature  | Not started |
 | [Map]                    | feature  | Not started |
 | [Pattern Matching]       | feature  | Not started |
@@ -137,7 +138,7 @@ None.
   (step 10) → collection-methods. A generic method that calls `toString` on an
   item works for numbers and strings only after monomorphization.
 - **Generic traits:** generic-types: type parameters, trait bounds →
-  generic-traits → for-each: everything else (`Iterator[T]`). It is a
+  generic-traits → iterator-trait (`Iterator[T]`). It is a
   third path. It does not wait on monomorphization or modules.
 - **Features:** destructuring: struct and array patterns → pattern-matching →
   enums: variants that carry values → enums: type parameters → result, map,
@@ -213,6 +214,7 @@ proposal, and generic types doesn't reopen.
 [Embedded Library]: ./proposals/embedded-library/PROPOSAL.md
 [Enums]: ./proposals/enums/PROPOSAL.md
 [For-Each]: ./proposals/for-each/PROPOSAL.md
+[Iterator Trait]: ./proposals/iterator-trait/PROPOSAL.md
 [Formatter]: ./proposals/formatter/PROPOSAL.md
 [Generic Traits]: ./proposals/generic-traits/PROPOSAL.md
 [Generic Types]: ./proposals/generic-types/PROPOSAL.md
