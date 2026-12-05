@@ -19,9 +19,10 @@ anything, it parses its own output again and checks that the tree is the same
 as the original and that no comment was lost. If that check fails, or the file
 does not parse, the file is left alone.
 
-The style has no settings in the first version. The style choices that are
-still open (indent width, line width, trailing commas, and when a block stays
-on one line) are listed as [Questions], with what the existing Kirby code does
+The style itself is written in the [Style Guide Proposal]: this proposal prints
+it. The style has a few settings ([Part 10]), such as the case of a number
+suffix. The choices that are still open (line width, and when a block stays on
+one line) are listed as [Questions], with what the existing Kirby code does
 today.
 
 The title and the folder name are working titles.
@@ -140,7 +141,8 @@ What this proposal covers:
 
 - `krb format PATH...`, which rewrites files in place, plus `--check`,
   `--stdout` and `--stdin`.
-- One style for every construct Kirby has today, with no settings.
+- One style for every construct Kirby has today, as written in the [Style Guide
+  Proposal], with the few settings in [Part 10].
 - Keeping every comment, the `#!` line, and single blank lines between
   statements.
 - Keeping every literal exactly as it was written.
@@ -152,7 +154,8 @@ What this proposal covers:
 
 The following is intentionally left out of scope for this proposal:
 
-- **Settings.** No indent, width, or brace options ([Q-options]).
+- **More settings.** Only the settings in [Part 10] exist. Indent, braces and
+  spacing are not settings ([Q-options]).
 - **Breaking long expressions.** Only lists (arguments, parameters, array items,
   struct literal fields) are broken over lines when too long. A long `a + b +
 c` or method chain stays on one line ([Q-long-lines]).
@@ -249,69 +252,32 @@ A new file, `src/format.c`, walks the tree and writes into a `StrBuf`
 build uses `-Wall`, which includes `-Wswitch`, so a new kind of node that the
 formatter does not handle is a warning the day it is added.
 
-The rules, using an indent of 2 spaces ([Q-indent]) and a width of 100
-([Q-width]):
+The rules (indentation of 4 spaces, braces, spaces, blank lines and lists) are
+in the [Style Guide Proposal], under Layout. This part does not repeat them, so
+there is one place to change a rule. What the printer needs from them:
 
-**Lines and indentation**
-
-- One statement or declaration per line.
-- Each block, struct, `impl` and `trait` body is indented one level.
-- No spaces at the end of a line. The file ends with exactly one newline.
-- The `#!` line, if any, stays the first line, as written.
-
-**Braces**
-
-- `{` goes at the end of the line that opens it, after one space: `fun f() {`,
-  `if (a) {`, `struct Point {`.
-- `}` goes on its own line, at the indent of the line that opened it. An `else`
-  goes on the same line: `} else {`, `} else if (b) {`.
-- An empty body is `{}`: `struct Struct {}`, `Self {}`.
-- A block with no statements and only a value, such as `{ a + b }`, stays on one
-  line if it was written on one line and fits. Otherwise it is broken over lines
-  ([Q-one-line]).
-
-**Spaces**
-
-| Where                                                         | Written as                          |
-| ------------------------------------------------------------- | ----------------------------------- |
-| Around a binary operator, `=`, `=>`, `as`, `&&`, `\|\|`, `??`, `\|>` | `a + b`, `x = 1`, `1 as u8`, `a \|> f(_)` |
-| After `,` and after `:`; none before                          | `f(a, b)`, `a: f64`                 |
-| After `if`, `while`, `for` and a lambda's `fun`               | `if (a)`, `fun (a: f64): f64 { a }` |
-| None after a function's name or a call's callee               | `fun add(`, `add(1, 2)`             |
-| None inside `( )` and `[ ]`                                   | `(a + b)`, `[1, 2]`, `Box[T]`       |
-| One inside the braces of a struct literal                     | `Point { x: 1, y: 2 }`              |
-| None after a unary operator                                   | `-a`, `!done`                       |
-| In a `for` head, after each `;`                               | `for (var i = 0; i < 3; i = i + 1)` |
-| In an array type                                              | `[T; 2]`                            |
-
-**Blank lines**
-
-- A run of blank lines between two statements becomes one blank line.
-- A blank line where none was written is never added.
-- Blank lines at the start or end of a block are removed.
-
-**Lists**
-
-A list is the arguments of a call, the parameters of a function, the items of
-an array, the fields of a struct literal, or the type arguments in `[ ]`.
-
-- A list goes on one line if the whole line fits in the width.
-- Otherwise each item goes on its own line, one level deeper, and the closing
-  bracket goes on its own line at the opening line's indent. There is no comma
-  after the last item, because the parser does not accept one ([Q-trailing]).
-- The outermost list is broken first. A list inside it is broken only if its
-  own line is still too long.
-- A list with a comment inside it is always broken.
+- **Width is not decided** ([Q-width]), and neither is when a block stays on one
+  line ([Q-one-line]). Until they are, a list is printed on one line if it was
+  written on one line and with one item per line if it was written that way. A
+  block is printed on one line if it was written on one line and has no
+  statements. Nothing is broken or joined because of its length.
+- **A list written over several lines ends with a comma** once the [Trailing
+  Commas Proposal] is built. Until then it has no comma after the last item,
+  because the parser does not accept one ([Q-trailing]).
+- **The comma in a one item tuple is always kept**, `(1,)`, on one line or many.
+- **A list with a comment inside it is always broken.**
+- **A literal is printed as written**, except a number suffix, which follows the
+  setting in [Part 10].
 
 ```kirby
 @println(
-  someFunctionWithALongName(firstArgument, secondArgument),
-  anotherFunctionWithALongName(third, fourth)
+    some_function_with_a_long_name(first_argument, second_argument),
+    another_function_with_a_long_name(third, fourth)
 );
 ```
 
-Anything that is still too long after its lists are broken stays too long
-([Q-long-lines]).
+The example is a list the writer broke, printed with the Style Guide's 4 space
+indent and no trailing comma, since that is what the parser takes today.
 
 #### Part 4: Comments
 
@@ -484,6 +450,47 @@ pass.
 Steps 1 and 2 need nothing that is not built yet. Step 3 needs the [Tooling
 Data Proposal]'s Parts 1 and 2, which are Ready.
 
+#### Part 10: Settings
+
+<!-- [Part 10]: #part-10-settings -->
+
+The owner chose to give the formatter settings ([Q-options]). The first version
+has one, and the list is kept short on purpose. Layout (the indent, the braces,
+the spaces) is the [Style Guide Proposal] and is not a setting.
+
+Settings are read from the `[format]` table of `kirby.project.toml`. Today `krb`
+reads that file from the current folder only and never from a folder above it
+([Projects Proposal], [Q-root] there), so `krb format` run from the project root
+sees it, and one run from inside `tests/` does not. A run with no project file,
+and `--stdin` with none, use the defaults.
+
+```toml
+[format]
+number_suffix = "lower"
+```
+
+| Setting         | Values                       | Default | What it does                                                                      |
+| --------------- | ---------------------------- | ------- | --------------------------------------------------------------------------------- |
+| `number_suffix` | `"lower"`, `"upper"`, `"preserve"` | `"lower"` | Writes the suffix of a number literal as `12u8`, as `12U8`, or as it was written |
+
+- **The language accepts both spellings** whatever the setting. The scanner is
+  not changed.
+- **Only the suffix changes.** `1.50F32` becomes `1.50f32`, and the digits stay as
+  written.
+- **A different spelling is not a different program.** `astEqual` compares a
+  number by its kind and value ([Part 5]), and both spellings have the same
+  kind, so the check passes.
+- **Changing a suffix counts as a change**, so `krb format --check` lists a file
+  that has `12U8` and the default is in force. No separate lint is needed.
+- **The repo's `tests/` are exempt**, because some tests are about how a suffix
+  is read and need `12U8`. How a folder is exempt is [Q-overrides].
+- **A flag** for each setting on the command line, such as
+  `--number-suffix=preserve`, wins over the file. Whether to have flags at all is
+  [Q-overrides].
+
+Tests: `tests/format/number_suffix_lower.krb`, `number_suffix_upper.krb` and
+`number_suffix_preserve.krb` ([Testing Plan]).
+
 ## Impacts
 
 ### Existing Syntax Or Behavior
@@ -515,19 +522,26 @@ Data Proposal]'s Parts 1 and 2, which are Ready.
   server can answer `textDocument/formatting` with `formatSource` ([Part 7]).
   Both proposals add a row to the `commands` table in `src/main.c`. That
   proposal is updated to say so.
+- [Style Guide Proposal] — holds the style this proposal prints: names, layout
+  and the number suffix rule. Its rules moved there from [Part 3].
+- [Trailing Commas Proposal] — the language change that lets every list end with
+  a comma ([Q-trailing]).
+- [Linter Proposal] — the check for a `var` that is never reassigned is a lint
+  rule, not a formatting rule, because it can change the program's text but not
+  its layout.
 - [Enums Proposal] and [Pattern Matching Proposal] — each allows a trailing
-  comma (after the last variant, after the last arm), which no list in Kirby
-  allows today. Whether every list should allow one is [Q-trailing]. Those
-  proposals are updated to say so.
+  comma (after the last variant, after the last arm). Enum declarations accept it
+  today. The [Trailing Commas Proposal] makes it the rule for every list, and
+  those proposals are updated to say so.
 - [Tuples Proposal] — a tuple with one item needs a trailing comma, `(1,)`,
-  to tell it apart from a grouping. The formatter must always keep that comma,
-  whatever [Q-trailing] decides. That proposal is updated to say so.
+  to tell it apart from a grouping. The formatter always keeps that comma. That
+  proposal is updated to say so.
 - [List Literals Proposal] — an array literal ends with `; _` inside the brackets. The formatter needs a rule for where `; _` goes when the literal is broken over lines, and whether a trailing comma may come before the `;` ([Q-trailing]). That proposal asks the layout question ([Q-layout]) and leaves it to this one.
 - [Default In Place Proposal] — a struct literal can end with `..`, as in `Point { x: 1, .. }`. `..` is the last item and is never followed by a comma, so a literal broken over lines does not get a trailing comma after it, whatever [Q-trailing] decides.
 - [Rest Binding Proposal] and [Rest Position Proposal] — `..rest` is written with no space between `..` and the name, and `..` in a pattern is a part like any other, so `[first, .., last]` has a space after each comma.
-- [Projects Proposal] — if the style ever gets settings ([Q-options]), or
-  `krb format` with no path formats a project ([Q-dirs]), they would live in
-  `kirby.project.toml`. Nothing changes there until those are answered.
+- [Projects Proposal] — the formatter's settings ([Part 10]) live in a `[format]`
+  table of `kirby.project.toml`, and so would a project wide `krb format` with no
+  path ([Q-dirs]). That proposal is updated to list the table.
 - [Macros Proposal] — the formatter reads only source text, so code a macro
   generates is never formatted. A macro call is formatted like any other syntax
   once it has a kind of node.
@@ -575,9 +589,9 @@ var f=fun(n:f64):f64{-n};
 var a = 1 + 2 * 3;
 fun add(a: f64, b: f64): f64 { a + b }
 if (a > 1) {
-  @println(a);
+    @println(a);
 } else {
-  @println(0);
+    @println(0);
 }
 var p = Point { x: 1, y: 2 };
 var f = fun (n: f64): f64 { -n };
@@ -607,8 +621,8 @@ fun add(a: f64, b: f64): f64 {
 // Adds two numbers
 
 fun add(a: f64, b: f64): f64 {
-  // the sum
-  a + b // trailing
+    // the sum
+    a + b // trailing
 }
 ```
 
@@ -627,22 +641,58 @@ var g = (1 + 2);
 `.out` is the same as the file. Literals keep their spelling, the interpolated
 string is printed as written, and the parentheses stay.
 
-##### NEW: tests/format/long_list.krb
+##### NEW: tests/format/list_broken_by_writer.krb
 
 ```kirby
-@println(someFunctionWithALongName(firstArgument, secondArgument), anotherFunctionWithALongName(third, fourth));
+@println(some_function_with_a_long_name(first_argument, second_argument),
+   another_function_with_a_long_name(third, fourth));
+@println(add(1,   2));
 ```
 
 ###### Expected Outcome
 
-The line is 112 characters, so the outer list is broken and the inner ones fit:
+The list the writer broke stays broken, one item per line and 4 spaces deeper,
+and the closing bracket goes on its own line. The short call stays on one line.
+Nothing is broken because of length ([Q-width]):
 
 ```kirby
 @println(
-  someFunctionWithALongName(firstArgument, secondArgument),
-  anotherFunctionWithALongName(third, fourth)
+    some_function_with_a_long_name(first_argument, second_argument),
+    another_function_with_a_long_name(third, fourth)
 );
+@println(add(1, 2));
 ```
+
+Once the [Trailing Commas Proposal] is built, the broken list also ends with a
+comma, and this test changes with it.
+
+##### NEW: tests/format/number_suffix_lower.krb
+
+```kirby
+var a = 12U8;
+var b = 1.50F32;
+var c = 7i64;
+```
+
+###### Expected Outcome
+
+`.out` has the suffixes in lower case and the digits as written:
+
+```kirby
+var a = 12u8;
+var b = 1.50f32;
+var c = 7i64;
+```
+
+##### NEW: tests/format/number_suffix_upper.krb
+
+Run in a folder whose `kirby.project.toml` sets `number_suffix = "upper"`, with
+the same file as above. `.out` holds `12U8`, `1.50F32` and `7I64`.
+
+##### NEW: tests/format/number_suffix_preserve.krb
+
+Run with `number_suffix = "preserve"`. `.out` is the same as the file, `12U8`
+and `7i64` as written.
 
 ##### NEW: tests/format/declarations.krb
 
@@ -659,13 +709,13 @@ type Pair[T]=[T;2];
 
 ```kirby
 struct Box[T] {
-  pub var value: T;
+    pub var value: T;
 }
 impl Box[T] {
-  pub fun get(self): T = self.value;
+    pub fun get(self): T = self.value;
 }
 trait Show {
-  fun show(self): string;
+    fun show(self): string;
 }
 type Pair[T] = [T; 2];
 ```
@@ -729,84 +779,100 @@ The usage text on stderr, and the exit code is 64.
 
 <!-- [Q-indent]: #q-how-wide-is-one-level-of-indent -->
 
-**Status:** Open
+**Status:** Answered
 
 Kirby code today is split: 133 files use 2 spaces and 184 use 4
-([Problem Statement]). Options:
+([Problem Statement]). Options were 2 spaces, 4 spaces or tabs.
 
-- **(a) 2 spaces** (used in this proposal). The newest tests use it
-  (`tests/run/generics`, 70 of 72 files, added with generic types), most of the
-  samples in the proposals use it, and so does the C code (`BasedOnStyle:
-LLVM` in `.clang-format`).
-- **(b) 4 spaces.** More files use it today, mostly the older
-  `tests/run/structs` and `tests/run/types`.
-- **(c) Tabs.** No Kirby file uses a tab.
+#### Answer
 
-Whichever is chosen, about half the files would change if [Q-repo] reformats
-them.
+4 spaces, decided 2026-12-05 by the owner. It is written in the [Style Guide
+Proposal]. No Kirby file uses a tab. It is not a setting.
 
 ### **Q:** How long can a line be?
 
 <!-- [Q-width]: #q-how-long-can-a-line-be -->
 
-**Status:** Open
+**Status:** Open, left out for now
+
+The owner chose to leave the width out for now. It stays a question in the [Style
+Guide Proposal] ([Q-width] there), and this proposal prints a list as it was
+written until it is answered.
 
 Of 6,667 lines, 33 are longer than 80 characters and 14 longer than 100.
-Options: **(a) 80**, the C code's limit (LLVM style). **(b) 100** (used in
-this proposal), which breaks fewer of the lines people write today. Kirby has
-long native names, such as `@strConcat`, and generic types, which push lines
+Options: **(a) 80**, the C code's limit (LLVM style). **(b) 100**, which breaks fewer of the lines people write today. Kirby has
+long native names, such as `@str_concat`, and generic types, which push lines
 out. **(c) 120**.
 
 ### **Q:** Can a project change the style?
 
 <!-- [Q-options]: #q-can-a-project-change-the-style -->
 
+**Status:** Answered
+
+Options were no settings, as `gofmt` and `zig fmt` do, or a few, as `rustfmt` and
+Prettier allow.
+
+#### Answer
+
+A few, decided 2026-12-05 by the owner: [Part 10]. The first is the case of a
+number suffix. Indent, braces and spacing are not settings. A setting is added
+only when the owner asks for it. Where settings are read from and how a folder is
+exempt is [Q-overrides].
+
+### **Q:** Where are settings read from, and how is a folder exempt?
+
+<!-- [Q-overrides]: #q-where-are-settings-read-from-and-how-is-a-folder-exempt -->
+
 **Status:** Open
 
-- **(a) No settings** (proposed). Every Kirby file looks the same, and no
-  arguments move from code to config. This is what `gofmt` and `zig fmt` do.
-- **(b) A few settings** (indent, width) in `kirby.project.toml`, as `rustfmt`
-  and Prettier allow. A file formatted outside its project (`--stdin`, a single
-  file) would need to find the project first ([Projects Proposal]).
+The owner wants the repo's tests to keep the capital suffix. Options:
 
-(a) can become (b) later. (b) cannot become (a) without reformatting everyone's
-code.
+- **(a) A table in `kirby.project.toml` for the whole project** and a second
+  `kirby.project.toml` in `tests/` that sets `number_suffix = "preserve"`. Needs
+  the [Projects Proposal] to say that a nearer file wins.
+- **(b) A list of overrides in one file:**
+  `[[format.override]]`, `paths = ["tests/**"]`, `number_suffix = "preserve"`.
+  Needs glob matching in C.
+- **(c) A flag only**, `--number-suffix=preserve`, given by the script that
+  formats the repo. No new file format, and a project cannot exempt a folder by
+  itself.
+
+The value `"preserve"` is this proposal's way to say "leave tests alone". The
+owner said "unless it's a test" and did not name it.
 
 ### **Q:** Should lists broken over lines end with a comma?
 
 <!-- [Q-trailing]: #q-should-lists-broken-over-lines-end-with-a-comma -->
 
-**Status:** Open
+**Status:** Answered, with a language change first
 
-Today the parser rejects a comma after the last item of every list: `[1, 2,
-3,]` and `@println(1, )` are "Expect expression." errors, and `struct P { x:
-f64, }` is "Expect ';' after field." The [Enums Proposal] and the [Pattern
-Matching Proposal] each allow one, and the [Tuples Proposal] needs one for a
-tuple with one item.
+Options were no trailing comma, a trailing comma in every list (printed whenever
+a list is broken), or keeping whatever was written.
 
-- **(a) No trailing comma** (used in this proposal). No language change. Adding
-  an item to the end of a broken list changes two lines: the new one, and the
-  comma on the old last one.
-- **(b) Allow a trailing comma in every list, and always print one when a list
-  is broken.** One line changes when an item is added, as in Rust, Go and
-  Prettier's default. It is a parser change, made before or with this
-  proposal, and the enums and pattern matching rules become the general rule.
-- **(c) Allow it, and keep whatever was written.** The output then depends on
-  the input, so two people's formatted code can still differ.
+#### Answer
 
-In every case, the comma in a one-item tuple `(1,)` is kept.
+The owner wants trailing commas, decided 2026-12-05, and asked for a proposal
+first, to see what they affect. That is the [Trailing Commas Proposal]. It finds
+that struct literals, enum variants and struct and array patterns already accept
+the comma, and that calls, parameters, arrays, tuples and type lists do not. Once
+it is built the formatter prints a comma after the last item of every list that
+it breaks over lines, and keeps `(1,)` always. Until then it prints no comma.
 
 ### **Q:** When does a block stay on one line?
 
 <!-- [Q-one-line]: #q-when-does-a-block-stay-on-one-line -->
 
-**Status:** Open
+**Status:** Open, left out for now
+
+The owner chose to leave this out for now. It stays a question in the [Style
+Guide Proposal] ([Q-one-line] there).
 
 190 lines in the repo hold a block on one line, such as `fun add(a: f64, b:
 f64): f64 { a + b }` or a lambda `fun (n: f64): f64 { -n }`.
 
 - **(a) Keep it on one line if it was written on one line, has no statements,
-  and fits** (used in this proposal). Nobody's short functions get stretched to
+  and fits**. Nobody's short functions get stretched to
   three lines. The output depends a little on the input, the way `gofmt` keeps
   a short function on one line if it was written so.
 - **(b) Put it on one line whenever it has no statements and fits**, however
@@ -884,6 +950,7 @@ These are both technical and non-technical terms used throughout the proposal.
 - **Width**: The longest a line may be before the formatter breaks a list on
   it, counted in bytes.
 - **Trailing comma**: A comma after the last item of a list.
+- **Setting**: A choice about the style that a project can change in `kirby.project.toml`, such as the case of a number suffix.
 - **Span**: The place in the source a node came from, as byte offsets and as
   line and column. Defined in the [Tooling Data Proposal].
 - **Stable**: Formatting the formatter's output again gives the same text.
@@ -911,12 +978,14 @@ These are both technical and non-technical terms used throughout the proposal.
 [Part 7]: #part-7-editors
 [Part 8]: #part-8-testing
 [Part 9]: #part-9-suggested-order
+[Part 10]: #part-10-settings
 
 <!-- Questions -->
 
 [Q-indent]: #q-how-wide-is-one-level-of-indent
 [Q-width]: #q-how-long-can-a-line-be
 [Q-options]: #q-can-a-project-change-the-style
+[Q-overrides]: #q-where-are-settings-read-from-and-how-is-a-folder-exempt
 [Q-trailing]: #q-should-lists-broken-over-lines-end-with-a-comma
 [Q-one-line]: #q-when-does-a-block-stay-on-one-line
 [Q-long-lines]: #q-what-happens-to-a-line-that-is-still-too-long
@@ -933,6 +1002,7 @@ These are both technical and non-technical terms used throughout the proposal.
 [Pipeline Proposal]: ../pipeline/PROPOSAL.md
 [Tuples Proposal]: ../tuples/PROPOSAL.md
 [Projects Proposal]: ../projects/PROPOSAL.md
+[Q-root]: ../projects/PROPOSAL.md#q-how-is-the-project-root-found
 [Macros Proposal]: ../macros/PROPOSAL.md
 [Embedded Library Proposal]: ../embedded-library/PROPOSAL.md
 [List Literals Proposal]: ../list-literals/PROPOSAL.md
@@ -940,6 +1010,9 @@ These are both technical and non-technical terms used throughout the proposal.
 [Rest Binding Proposal]: ../rest-binding/PROPOSAL.md
 [Rest Position Proposal]: ../rest-position/PROPOSAL.md
 [Mut Proposal]: ../mut/PROPOSAL.md
+[Style Guide Proposal]: ../style-guide/PROPOSAL.md
+[Trailing Commas Proposal]: ../trailing-commas/PROPOSAL.md
+[Linter Proposal]: ../linter/PROPOSAL.md
 [Q-layout]: ../list-literals/PROPOSAL.md#q-layout-how-is-an-array-literal-laid-out-over-several-lines
 
 <!-- Parts of other proposals -->
@@ -996,13 +1069,14 @@ printf 'var a = ;\n' > /tmp/b.krb
 ./build/krb parse /tmp/b.krb; echo $?   # [line 1] Error at ';': ...  then 0
 ```
 
-**No list allows a trailing comma.**
+**Some lists allow a trailing comma and some do not.** The full table is in the
+[Trailing Commas Proposal], Appendix A.
 
 ```shell
-for s in 'var a = [1, 2, 3,];' '@println(1, );' 'struct P { x: f64, }'; do
+for s in 'var a = [1, 2, 3,];' '@println(1, );' 'var p = P { x: 1, };' 'enum E { A, B, }'; do
   printf '%s\n' "$s" > /tmp/c.krb; ./build/krb parse /tmp/c.krb
 done
-# Expect expression. / Expect expression. / Expect ';' after field.
+# Expect expression. / Expect expression. / accepted / accepted
 ```
 
 **Style counts.** Over every `.krb` file in `tests`, `stdlib`, `examples` and

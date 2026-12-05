@@ -44,6 +44,7 @@ Grouped by category. See the [roadmap](/ROADMAP.md) for what each category means
 - [set](/proposals/set/PROPOSAL.md)
 - [string-encoding](/proposals/string-encoding/PROPOSAL.md)
 - [strings](/proposals/strings/PROPOSAL.md)
+- [trailing-commas](/proposals/trailing-commas/PROPOSAL.md)
 - [trait-types](/proposals/trait-types/PROPOSAL.md)
 - [tuple-structs](/proposals/tuple-structs/PROPOSAL.md)
 - [unimplemented](/proposals/unimplemented/PROPOSAL.md)
@@ -55,7 +56,9 @@ Grouped by category. See the [roadmap](/ROADMAP.md) for what each category means
 - [embedded-library](/proposals/embedded-library/PROPOSAL.md)
 - [formatter](/proposals/formatter/PROPOSAL.md)
 - [language-server](/proposals/language-server/PROPOSAL.md)
+- [linter](/proposals/linter/PROPOSAL.md)
 - [lua-transpiler](/proposals/lua-transpiler/PROPOSAL.md)
+- [style-guide](/proposals/style-guide/PROPOSAL.md)
 - [testing](/proposals/testing/PROPOSAL.md)
 
 ### Experimental

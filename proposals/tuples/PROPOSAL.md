@@ -61,7 +61,7 @@ not have. It has ten number kinds instead ([Sized Number Types Proposal]).
 ### 1. Literals and types
 
 - A tuple literal is two or more expressions in parentheses: `(1, "a")`. One
-  item needs a trailing comma: `(1,)`.
+  item needs a trailing comma: `(1,)`. With the [Trailing Commas Proposal] a tuple of two or more items may end with one too: `(1, 2,)`.
 - `(x)` is still a grouping and `()` is still the unit value.
 - A tuple type is written the same way: `(f64, string)`, and `(f64,)` for one
   item.
@@ -206,7 +206,7 @@ writing the `unit` type as `()`.
 - [Pattern Matching Proposal] — tuple patterns in `match` arms build on tuples.
 - [Map Proposal] and [For-Each Proposal] — looping over a map gives a pair of key and value, which is a tuple. `for ((key, value) in map)` uses a tuple pattern from the [Destructuring Proposal], which is built, and a loop head that takes a pattern ([Q-pattern]).
 - [Top-Level Declarations Proposal] — a tuple literal only builds data, so it is a comptime value when its items are, and can start a top-level `let` or `var`.
-- [Formatter Proposal] — the trailing comma in a one-item tuple, `(1,)`, is what tells it apart from a grouping, so the formatter always keeps it. Whether other lists may end with a comma is [Q-trailing-format] there. A tuple literal is a list for its line breaking rules.
+- [Formatter Proposal] — the trailing comma in a one-item tuple, `(1,)`, is what tells it apart from a grouping, so the formatter always keeps it. The [Trailing Commas Proposal] lets every other list end with a comma too. A tuple literal is a list for its line breaking rules.
 - [Mut Proposal] — its answer to [Q-mutability] says "Kirby has no `mut`", which is true today. If `mut` is built, a tuple item still can not be assigned, and a list inside a tuple can be pushed to only through a `mut` tuple.
 
 ### Testing Plan
@@ -403,7 +403,7 @@ These are both technical and non-technical terms used throughout the proposal.
 [Top-Level Declarations Proposal]: ../top-level-declarations/PROPOSAL.md
 [Lists Proposal]: ../lists/PROPOSAL.md
 [Formatter Proposal]: ../formatter/PROPOSAL.md
-[Q-trailing-format]: ../formatter/PROPOSAL.md#q-should-lists-broken-over-lines-end-with-a-comma
+[Trailing Commas Proposal]: ../trailing-commas/PROPOSAL.md
 
 <!-- Other proposals' questions -->
 

@@ -80,6 +80,7 @@ during T1, before T4 and T7.
 
 | Step | Proposal                                                                                            | Needs                |
 | ---- | --------------------------------------------------------------------------------------------------- | -------------------- |
+| T0   | [Trailing Commas]: Parts 1 to 5                                                                     |                      |
 | T1   | [Tooling Data]: [Part 1: the span][td-1], [Part 2: a span on every node][td-2]                      |                      |
 | T2   | [Language Server]: [Part 1: messages][ls-1] to [Part 3: diagnostics][ls-3], [Part 5: VS Code][ls-5] | T1, for exact ranges |
 | T3   | [Formatter]: [Part 1: comments][fm-1], [Part 5: the check][fm-5]                                    |                      |
@@ -87,6 +88,7 @@ during T1, before T4 and T7.
 | T5   | [Type Info]                                                                                         | T1                   |
 | T6   | [Language Server]: [Part 4: hover and go to definition][ls-4]                                       | T5                   |
 | T7   | [Macros], with [Tooling Data]: [Part 3: spans that survive generation][td-3]                        | T1                   |
+| T8   | [Linter]: the `var-never-reassigned` rule                                                           |                      |
 
 **Modules.** Monomorphization comes before Collection Methods. A method on a
 number or string is a direct call to a function the compiler knows. Generic code
@@ -158,6 +160,7 @@ Not in a track, and can be built any time their needs are done:
 | [Set]                    | feature  | Not started |
 | [String Encoding]        | feature  | Not started |
 | [Strings]                | feature  | Not started |
+| [Trailing Commas]        | feature  | Not started |
 | [Trait Types]            | feature  | Not started |
 | [Tuple Structs]          | feature  | Not started |
 | [Tuples]                 | feature  | Done        |
@@ -166,7 +169,9 @@ Not in a track, and can be built any time their needs are done:
 | [Embedded Library]       | tooling  | In progress |
 | [Formatter]              | tooling  | Not started |
 | [Language Server]        | tooling  | Not started |
+| [Linter]                 | tooling  | Not started |
 | [Lua Transpiler]         | tooling  | Not started |
+| [Style Guide]            | tooling  | Not started |
 | [Testing]                | tooling  | Not started |
 | [Mut]                    | experimental | Not started |
 
@@ -258,6 +263,9 @@ proposal, and generic types doesn't reopen.
 [For-Each]: ./proposals/for-each/PROPOSAL.md
 [Iterator Trait]: ./proposals/iterator-trait/PROPOSAL.md
 [Formatter]: ./proposals/formatter/PROPOSAL.md
+[Linter]: ./proposals/linter/PROPOSAL.md
+[Style Guide]: ./proposals/style-guide/PROPOSAL.md
+[Trailing Commas]: ./proposals/trailing-commas/PROPOSAL.md
 [Generic Traits]: ./proposals/generic-traits/PROPOSAL.md
 [Generic Trait Methods]: ./proposals/generic-trait-methods/PROPOSAL.md
 [Generic Types]: ./proposals/generic-types/PROPOSAL.md

@@ -105,7 +105,7 @@ Expected a list with at least 2 items, got a list with 1 item.
 
 - **Names are declared in the order they are written**, so `[a, .., b]` declares `a` and then `b`. The length check runs first, before any name is read, as it does now.
 - **`[..]`, `[a, ..]` and `[a, b, ..]` are unchanged.**
-- **A trailing comma is still allowed** after the last item, whether it is `..` or not: `[.., last,]`.
+- **A trailing comma is still allowed** after the last item, whether it is `..` or not: `[.., last,]`. The [Trailing Commas Proposal] makes this the rule for every list, and asks whether `..` in a struct literal should allow it too ([Q-rest-comma] there).
 - **`_` works as it does elsewhere.** `[_, .., _]` takes no value, and still checks the length.
 
 With the [Rest Binding Proposal], a name can follow `..` anywhere, and it holds the items between the parts before and after:
@@ -577,6 +577,8 @@ These are both technical and non-technical terms used throughout the proposal.
 [Lists Proposal]: ../lists/PROPOSAL.md
 [Ranges Proposal]: ../ranges/PROPOSAL.md
 [Formatter Proposal]: ../formatter/PROPOSAL.md
+[Trailing Commas Proposal]: ../trailing-commas/PROPOSAL.md
+[Q-rest-comma]: ../trailing-commas/PROPOSAL.md#q-rest-comma-should-a-comma-after--be-allowed-anywhere
 
 <!-- Questions -->
 

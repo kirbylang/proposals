@@ -54,6 +54,8 @@ Checked at `a097505`:
   ([Q-root]).
 - The file is named `kirby.project.toml`, not the `kirby.toml` of the
   [Conventions] below, and there is no setting for a source folder.
+- The [Formatter Proposal] adds a `[format]` table for the style's settings, such as
+  `number_suffix`. Its lookup depends on [Q-root].
 
 ## Conventions
 
@@ -117,6 +119,7 @@ These are both technical and non technical terms used throughout the proposal.
 [Tooling Data Proposal]: ../tooling-support-data/PROPOSAL.md
 [Top-Level Declarations Proposal]: ../top-level-declarations/PROPOSAL.md
 [Language Server Proposal]: ../language-server/PROPOSAL.md
+[Formatter Proposal]: ../formatter/PROPOSAL.md
 
 <!-- Other proposals' questions -->
 

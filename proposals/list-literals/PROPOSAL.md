@@ -276,7 +276,7 @@ The docs that describe the old rule change with it: `docs/TYPES.md` ("Arrays", w
 - [Rest Binding Proposal] — `let [a, ..rest] = [1, 2, 3];` gives an array rest today, and a list rest once a bare literal is a list. Its examples that rely on an array need `; _` after this proposal.
 - [Pattern Matching Proposal] — its test `match_destructure_array` writes `let values: [i64] = [1, 2];` "because `[1, 2]` on its own is an array `[i64; 2]`, whose length the checker knows, so there the `_` arm could never be reached". After Part 2 the annotation is not needed to get a list, and `[1, 2; _]` is the way to write the array case. It names `NODE_ARRAY` as a literal that "becomes a list or an array depending on the expected type" ([Q-pattern-names]). The marker is a third thing that decides.
 - [For-Each Proposal] — its tests loop over literals (`for (n in [1, 2, 3, 4, 5])`) and push to a list that was written as `let items = [1, 2];`. The push test does not type check today (`@listPush` rejects an array), and works after Part 2. The loops have to work over a list, and over an array written with `; _`.
-- [Formatter Proposal] — a literal ends with `; _` inside the brackets, so the formatter needs a rule for a literal that is broken over lines, and for a trailing comma before the `;` ([Q-layout], [Q-trailing] there).
+- [Formatter Proposal] — a literal ends with `; _` inside the brackets, so the formatter needs a rule for a literal that is broken over lines, and for a trailing comma before the `;` ([Q-layout], and [Q-marker] in the [Trailing Commas Proposal]).
 - [Collection Methods Proposal] — a method called on a literal, `[1, 2, 3].len()`, is a list method after Part 2, and an array method with `; _`.
 - [Top-Level Declarations Proposal] — its table says an array literal is comptime when every element is. That holds for both forms, so the row is unchanged. A top level `let names = ["a", "b"];` is a list after Part 2.
 - [Embedded Library Proposal] and [Lua Transpiler Proposal] — each has an example that expects `let a = [1]; ... a[5]` to be a run time error. That is a compile error today, and it is a run time error after Part 2, so the examples become right without a change.
@@ -515,6 +515,8 @@ These are both technical and non-technical terms used throughout the proposal.
 [Q-pattern-names]: ../pattern-matching/PROPOSAL.md#q-what-are-the-pattern-node-and-instruction-names-once-patterns-can-fail
 [For-Each Proposal]: ../for-each/PROPOSAL.md
 [Formatter Proposal]: ../formatter/PROPOSAL.md
+[Trailing Commas Proposal]: ../trailing-commas/PROPOSAL.md
+[Q-marker]: ../trailing-commas/PROPOSAL.md#q-marker-where-does-a-comma-go-before-the-_-marker
 [Q-trailing]: ../formatter/PROPOSAL.md#q-should-lists-broken-over-lines-end-with-a-comma
 [Collection Methods Proposal]: ../collection-methods/PROPOSAL.md
 [Top-Level Declarations Proposal]: ../top-level-declarations/PROPOSAL.md

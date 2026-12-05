@@ -128,7 +128,7 @@ enum Colors {
 
 #### Declaring
 
-- An enum is declared at the top level with `enum`, a name, and a list of variants in braces. A trailing comma is allowed, as in the sketch.
+- An enum is declared at the top level with `enum`, a name, and a list of variants in braces. A trailing comma is allowed, as in the sketch, and enum declarations accept one today. It is the general rule for lists in the [Trailing Commas Proposal].
 - `enum` becomes a reserved word ([Q-keyword]).
 - An enum needs at least one variant ([Q-empty]). Two variants cannot have the same name.
 - An enum can be used before the line that declares it, the same as a struct.
@@ -316,7 +316,8 @@ This plan is preliminary. It names the parts of the code that are expected to ch
 - [Iterator Trait Proposal] — an iterator's `next()` returns an `Option[T]`, so it needs Part C.
 - [Trait Types Proposal] — an enum can implement a trait (Part 2), so an enum value converts to a trait type the same way a struct does.
 - [Top-Level Declarations Proposal] — `enum` would join `fun`, `struct`, `impl`, `trait`, and `type` in the list of declarations a file's top level may hold. A plain variant, `Colors::Red`, only builds data, so it is a comptime value. A variant with values, `Shape::Circle(1)`, would count as one when its contents do. `Option` and `Result` in `stdlib/stdlib.krb` ([Q-option-home], option (a)) are declarations only, so they fit.
-- [Formatter Proposal] — a trailing comma after the last variant is allowed here, and no list in Kirby allows one today. Whether every list should, and whether the formatter always prints one when it breaks a list over lines, is [Q-trailing-format] there. If it is answered yes, this rule becomes the general rule.
+- [Trailing Commas Proposal] — a trailing comma after the last variant is accepted today, and that proposal makes it the rule for every list.
+- [Formatter Proposal] — prints a comma after the last variant when it breaks the list over lines ([Q-trailing-format] there).
 
 ### Testing Plan
 
@@ -961,6 +962,7 @@ These are both technical and non-technical terms used throughout the proposal.
 [Iterator Trait Proposal]: ../iterator-trait/PROPOSAL.md
 [Trait Types Proposal]: ../trait-types/PROPOSAL.md
 [Formatter Proposal]: ../formatter/PROPOSAL.md
+[Trailing Commas Proposal]: ../trailing-commas/PROPOSAL.md
 [Q-trailing-format]: ../formatter/PROPOSAL.md#q-should-lists-broken-over-lines-end-with-a-comma
 
 <!-- Other proposals' questions -->

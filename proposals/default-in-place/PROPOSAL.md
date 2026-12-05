@@ -263,6 +263,7 @@ Both forms are documented in `book/` next to struct literals and traits. The VS 
 - [Ranges Proposal] — `..` there is an operator between two values (`0..10`), and neither end can be left out. In a struct literal `..` stands alone where a field name goes, so the two can't be confused, and `{ x: 1.. }` stays a parse error.
 - [Tuple Structs Proposal] and [Enums Proposal] — a literal like `Pair(1, 2)` and a variant have no field names, so `..` is not defined for them. This proposal leaves them alone.
 - [Formatter Proposal] — `{ .. }` and `{ x: 1, .. }` need a layout rule: `..` is the last item and is never followed by a comma. That proposal is updated to say so.
+- [Trailing Commas Proposal] — every other list may end with a comma, but `..` in a struct literal stays last, with nothing after it ([Q-rest-comma] there).
 - [Lua Transpiler Proposal] — its first example is the `StringBuilder` of this proposal, with `StringBuilder.default()`. The writer sees `Default.default()` as an ordinary call to a known function once the checker has resolved it, and `..` as a call followed by field reads. Nothing changes there.
 - [Mut Proposal] — `Default.default()` and `Point { .. }` make new values, which can start a `mut` name with no marker. The examples here that call `push` on a `let` list need `mut`.
 
@@ -753,6 +754,8 @@ These are both technical and non-technical terms used throughout the proposal.
 [Tuple Structs Proposal]: ../tuple-structs/PROPOSAL.md
 [Enums Proposal]: ../enums/PROPOSAL.md
 [Formatter Proposal]: ../formatter/PROPOSAL.md
+[Trailing Commas Proposal]: ../trailing-commas/PROPOSAL.md
+[Q-rest-comma]: ../trailing-commas/PROPOSAL.md#q-rest-comma-should-a-comma-after--be-allowed-anywhere
 [Lua Transpiler Proposal]: ../lua-transpiler/PROPOSAL.md
 [Language Server Proposal]: ../language-server/PROPOSAL.md
 [Macros Proposal]: ../macros/PROPOSAL.md
