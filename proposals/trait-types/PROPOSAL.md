@@ -173,6 +173,7 @@ This plan is preliminary. It names the parts of the code that are expected to ch
 - [Generic Types Proposal] — trait bounds (`T: Display`) are the static counterpart. They resolve at compile time and can use `Self`, so `T: Eq` works where `Eq` as a type does not. Section 1.7 there describes the dispatch this proposal relies on.
 - [Enums Proposal] — enums can implement traits (Part 2 there), so an enum value converts to a trait type by the same rule. For a closed set of cases an enum is the better tool.
 - [Tuple Structs Proposal] — a tuple struct is a struct, so it converts the same way.
+- [Default In Place Proposal] — `Default.default()` writes the trait name where a type would go, but it is a call that takes `Self` from the expected type, and not a use of `Default` as a type. It does not conflict with Part B or [Q-self-traits].
 - [Primitive Impls Proposal] — the standard library implements traits for primitives, and calls to them are resolved at compile time. A primitive has no object to find a method table through. See [Q-primitives].
 - [Pattern Matching Proposal] — a trait typed value can not be taken apart with a pattern unless type patterns exist ([Q-downcast]).
 - [Result Proposal] — an error type that any struct can implement (`Result[T, Error]`) is a candidate use ([Q-error-trait] there).
@@ -347,6 +348,7 @@ These are both technical and non-technical terms used throughout the proposal.
 [Generic Types Proposal]: ../generic-types/PROPOSAL.md
 [Enums Proposal]: ../enums/PROPOSAL.md
 [Tuple Structs Proposal]: ../tuple-structs/PROPOSAL.md
+[Default In Place Proposal]: ../default-in-place/PROPOSAL.md
 [Primitive Impls Proposal]: ../primitive-impls/PROPOSAL.md
 [Pattern Matching Proposal]: ../pattern-matching/PROPOSAL.md
 [Result Proposal]: ../result/PROPOSAL.md

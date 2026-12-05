@@ -918,7 +918,9 @@ Building this part also removes these limits that earlier parts leave in place:
   deleted, and numbers get those traits from impls.
 - `T.default()`, a static method through a bound, can be called. Today it is the
   error `Can't call a static method on type parameter 'T'.` This is also how a
-  static trait method hidden by the type's own is called (10.10).
+  static trait method hidden by the type's own is called (10.10). The
+  [Default In Place Proposal] adds `Default.default()`, which takes its type from
+  the expected type, so with `T` expected it is the same call.
 - `<`, `<=`, `>` and `>=` on numbers in generic code should behave like the
   direct operators, so they are `false` with `NaN`. Generic code compares
   through `cmp`, which sorts `NaN` below every number, so using it for numbers
@@ -1611,6 +1613,7 @@ just build                 # produces build/debug/krb
 [Type Info Proposal]: ../type-info/PROPOSAL.md
 [Tuples Proposal]: ../tuples/PROPOSAL.md
 [PR #178]: https://github.com/kirbylang/kirbylang/pull/178
+[Default In Place Proposal]: ../default-in-place/PROPOSAL.md
 [Primitive Impls Proposal]: ../primitive-impls/PROPOSAL.md
 [Q-float-order]: ../primitive-impls/PROPOSAL.md#q-how-are-floats-ordered-when-a-value-is-nan
 [Generic Traits Proposal]: ../generic-traits/PROPOSAL.md

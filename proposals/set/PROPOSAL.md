@@ -246,6 +246,7 @@ This part is only needed if [Q-literal-syntax] keeps a literal.
 - [Map Proposal] — the parent of this one. Its [Q-where], [Q-api-shape], [Q-key-types] and [Q-order] decide most of what a set does, and its `Hash` trait is the element bound. The Map proposal's out of scope line "`Set`. It is a map with no values and can follow once `Map` exists" is now this proposal. Its literal ([Q-map-literal]) starts with `{` and this one with `|`, so the parser can tell them apart on the first token.
 - [Collection Methods Proposal] — `Set` was one of the types it left undesigned, and its [Q-scope-order] option (b) asks for a sketch of `Set` and `Map`. This proposal and the Map proposal are those sketches. Its [Q-list-equality] answer (contents, with `Eq`) is the rule [Q-equality] copies.
 - [Generic Types Proposal] — `Set[T]` needs a type argument on a built-in type, or a struct in the standard library. A string or number element waits for monomorphization (Part 5), which lifts the limit on bounds with primitives.
+- [Default In Place Proposal] — `Default.default()` takes its type from the expected type, so a set with a `Default` impl can be made without writing `Set` ([Q-empty-set]).
 - [Iterator Trait Proposal] — the table of what each type gives gets a row: a `Set[T]` gives each value.
 - [For-Each Proposal] — the loop is how a program visits every value of a set.
 - [Enums Proposal] — no operation here returns an `Option`, so a set does not need Part C, which is why [Q-set-order] is open.
@@ -430,7 +431,7 @@ The reasons to keep a literal: sets of fixed values are common in tests and in l
 
 `||` is `or`, so there is no bar spelling. Options: (a) `Set.new()`, the [Map Proposal]'s `Map.new()`. (b) `Set.default()`, through the `Default` trait, which exists (`trait Default { fun default(): Self; }`, and `f64.default()` works today). It is the issue's spelling. (c) Both: `new` is the method and `impl Default for Set` makes `default()` the same call.
 
-(c) costs one line and means a set works anywhere something takes a `Default`. (a) alone is enough if the Map proposal picks `new`. If a literal is kept, `| |` with a space should be an error, so that a stray gap is not an empty set.
+(c) costs one line and means a set works anywhere something takes a `Default`. With the [Default In Place Proposal], `let s: Set[i64] = Default.default();` and `Set { .. }` also work when `Set` implements `Default`. (a) alone is enough if the Map proposal picks `new`. If a literal is kept, `| |` with a space should be an error, so that a stray gap is not an empty set.
 
 ### **Q:** What do `add` and `remove` do when there is nothing to change?
 
@@ -511,6 +512,7 @@ These are both technical and non-technical terms used throughout the proposal.
 [Map Proposal]: ../map/PROPOSAL.md
 [Collection Methods Proposal]: ../collection-methods/PROPOSAL.md
 [Generic Types Proposal]: ../generic-types/PROPOSAL.md
+[Default In Place Proposal]: ../default-in-place/PROPOSAL.md
 [Iterator Trait Proposal]: ../iterator-trait/PROPOSAL.md
 [For-Each Proposal]: ../for-each/PROPOSAL.md
 [Enums Proposal]: ../enums/PROPOSAL.md

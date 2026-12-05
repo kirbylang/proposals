@@ -523,6 +523,7 @@ Data Proposal]'s Parts 1 and 2, which are Ready.
   to tell it apart from a grouping. The formatter must always keep that comma,
   whatever [Q-trailing] decides. That proposal is updated to say so.
 - [List Literals Proposal] — an array literal ends with `; _` inside the brackets. The formatter needs a rule for where `; _` goes when the literal is broken over lines, and whether a trailing comma may come before the `;` ([Q-trailing]). That proposal asks the layout question ([Q-layout]) and leaves it to this one.
+- [Default In Place Proposal] — a struct literal can end with `..`, as in `Point { x: 1, .. }`. `..` is the last item and is never followed by a comma, so a literal broken over lines does not get a trailing comma after it, whatever [Q-trailing] decides.
 - [Projects Proposal] — if the style ever gets settings ([Q-options]), or
   `krb format` with no path formats a project ([Q-dirs]), they would live in
   `kirby.project.toml`. Nothing changes there until those are answered.
@@ -933,6 +934,7 @@ These are both technical and non-technical terms used throughout the proposal.
 [Macros Proposal]: ../macros/PROPOSAL.md
 [Embedded Library Proposal]: ../embedded-library/PROPOSAL.md
 [List Literals Proposal]: ../list-literals/PROPOSAL.md
+[Default In Place Proposal]: ../default-in-place/PROPOSAL.md
 [Q-layout]: ../list-literals/PROPOSAL.md#q-layout-how-is-an-array-literal-laid-out-over-several-lines
 
 <!-- Parts of other proposals -->

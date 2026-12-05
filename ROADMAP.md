@@ -32,6 +32,7 @@ This is a high level view of the proposals and how they relate to each other.
 | 1     | [Unimplemented]                                                           |                                                                                                          | Ready       |                                                                                                                                                      |
 | 1     | [Pipeline]                                                                |                                                                                                          | Not started | `a \|> f(_)`. Parser, type check and compiler only, no new opcodes. Design [questions are open][Q-pipe-precedence]                                    |
 | 1     | [List Literals]                                                           |                                                                                                          | Ready       | A bare `[1, 2, 3]` is a list. `[1, 2, 3; _]` is a fixed size array. Breaks programs that use array natives on a bare literal                         |
+| 1     | [Default In Place]                                                        |                                                                                                          | Ready       | `Default.default()` takes its type from where it is used. `Point { .. }` fills the rest of a struct from its `Default` impl. `[T]` gets a `Default`  |
 | 2     | [Generic Traits]                                                          | generic-types: type parameters, trait bounds                                                             | Ready       | Traits with their own type parameters, and impls on generic types. Draft                                                                             |
 | 2     | [Tuple Structs]                                                           | tuples                                                                                                   | Ready       | Includes its patterns, `let Value(v) = x;`                                                                                                           |
 | 2     | [Pattern Matching]                                                        | destructuring: struct and array patterns; enums: plain variants                                          | Ready       | Tuple patterns in `match` follow destructuring's                                                                                                     |
@@ -113,6 +114,7 @@ None.
 | [Top-Level Declarations] | epic     | Done        |
 | [Type Info]              | epic     | Not started |
 | [Collection Methods]     | feature  | Not started |
+| [Default In Place]       | feature  | Not started |
 | [Destructuring]          | feature  | Done        |
 | [Enums]                  | feature  | Partial     |
 | [For-Each]               | feature  | Not started |
@@ -220,6 +222,7 @@ proposal, and generic types doesn't reopen.
 [Additional Native Functions]: ./proposals/additional-native-functions/PROPOSAL.md
 [Collection Methods]: ./proposals/collection-methods/PROPOSAL.md
 [Debugger]: ./proposals/debugger/PROPOSAL.md
+[Default In Place]: ./proposals/default-in-place/PROPOSAL.md
 [Destructuring]: ./proposals/destructuring/PROPOSAL.md
 [Embedded Library]: ./proposals/embedded-library/PROPOSAL.md
 [Enums]: ./proposals/enums/PROPOSAL.md

@@ -28,6 +28,7 @@ Grouped by category. See the [roadmap](/ROADMAP.md) for what each category means
 ### Features
 
 - [collection-methods](/proposals/collection-methods/PROPOSAL.md)
+- [default-in-place](/proposals/default-in-place/PROPOSAL.md)
 - [enums](/proposals/enums/PROPOSAL.md)
 - [for-each](/proposals/for-each/PROPOSAL.md)
 - [iterator-trait](/proposals/iterator-trait/PROPOSAL.md)
