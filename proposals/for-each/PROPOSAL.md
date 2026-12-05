@@ -68,7 +68,7 @@ for (name in names) { @println(name); }
 Other facts that shape the design:
 
 - **`in` is not a keyword.** `var in = 1; @println(in);` prints `1`.
-- **There is no range.** `0..3` is not valid: `@println(1..2);` reports `Expect property name after '.'.` A counted loop needs the C-style form.
+- **There is no range.** `0..3` is not valid: `@println(1..2);` reports `Expect ')' after arguments.` A counted loop needs the C-style form. The [Ranges Proposal] adds one.
 - **The parser can look two tokens ahead.** `tsPeek` and `tsPeekNext` are in `src/token_stream.h`. `for (name in` can be told from `for (var name` or `for (i = 0` by looking at the token after the name.
 - **The loop node has four parts.** `NODE_FOR` holds `init`, `condition`, `increment` and `body` (`src/ast.h`, `src/parser.c`), and `break` and `continue` already work in it (`tests/run/flow_control/for_continue.krb`).
 - **Lists can change while read.** `@listPush`, `@listPop`, `@listInsert`, `@listRemove` and `@listClear` all change a list in place, so a loop over a list has to say what happens if the body does. An array `[T; n]` cannot change length.
@@ -84,7 +84,7 @@ What this proposal covers:
 - `for (item in collection) body` for arrays
 - `break` and `continue` inside it
 - What happens if the body changes the array
-- A path to ranges, strings, maps and user types through one rule
+- A path to ranges, strings, maps and user types through one rule. Ranges themselves are the [Ranges Proposal]
 
 The following is intentionally left out of scope for this proposal:
 
@@ -113,7 +113,7 @@ The variable can not be assigned to unless it is declared with `var` ([Q-binding
 
 ### Part B: Ranges
 
-A counted loop is the most common use of the C-style form. A range would cover it:
+Moved to the [Ranges Proposal]. A counted loop is the most common use of the C-style form, and a range covers it:
 
 ```kirby
 for (i in 0..3) {
@@ -121,7 +121,7 @@ for (i in 0..3) {
 }
 ```
 
-`0..3` stands for the whole numbers from 0 up to but not including 3. A range needs a `..` token, and a rule so `1..2` is not read as the number `1.` followed by `.2`. It is listed as a separate part because it adds syntax outside the loop. See [Q-ranges].
+This proposal gives the loop head. The [Ranges Proposal] gives `a..b` and `a..=b`, the type of a range, and how this loop walks one. It needs Part A and nothing else from here. See [Q-ranges].
 
 ### Part C: One rule for everything else
 
@@ -153,7 +153,7 @@ This plan is preliminary. It names the parts of the code that are expected to ch
 
 #### Part 4: Ranges (B)
 
-- `..` in the scanner, the number scanner rule, a range expression or a special case in the loop. Loops over a range compile to the counted loop with no array made.
+- Planned in the [Ranges Proposal]. It adds the range expression, and a loop over a range compiles to the counted loop with no array made.
 
 #### Part 5: Iterator traits (C)
 
@@ -178,6 +178,7 @@ This plan is preliminary. It names the parts of the code that are expected to ch
 - [Tuples Proposal] and [Destructuring Proposal] — a pair is a tuple, and a pattern in the loop head takes it apart ([Q-pattern]).
 - [Pattern Matching Proposal] — the same hidden local and keyword question ([Q-keyword-match]).
 - [Enums Proposal] — `Option[T]` is the result of `next()`, and `enum` has the same keyword question ([Q-keyword-enum]).
+- [Ranges Proposal] — Part B of this proposal. Designs `a..b` and `a..=b`, the `Range[T]` type, and the loop over a range. It needs Part A.
 - [Iterator Trait Proposal] — Part C of this proposal. Designs `Iterator[T]` and `Iterable[T]` and how the loop calls them.
 - [Generic Types Proposal] — type parameters and trait bounds, both built. `Iterator[T]` and `Iterable[T]` are generic traits, which the [Generic Traits Proposal] designs.
 - [Collection Methods Proposal] — methods like `map` and `filter` on arrays would be built from the same iteration rule.
@@ -335,11 +336,13 @@ The answer follows [Q-model] in the [String Encoding Proposal]. Under the recomm
 
 <!-- [Q-ranges]: #q-does-kirby-get-ranges -->
 
-**Status:** Open
+**Status:** Answered
 
-Options: (a) No. Counted loops stay in the C-style form. (b) `a..b` stops before `b`, as in Rust. Needs the scanner to handle `..` next to numbers. (c) `a..=b` as well, to include the end. (d) A native, `@range(a, b)`, that returns an array. No syntax, and makes an array for the loop.
+Options: (a) No. Counted loops stay in the C-style form. (b) `a..b` stops before `b`, as in Rust. (c) `a..=b` as well, to include the end. (d) A native, `@range(a, b)`, that returns an array. No syntax, and makes an array for the loop.
 
-(b) is the recommendation. A range might later be a value of its own (for slicing), which is out of scope here.
+#### Answer
+
+Moved to the [Ranges Proposal]. It has (b) and (c), as GitHub issue #69 asks, and a range is a value of a type, not only part of a loop head. The scanner needs no change for `..` next to a number, since `1..2` already scans as three tokens, and `..=` is one new token.
 
 ### **Q:** Can a pattern replace the name?
 
@@ -404,6 +407,7 @@ These are both technical and non-technical terms used throughout the proposal.
 [Debugger Proposal]: ../debugger/PROPOSAL.md
 [Lists Proposal]: ../lists/PROPOSAL.md
 [Iterator Trait Proposal]: ../iterator-trait/PROPOSAL.md
+[Ranges Proposal]: ../ranges/PROPOSAL.md
 
 <!-- Other proposals' questions -->
 

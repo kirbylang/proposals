@@ -204,6 +204,7 @@ This plan is preliminary. It names the parts of the code that are expected to ch
 - [Macros Proposal] — macros are described as ordinary Kirby code working on syntax as data. `match` and enums would be the natural way to write that code.
 - [Tooling Data Proposal] and [Debugger Proposal] — each arm introduces local variables.
 - [Result Proposal] — the main way to take a `Result` apart. Its `?` operator compiles to a test of the variant and an early return, the same shape as a `match` arm, and should reuse this proposal's compiler work.
+- [Ranges Proposal] — `a..b` and `a..=b` in expressions. A range of values in an arm would reuse the operators, and is part of [Q-first-version].
 - [For-Each Proposal] — a pattern in a loop head (`for ((key, value) in map)`) uses the patterns from the [Destructuring Proposal]. `in` has the same reserved word question as `match` ([Q-keyword-in]).
 - [Trait Types Proposal] — getting a struct back out of a trait typed value would need a type pattern ([Q-downcast]).
 - [Formatter Proposal] — a trailing comma after the last arm is allowed here, and no list in Kirby allows one today. Whether every list should, and whether the formatter always prints one when it breaks a list over lines, is [Q-trailing-format] there. If it is answered yes, this rule becomes the general rule. A `match` also needs its own formatting rule when it lands.
@@ -439,7 +440,7 @@ Rust has several more patterns than this proposal lists. Each needs something Ki
 
 - **A condition on an arm,** `pattern if condition => ...`. No new symbol, since `if` already exists. The checker would need to leave conditions out of its analysis of handled cases.
 - **Several patterns for one arm,** like `1 | 2 => ...`. A single `|` is a scanner error today, and `||` is `or`. Kirby's logical `or` is a word, so `1 or 2 => ...` would need no new token, but it reads like the logical operator.
-- **Ranges,** like `1..5`. `..` is not a token.
+- **Ranges,** like `1..5`. `..` is a token, from array patterns (`[a, ..]`), and the [Ranges Proposal] uses it between two expressions. A range pattern would also have to say whether the end is included, `1..5` or `1..=5`, and it would be a pattern, not a `Range` value.
 - **A name that also captures the whole value,** Rust's `name @ pattern`. `@` at the start of a word already means a native function, so this clashes.
 
 Options: (a) Only what the sections above list, and add the rest later as their own proposals. (b) Add the arm condition now, since it needs nothing new, and leave the rest. (c) Decide each of these here.
@@ -575,6 +576,7 @@ These are both technical and non-technical terms used throughout the proposal.
 [Debugger Proposal]: ../debugger/PROPOSAL.md
 [Result Proposal]: ../result/PROPOSAL.md
 [For-Each Proposal]: ../for-each/PROPOSAL.md
+[Ranges Proposal]: ../ranges/PROPOSAL.md
 [Trait Types Proposal]: ../trait-types/PROPOSAL.md
 [Lists Proposal]: ../lists/PROPOSAL.md
 [Formatter Proposal]: ../formatter/PROPOSAL.md

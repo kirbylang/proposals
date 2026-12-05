@@ -94,6 +94,7 @@ User code can not write these impls.
   takes them yet. See [Q-generics-order].
 - [Map Proposal] designs `Map[K, V]`, with its operations written as methods (`m.get(key)`, `m.set(key, value)`), over natives or in Kirby, as lists do ([Q-api-shape]). Methods on a built-in collection do not wait for this proposal. It is the sketch of `Map`'s shape that option (b) of [Q-scope-order] asks for.
 - [For-Each Proposal] adds `for (item in collection)`. Methods like `filter` and `map` on arrays would be built on the same iteration rule.
+- [Ranges Proposal] adds `a..b`. `slice` could take a range ([Ranges Proposal Q-slicing]), and helpers such as `step_by` and `rev` on ranges belong with the other iterator helpers.
 - [Tuples Proposal] designs the tuple type this proposal mentions. It writes
   the type `(f64, string)` ([Q-type-spelling]), and gives a tuple a fixed
   size and item types known at compile time, which bears on [Q-category].
@@ -314,6 +315,8 @@ proposal.
 [Tuples Proposal]: ../tuples/PROPOSAL.md
 [Map Proposal]: ../map/PROPOSAL.md
 [For-Each Proposal]: ../for-each/PROPOSAL.md
+[Ranges Proposal]: ../ranges/PROPOSAL.md
+[Ranges Proposal Q-slicing]: ../ranges/PROPOSAL.md#q-can-a-range-slice-a-list
 [Lists Proposal]: ../lists/PROPOSAL.md
 
 <!-- External -->

@@ -83,7 +83,7 @@ What this proposal covers:
 
 The following is intentionally left out of scope for this proposal:
 
-- The `for (x in array)` loop for arrays and ranges. That is [For-Each Proposal] Parts A and B, and this proposal does not change them.
+- The `for (x in array)` loop for arrays, which is [For-Each Proposal] Part A, and the loop over a range, which is the [Ranges Proposal]. This proposal does not change them.
 - Helper methods on iterators such as `map`, `filter`, `zip` and `enumerate`. They belong to the [Collection Methods Proposal], which can build them on this trait.
 - Giving the traits to arrays. Arrays keep the compiler's own loop ([Q-array-impl] asks whether that could change).
 - Lazy chains of iterators and an `into_iter` that takes the collection apart.
@@ -130,7 +130,7 @@ while (true) {
 
 The loop is not written in source this way. It compiles to the same hidden locals the array loop uses ([For-Each Proposal] Part 3), with one more for the iterator, and no new instruction is expected.
 
-Arrays are checked first. If the collection is an array, the array loop from the [For-Each Proposal] is used and neither trait is called.
+Arrays are checked first. If the collection is an array, the array loop from the [For-Each Proposal] is used and neither trait is called. The recommended answer in the [Ranges Proposal] ([Ranges Proposal Q-loop]) is that a `Range[T]` is the same: the compiler loops over it itself, and the standard library also gives it `Iterable[T]` so a function that takes any `Iterable[T]` accepts a range.
 
 ### Part C: Standard library implementations
 
@@ -142,7 +142,7 @@ These go in `stdlib/stdlib.krb`, as the existing trait impls for primitives do (
 | `[T; n]`        | each item (the compiler's loop is faster) | [Q-array-impl]                                     |
 | `string`        | what [Q-string-iteration] decides         | [For-Each Proposal Q-string-iteration]             |
 | `Map[K, V]`     | `(K, V)` pairs                            | the [Map Proposal]                                 |
-| a range `a..b`  | each number in the range                  | [For-Each Proposal Q-ranges]                       |
+| a range `a..b`  | each number in the range                  | [Ranges Proposal Q-loop]                           |
 
 Every row waits on the proposal named in it. The list impl is the first and the only one that needs nothing else.
 
@@ -186,6 +186,7 @@ This plan is preliminary. It depends on the order in [ROADMAP.md](../../ROADMAP.
 ### Related Proposals
 
 - [For-Each Proposal] — gives the loop. Part C of it moves here.
+- [Ranges Proposal] — gives `a..b` and the `Range[T]` type, and asks whether the loop over one needs these traits ([Ranges Proposal Q-loop]).
 - [Generic Traits Proposal] — needed to declare `Iterator[T]` and to write `impl Iterator[i64] for Countdown`. Its `Iterator` examples are the first use of a generic trait.
 - [Enums Proposal] — needed for `Option[T]`, the type `next` returns.
 - [Pattern Matching Proposal] — the loop's test for `None` is the same test as a `match` arm.
@@ -423,7 +424,8 @@ These are both technical and non-technical terms used throughout the proposal.
 [For-Each Proposal Q-binding]: ../for-each/PROPOSAL.md#q-can-the-loop-variable-be-assigned-to-and-can-it-have-a-type
 [For-Each Proposal Q-mutation]: ../for-each/PROPOSAL.md#q-what-if-the-body-changes-the-array
 [For-Each Proposal Q-string-iteration]: ../for-each/PROPOSAL.md#q-what-does-a-for-loop-over-a-string-give
-[For-Each Proposal Q-ranges]: ../for-each/PROPOSAL.md#q-does-kirby-get-ranges
+[Ranges Proposal]: ../ranges/PROPOSAL.md
+[Ranges Proposal Q-loop]: ../ranges/PROPOSAL.md#q-does-the-loop-need-a-trait
 [Q-string-iteration]: ../for-each/PROPOSAL.md#q-what-does-a-for-loop-over-a-string-give
 
 <!-- Questions -->

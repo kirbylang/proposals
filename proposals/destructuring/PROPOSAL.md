@@ -281,6 +281,7 @@ No proposal plans a pattern in a function or lambda parameter, like `fun f(Box {
 - [Pattern Matching Proposal] — depends on this proposal. It reuses the pattern nodes, and the placeholder `_` is already one of them (`NODE_PATTERN_WILDCARD`). It adds patterns that can fail, and takes on tracking which patterns can fail, what `let` does with one ([Q-refutable]), the names of the array pattern node and its instructions ([Q-pattern-names]), and where `..` can go ([Q-rest-position]).
 - [Enums Proposal] — an enum variant can not be taken apart by `let`, because the value might be a different variant. That is done with `match`.
 - [For-Each Proposal] — a pattern that cannot fail could replace the name in a loop head, as in `for ((key, value) in map)` ([Q-pattern]). The loop would use the pattern nodes and the hidden local built here.
+- [Ranges Proposal] — uses the same `..` token between two expressions, as in `0..3`. In a pattern `..` still only means "and the rest", and the parser tells the two apart by where it is.
 - [Map Proposal] — a map's entries are pairs of key and value, which a tuple pattern takes apart.
 - [Tooling Data Proposal] — records the names of local variables and the range of code each is alive for. A pattern declares several names from one statement, plus hidden locals that have an empty name. A search of the headers found no table of local names, so the hidden locals probably appear nowhere a tool would read today. When that proposal is built, it should skip locals with an empty name.
 - [Debugger Proposal] — its variables view lists locals, so the hidden locals should not appear there.
@@ -441,6 +442,7 @@ These are both technical and non-technical terms used throughout the proposal.
 [For-Each Proposal]: ../for-each/PROPOSAL.md
 [Q-pattern]: ../for-each/PROPOSAL.md#q-can-a-pattern-replace-the-name
 [Map Proposal]: ../map/PROPOSAL.md
+[Ranges Proposal]: ../ranges/PROPOSAL.md
 
 <!-- External -->
 

@@ -24,7 +24,7 @@ This is a high level view of the proposals and how they relate to each other.
 | 1     | [Tuples]                                                                  |                                                                                                          | Done        | [PR #205]                                                                                                                                            |
 | 1     | [Enums]: [Part A: plain variants][en-a]                                   |                                                                                                          | Done        | [PR #202]                                                                                                                                            |
 | 1     | [Destructuring]: [struct patterns][de-struct], [array patterns][de-array] |                                                                                                          | Done        | [PR #218], [PR #220], [PR #222]                                                                                                                      |
-| 1     | [For-Each]: [Part A: arrays][fe-a], [Part B: ranges][fe-b]                |                                                                                                          | Ready       |                                                                                                                                                      |
+| 1     | [For-Each]: [Part A: arrays][fe-a]                                        |                                                                                                          | Ready       |                                                                                                                                                      |
 | 1     | [String Encoding]                                                         |                                                                                                          | Ready       |                                                                                                                                                      |
 | 1     | [Primitive Impls]: calls on values whose type is known                    |                                                                                                          | Done        | [PR #178]. Standard library impls only                                                                                                               |
 | 1     | [Primitive Impls]: impls written by programs                              |                                                                                                          | Done        | [PR #192]. A program's own traits, not on lists or arrays                                                                                            |
@@ -35,12 +35,13 @@ This is a high level view of the proposals and how they relate to each other.
 | 2     | [Pattern Matching]                                                        | destructuring: struct and array patterns; enums: plain variants                                          | Ready       | Tuple patterns in `match` follow destructuring's                                                                                                     |
 | 2     | [Strings]                                                                 | string-encoding                                                                                          | Not started |                                                                                                                                                      |
 | 2     | [Destructuring]: [tuple patterns][de-tuple]                               | tuples                                                                                                   | Done        | [PR #219]                                                                                                                                            |
+| 3     | [Ranges]                                                                  | for-each: arrays; generic-types: type parameters, trait bounds                                           | Not started | `a..b`, `a..=b`, `Range[T]`. `Display` and `Eq` for it wait for [generic-traits][Generic Traits]                                                     |
 | 3     | [Enums]: [Part B: variants that carry values][en-b]                       | pattern-matching                                                                                         | Not started | Unusable without `match`                                                                                                                             |
 | 4     | [Enums]: [Part C: type parameters][en-c]                                  | enums: variants that carry values; **generic-types: type parameters**                                    | Not started | `Option[T]`, `Result[T, E]`, removing `nil`. Methods on them need [generic-traits][Generic Traits]                                                 |
 | 4     | [Collection Methods]                                                      | primitive-impls; generic-types: monomorphization                                                         | Not started | `Map`/`Set` methods [wait for generics][Q-generics-order]. Generic methods such as `join` call methods on numbers and strings, so they wait for monomorphization |
 | 5     | [Result]                                                                  | enums: type parameters; pattern-matching                                                                 | Not started |                                                                                                                                                      |
 | 5     | [Map]                                                                     | enums: type parameters                                                                                   | Not started | `get` and `remove` return `Option[V]`. Written in Kirby ([where][Q-map-where]), string and number keys also wait for monomorphization                |
-| 5     | [Iterator Trait] (was [For-Each]: [Part C][fe-c])                         | for-each: arrays, ranges; enums: type parameters; **generic-types: type parameters**; **generic-traits** | Not started | `Iterator[T]`, `Iterable[T]`                                                                                                                         |
+| 5     | [Iterator Trait] (was [For-Each]: [Part C][fe-c])                         | for-each: arrays; ranges; enums: type parameters; **generic-types: type parameters**; **generic-traits** | Not started | `Iterator[T]`, `Iterable[T]`                                                                                                                         |
 
 **Bold** marks an epic.
 
@@ -116,6 +117,7 @@ None.
 | [Map]                    | feature  | Not started |
 | [Pattern Matching]       | feature  | Not started |
 | [Primitive Impls]        | feature  | Done        |
+| [Ranges]                 | feature  | Not started |
 | [Result]                 | feature  | Not started |
 | [String Encoding]        | feature  | Not started |
 | [Strings]                | feature  | Not started |
@@ -229,6 +231,7 @@ proposal, and generic types doesn't reopen.
 [Prefixed Native Functions]: ./proposals/prefixed-native-functions/PROPOSAL.md
 [Primitive Impls]: ./proposals/primitive-impls/PROPOSAL.md
 [Projects]: ./proposals/projects/PROPOSAL.md
+[Ranges]: ./proposals/ranges/PROPOSAL.md
 [Result]: ./proposals/result/PROPOSAL.md
 [Sized Number Types]: ./proposals/sized-number-types/PROPOSAL.md
 [String Encoding]: ./proposals/string-encoding/PROPOSAL.md
@@ -270,7 +273,6 @@ proposal, and generic types doesn't reopen.
 [en-b]: ./proposals/enums/PROPOSAL.md#part-b-variants-that-carry-values
 [en-c]: ./proposals/enums/PROPOSAL.md#part-c-enums-with-type-parameters
 [fe-a]: ./proposals/for-each/PROPOSAL.md#part-a-arrays
-[fe-b]: ./proposals/for-each/PROPOSAL.md#part-b-ranges
 [fe-c]: ./proposals/for-each/PROPOSAL.md#part-c-one-rule-for-everything-else
 [de-struct]: ./proposals/destructuring/PROPOSAL.md#2-struct-patterns
 [de-array]: ./proposals/destructuring/PROPOSAL.md#4-list-and-array-patterns
