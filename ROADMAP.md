@@ -54,38 +54,58 @@ This is a high level view of the proposals and how they relate to each other.
 
 ## Current focus
 
-The order the implementation is following now. Each step has its own patches.
-A step moves to Done in the tables above when its last patch lands.
+The order the implementation is following now, in three tracks. Each step has
+its own patches. A step moves to Done in the tables above when its last patch
+lands. The tracks are independent apart from the needs shown, so work can go on
+in any of them.
 
-Monomorphization comes before Collection Methods. A method on a number or string
-is a direct call to a function the compiler knows. Generic code can only make
-that call once each copy knows its type, so the standard library methods are
-written after monomorphization instead of through a run-time lookup that
-monomorphization would then make redundant.
+**Language.** Pattern matching, then enums that carry values and take type
+parameters, which gives `Option[T]` and `Result[T, E]`.
 
-| Step | Proposal                                                                       | Needs                                                                 |
-| ---- | ------------------------------------------------------------------------------ | --------------------------------------------------------------------- |
-| 1    | [Primitive Impls]: calls on values whose type is known                         |                                                                       |
-| 2    | [Enums]: [Part A: plain variants][en-a]                                        |                                                                       |
-| 3    | [Tuples]                                                                       |                                                                       |
-| 4    | [Destructuring]: [struct patterns][de-struct], [array patterns][de-array]      |                                                                       |
-| 5    | [Pattern Matching]                                                             | steps 2, 4                                                            |
-| 6    | [Enums]: [Part B: variants that carry values][en-b]                            | step 5                                                                |
-| 7    | [Generic Traits]                                                               |                                                                       |
-| 8    | [Enums]: [Part C: type parameters][en-c]                                       | steps 6, 7                                                            |
-| 9    | [Tooling Data]: [Part 1: the span][td-1], [Part 2: a span on every node][td-2] |                                                                       |
-| 10   | [Generic Types]: [Part 5: monomorphization][gt-5]                              | step 9. After step 7 so generic traits are specialized from the start |
-| 11   | [Collection Methods]                                                           | steps 1, 10 (and step 7 if methods go through `Iterator[T]`)          |
-| 12   | [Result], [Map], [Iterator Trait]                                              | steps 7, 8                                                            |
-| 13   | [Modules], with [Projects]                                                     | step 10                                                               |
-| 14   | [Set]                                                                          | step 12 ([Map])                                                       |
+| Step | Proposal                                            | Needs      |
+| ---- | --------------------------------------------------- | ---------- |
+| L1   | [Pattern Matching]                                  |            |
+| L2   | [Enums]: [Part B: variants that carry values][en-b] | L1         |
+| L3   | [Generic Traits]                                    |            |
+| L4   | [Enums]: [Part C: type parameters][en-c]            | L2, L3     |
+| L5   | [Result]                                            | L4         |
+| L6   | [For-Each]: [Part A: arrays][fe-a], [Ranges]        |            |
+| L7   | [Map], [Iterator Trait]                             | L3, L4, L6 |
+| L8   | [Set]                                               | L7 ([Map]) |
 
-Tuples come before Destructuring in this order, though struct and array
-patterns don't need them.
+**Tooling.** Spans on every node, then the language server and formatter, then
+macros. Whether spans on the AST are enough for the formatter and macros, or a
+concrete syntax tree is needed, is not covered by a proposal yet. Settle it
+during T1, before T4 and T7.
 
-[Tuple Structs] has no step. It needs tuples and can be built any time after
-step 3. The dispatch question for tuples and tuple structs ([Q-category])
-follows step 1.
+| Step | Proposal                                                                                            | Needs                |
+| ---- | --------------------------------------------------------------------------------------------------- | -------------------- |
+| T1   | [Tooling Data]: [Part 1: the span][td-1], [Part 2: a span on every node][td-2]                      |                      |
+| T2   | [Language Server]: [Part 1: messages][ls-1] to [Part 3: diagnostics][ls-3], [Part 5: VS Code][ls-5] | T1, for exact ranges |
+| T3   | [Formatter]: [Part 1: comments][fm-1], [Part 5: the check][fm-5]                                    |                      |
+| T4   | [Formatter]: [Part 3: the style][fm-3] onwards                                                      | T1                   |
+| T5   | [Type Info]                                                                                         | T1                   |
+| T6   | [Language Server]: [Part 4: hover and go to definition][ls-4]                                       | T5                   |
+| T7   | [Macros], with [Tooling Data]: [Part 3: spans that survive generation][td-3]                        | T1                   |
+
+**Modules.** Monomorphization comes before Collection Methods. A method on a
+number or string is a direct call to a function the compiler knows. Generic code
+can only make that call once each copy knows its type, so the standard library
+methods are written after monomorphization instead of through a run-time lookup
+that monomorphization would then make redundant. Modules need monomorphization
+because they must ship generic bodies ([body form][Q-bodyform]).
+
+| Step | Proposal                                          | Needs                                                         |
+| ---- | ------------------------------------------------- | ------------------------------------------------------------- |
+| M1   | [Generic Types]: [Part 5: monomorphization][gt-5] | T1. After L3 so generic traits are specialized from the start |
+| M2   | [Collection Methods]                              | M1 (and L7 if methods go through `Iterator[T]`)               |
+| M3   | [Modules], with [Projects]                        | M1                                                            |
+
+Not in a track, and can be built any time their needs are done:
+[Tuple Structs], [Rest Binding], [Rest Position], [List Literals],
+[Default In Place], [Pipeline], [Generic Trait Methods], [String Encoding],
+[Trait Types], [Unimplemented] and [Mut]. The dispatch question for tuples and tuple structs
+([Q-category]) waited on Primitive Impls, which is done.
 
 ## Tooling
 
@@ -154,8 +174,8 @@ follows step 1.
 
 - **Epics:** generic-types: type parameters → trait bounds → monomorphization
   → modules. Four stages.
-- **Standard library methods:** primitive-impls (step 1, built) and monomorphization
-  (step 10) → collection-methods. A generic method that calls `toString` on an
+- **Standard library methods:** primitive-impls (built) and monomorphization
+  (M1) → collection-methods. A generic method that calls `toString` on an
   item works for numbers and strings only after monomorphization.
 - **Generic traits:** generic-types: type parameters, trait bounds →
   generic-traits → iterator-trait (`Iterator[T]`). It is a

@@ -151,7 +151,7 @@ An `Iterator[T]` is itself loopable if it implements `Iterable[T]` by returning 
 
 ### Implementation Plan
 
-This plan is preliminary. It depends on the order in [ROADMAP.md](../../ROADMAP.md): generic traits (step 7) and enums Part C (step 8) come first.
+This plan is preliminary. It depends on the order in [ROADMAP.md](../../ROADMAP.md): generic traits (L3), enums Part C (L4), For-Each Part A and Ranges (L6) come first.
 
 #### Part 1: The traits in the standard library
 
