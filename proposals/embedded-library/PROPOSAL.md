@@ -117,7 +117,7 @@ Checked at `from_commit` ([Appendix A]):
    `exit()` calls: 17 in `asserts.c` (the argument checks), 16 in `native.c`
    (one is `@exit` itself), one in `native_signatures.c` for a built-in
    signature that does not parse, and 17 for running out of memory.
-   `@arrPop` on an empty array, `@getenv("UNSET")`, `@panic`, `@assert`, a
+   `@list_pop` on an empty list, `@getenv("UNSET")`, `@panic`, `@assert`, a
    missing file, and `@argv("x")` all end the process with exit code 70.
    `@argv("x")` even passes the type checker, because `@argv` has no
    signature. ([A.2]) Two natives do not exit but return after reporting:
@@ -187,13 +187,13 @@ impl Enemy {
 var enemies: [Enemy] = [];
 
 fun on_start(): unit {
-  @arrPush(enemies, Enemy.spawn(0, 0));
-  @arrPush(enemies, Enemy.spawn(100, 50));
+  @list_push(enemies, Enemy.spawn(0, 0));
+  @list_push(enemies, Enemy.spawn(100, 50));
 }
 
 fun on_update(dt: f64): unit {
   var i = 0;
-  while (i < @arr_len(enemies)) {
+  while (i < @list_len(enemies)) {
     enemies[i].update(dt);
     i = i + 1;
   }
@@ -220,7 +220,7 @@ int main(void) {
   KrbConfig config;
   krbConfigInit(&config);
   config.userData = &world;
-  config.libs = KRB_LIB_BASE | KRB_LIB_MATH | KRB_LIB_ARRAY;
+  config.libs = KRB_LIB_BASE | KRB_LIB_MATH | KRB_LIB_LIST;
   config.print = consolePrint;
 
   Kirby *k = krbNew(&config);
@@ -705,7 +705,7 @@ defined in one instance is unknown in another. A new E2E test,
 
 #### Part 7: What a script may use, and how much
 
-**Libraries.** The 72 natives fall into six groups. The host chooses which
+**Libraries.** The 82 natives fall into seven groups. The host chooses which
 groups an instance gets. Only those are defined in the VM and known to the
 checker. `krb` gets all of them.
 
@@ -714,7 +714,8 @@ checker. `krb` gets all of them.
 | `BASE`   | `@print @println @eprint @eprintln @str_concat @number_to_string @bool_to_string @typeof @is @is_number @is_function @is_bool @is_string @is_nil @assert @panic @version` (17)                                |
 | `MATH`   | `@ceil @floor @round @trunc @abs @sqrt @pow @min @max @rand @rand01 @rand_between @parse_int @parse_float` (14)                                                                                               |
 | `STRING` | `@str_len @str_is_empty @str_contains @str_starts_with @str_ends_with @str_trim @str_to_upper @str_to_lower @str_repeat @str_split @str_index_of @str_slice @str_replace @str_replace_all @str_to_bytes` (15) |
-| `ARRAY`  | `@arr_len @arrPush @arrPop @arrInsert @arrRemove @arrClear @arr_contains @arr_copy @arrIsEmpty @arr_equal @arr_slice @arr_concat @arr_reverse @arr_join` (14)                                                 |
+| `ARRAY`  | `@arr_len @arr_contains @arr_copy @arr_equal @arr_slice @arr_concat @arr_reverse @arr_join @arr_to_list` (9)                                                                                                  |
+| `LIST`   | `@list_len @list_push @list_pop @list_insert @list_remove @list_clear @list_contains @list_copy @list_is_empty @list_equal @list_index_of @list_slice @list_concat @list_reverse @list_join` (15)             |
 | `IO`     | `@read_file_to_string @write_string_to_file @file_exists @prompt @stdin` (5)                                                                                                                                  |
 | `OS`     | `@getenv @setenv @exit @argv @argc @clock @now` (7)                                                                                                                                                           |
 
@@ -899,7 +900,7 @@ in `tests/`.
 
 ### Related Proposals
 
-- [Lists Proposal] — split the `@arr*` natives into `@list*` (growable lists) and a smaller `@arr*` set (fixed size arrays). The `ARRAY` group in its table of native groups needs to become a `LIST` group and a new `ARRAY` group, and `KRB_LIB_ARRAY` follows.
+- [Lists Proposal] — the `@arr*` natives were split into `@list*` (growable lists) and a smaller `@arr*` set (fixed size arrays). The table of native groups in [Part 7] has a `LIST` group and an `ARRAY` group, and the library flag is `KRB_LIB_LIST` beside `KRB_LIB_ARRAY`.
 - [Top-Level Declarations Proposal] — `interpretMain` becomes a call to the
   general `krbCallGlobal` ([Part 5]). A script an embedded host loads is what
   that proposal calls a library file: it declares things and is never run, so it
@@ -1026,7 +1027,7 @@ the collector cannot see is found at once.
 ```c
 static void test_native_failures_do_not_end_the_process(void) {
   const char *failing[] = {
-      "let a: [i64] = []; @arrPop(a);",
+      "let a: [i64] = []; @list_pop(a);",
       "@getenv(\"KIRBY_NOT_SET\");",
       "@panic(\"boom\");",
       "@assert(false, \"nope\");",
@@ -1238,13 +1239,13 @@ Do (a) now. Do (b) if a host needs to compile on several threads.
 **Status:** Open
 
 - **The default.** Lua's `luaL_newstate` gives no libraries until the host asks.
-  The proposal leans the other way: the safe four (`BASE`, `MATH`, `STRING`,
-  `ARRAY`) by default, so a host must ask for `IO` and `OS`. `krb` asks for all.
+  The proposal leans the other way: the safe five (`BASE`, `MATH`, `STRING`,
+  `ARRAY`, `LIST`) by default, so a host must ask for `IO` and `OS`. `krb` asks for all.
 - **`@clock` and `@rand`.** `@clock` reads CPU time and `@rand` is now seeded
   per instance. A game that replays its own inputs may want neither.
 - **Methods.** If the [Collection Methods Proposal] moves array and string
   natives to methods, are methods always there? A sandbox that cannot give a
-  script `@arrPush` is not much of a sandbox for it.
+  script `@list_push` is not much of a sandbox for it.
 
 ### **Q:** What happens when memory runs out?
 
@@ -1498,7 +1499,7 @@ int main(int argc, char **argv) {
 Each script is passed to the test program. Its last message, `host: script finished`, is never printed, and the process's own exit code is the one shown:
 
 ```text
-$ ./t2_exit 'let a: [i64] = []; @arrPop(a);'
+$ ./t2_exit 'let a: [i64] = []; @list_pop(a);'
 Cannot pop empty array.
 [line 1] in script
 [process exit code 70]

@@ -64,7 +64,7 @@ A character that is not on the keyboard can only be written by pasting it into t
 
 **5. Reading one character copies a string.** A string can not be indexed (`s[1]` reports `Can't index into a string.`). The way to read position `i` is `@str_slice(s, i, i + 1)`, and `strSliceNative` ends with `copyString(vm->gc, string->chars + start, end - start)`, a new allocation on every call. There is also no way to read a character's code without an array: `@str_to_bytes(s)` copies the whole string into an array.
 
-**6. Building a string.** `+` makes a new string each time. Three or more strings joined by `+` in one expression compile to a single `@str_concat([...])` (CHANGELOG), and `examples/stringBuilder.krb` shows a `StringBuilder` written in Kirby with a `[string]` and `@str_concat`. The [String Interpolation Proposal] (Closed) already weighed a `StringBuilder` in the standard library and chose `@str_concat`. That part is covered, and this proposal does not reopen it.
+**6. Building a string.** `+` makes a new string each time. Three or more strings joined by `+` in one expression compile to a single `@str_concat([...])` (CHANGELOG), and `examples/string_builder.krb` shows a `StringBuilder` written in Kirby with a `[string]` and `@str_concat`. The [String Interpolation Proposal] (Closed) already weighed a `StringBuilder` in the standard library and chose `@str_concat`. That part is covered, and this proposal does not reopen it.
 
 ## Proposed Changes
 

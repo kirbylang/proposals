@@ -200,7 +200,7 @@ Arrays are typed by their items: `[i64]` is an array of `i64`. The array
 natives are typed through generic parameters in their signatures, which only
 native signatures can use: `@list_push` is `fun ([T], T) => unit`. A lambda
 passed to a generic native gets its parameter types from earlier arguments,
-which is what a typed `filter` or `map` needs. So a native such as `@arrMap`
+which is what a typed `filter` or `map` needs. So a native such as `@arr_map`
 could be typed as `fun ([T], fun (T) => U) => [U]` today. User code can
 declare generic functions and methods ([PR #169]), and a type parameter can
 have trait bounds ([PR #176]), so a generic body can compare, add or call

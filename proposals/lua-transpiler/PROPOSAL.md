@@ -90,7 +90,7 @@ Checked at `from_commit` ([Appendix A]):
   show through in an `if` or a `while` ([A.5]). `and` and `or` accept only
   `bool` values, so they map straight onto Lua's.
 - **Programs that translate exactly.** By hand, `examples/fizzbuzz.krb` and
-  `examples/stringBuilder.krb` (structs, `impl`, two trait impls, methods,
+  `examples/string_builder.krb` (structs, `impl`, two trait impls, methods,
   `Self`, method chaining, printing through `Display`) each produce output
   identical to Kirby's on Lua 5.1, LuaJIT and Lua 5.4. So does a loop that uses both `break` and `continue`, and
   a program that makes closures in a loop. ([A.2], [A.3])
@@ -115,18 +115,18 @@ Checked at `from_commit` ([Appendix A]):
    `impl` is for (`resolved_impl_targets.c`). ([A.5])
 3. **The two languages disagree in small, sharp places.** All of these were run:
 
-| Kirby                                                       | Lua, written the obvious way                                                         |
-| ----------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| `-5 % 3` is `-2`                                            | `-5 % 3` is `1`; `math.fmod(-5, 3)` is `-2`                                          |
-| `1.0 / 0.0` stops the program                               | `1 / 0` is `inf`                                                                     |
-| `@println(3.0)` shows `3`                                   | `print(3.0)` shows `3` (5.1, LuaJIT) or `3.0` (5.4)                                  |
-| `@number_to_string(1.0 / 3.0)` has 16 digits                | `tostring(1/3)` has 14 digits                                                        |
-| an array of `unit` holds `nil`s, and `@arr_len` counts them | `#` of a table with holes is 0 or 2, depending on version and layout                 |
-| closures made in a `for` loop share one variable (`3 3 3`)  | a numeric `for` gives each its own (`0 1 2`)                                         |
-| `a + b` joins two strings                                   | `"a" + "b"` is an error                                                              |
-| `i64` math that overflows stops the program                 | Lua 5.4 wraps around (`4611686018427387904 * 4` is `0`); 5.1 and LuaJIT give a float |
-| `-7 / 2` is `-3`                                            | `-7 / 2` is `-3.5`, and `math.floor(-7 / 2)` is `-4`                                 |
-| `pub` is checked when the program runs                      | a plain table has no privacy                                                         |
+| Kirby                                                      | Lua, written the obvious way                                                         |
+| ---------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| `-5 % 3` is `-2`                                           | `-5 % 3` is `1`; `math.fmod(-5, 3)` is `-2`                                          |
+| `1.0 / 0.0` stops the program                              | `1 / 0` is `inf`                                                                     |
+| `@println(3.0)` shows `3`                                  | `print(3.0)` shows `3` (5.1, LuaJIT) or `3.0` (5.4)                                  |
+| `@number_to_string(1.0 / 3.0)` has 16 digits               | `tostring(1/3)` has 14 digits                                                        |
+| a list of `unit` holds `nil`s, and `@list_len` counts them | `#` of a table with holes is 0 or 2, depending on version and layout                 |
+| closures made in a `for` loop share one variable (`3 3 3`) | a numeric `for` gives each its own (`0 1 2`)                                         |
+| `a + b` joins two strings                                  | `"a" + "b"` is an error                                                              |
+| `i64` math that overflows stops the program                | Lua 5.4 wraps around (`4611686018427387904 * 4` is `0`); 5.1 and LuaJIT give a float |
+| `-7 / 2` is `-3`                                           | `-7 / 2` is `-3.5`, and `math.floor(-7 / 2)` is `-4`                                 |
+| `pub` is checked when the program runs                     | a plain table has no privacy                                                         |
 
    All but the two integer rows have a rule that makes Lua behave like Kirby,
    and the rules are in [Proposed Changes]. The two integer rows wait on
@@ -162,7 +162,7 @@ Checked at `from_commit` ([Appendix A]):
 
 ### What it would look like
 
-Kirby's `examples/stringBuilder.krb`, and the Lua that the rules below produce
+Kirby's `examples/string_builder.krb`, and the Lua that the rules below produce
 for it. The Lua was written by hand and prints `Hello World` on Lua 5.1, LuaJIT
 and Lua 5.4, the same as Kirby does ([A.2]).
 
@@ -173,7 +173,7 @@ struct StringBuilder {
 
 impl StringBuilder {
     pub fun add(self, add: string): Self {
-        @arrPush(self.value, add);
+        @list_push(self.value, add);
 
         self
     }
@@ -374,7 +374,7 @@ fields, and `==` on structs through `impl Eq`. This needs the receiver types of
 with no signature, for one) goes through a support function that does what Kirby's VM does:
 look for a field first and a method second.
 
-Test first: `examples/stringBuilder.krb`, whose expected Lua is in [Proposed
+Test first: `examples/string_builder.krb`, whose expected Lua is in [Proposed
 Changes], and a test for each of the two call forms.
 
 #### Part 5: Arrays, strings and natives
@@ -553,7 +553,7 @@ for (var i = 0; i < 12; i = i + 1) {
 @println(log);
 var fs: [fun () => i64] = [];
 var j = 0;
-while (j < 3) { @arrPush(fs, fun (): i64 { j }); j = j + 1; }
+while (j < 3) { @list_push(fs, fun (): i64 { j }); j = j + 1; }
 @println(fs[0]());
 @println(fs[2]());
 ```
@@ -567,7 +567,7 @@ with both forms of `continue` ([A.3]).
 
 ```kirby
 let a: [unit] = [nil, nil, nil];
-@println(@arr_len(a));
+@println(@list_len(a));
 ```
 
 ###### Expected Outcome
@@ -965,12 +965,12 @@ CASES = [
     ("D: a number as text", "@println(@number_to_string(1.0 / 3.0));",
      [("obvious: tostring(1/3)", "print(tostring(1/3))"),
       ("rule: krt.numstr(1/3)", "print(krt.numstr(1/3))")]),
-    ("E: an array holding nil", "let a: [unit] = [nil, nil, nil]; @println(@arr_len(a));",
+    ("E: an array holding nil", "let a: [unit] = [nil, nil, nil]; @println(@list_len(a));",
      [("obvious: #{nil, nil, nil}", "print(#{nil, nil, nil})"),
       ("obvious: #{nil, 1, nil}", "print(#{nil, 1, nil})"),
       ("rule: {nil, nil, nil, n = 3}.n", "print(({nil, nil, nil, n = 3}).n)")]),
     ("F: closures made in a for loop",
-     "let fs: [fun () => i64] = []; for (var i = 0; i < 3; i = i + 1) { @arrPush(fs, fun (): i64 { i }); } @println(fs[0]()); @println(fs[1]()); @println(fs[2]());",
+     "let fs: [fun () => i64] = []; for (var i = 0; i < 3; i = i + 1) { @list_push(fs, fun (): i64 { i }); } @println(fs[0]()); @println(fs[1]()); @println(fs[2]());",
      [("obvious: numeric for",
        "local fs = {}; for i = 0, 2 do fs[#fs+1] = function() return i end end print(fs[1](), fs[2](), fs[3]())"),
       ("rule: one variable, while",
@@ -1048,7 +1048,7 @@ Kirby says:    0.3333333333333333
                                          JIT: 0.3333333333333333
                                          5.4: 0.3333333333333333
 === E: an array holding nil
-Kirby program: let a: [unit] = [nil, nil, nil]; @println(@arr_len(a));
+Kirby program: let a: [unit] = [nil, nil, nil]; @println(@list_len(a));
 Kirby says:    3
   obvious: #{nil, nil, nil}              5.1: 0
                                          JIT: 0
@@ -1060,7 +1060,7 @@ Kirby says:    3
                                          JIT: 3
                                          5.4: 3
 === F: closures made in a for loop
-Kirby program: let fs: [fun () => i64] = []; for (var i = 0; i < 3; i = i + 1) { @arrPush(fs, fun (): i64 { i }); } @println(fs[0]()); @println(fs[1]()); @println(fs[2]());
+Kirby program: let fs: [fun () => i64] = []; for (var i = 0; i < 3; i = i + 1) { @list_push(fs, fun (): i64 { i }); } @println(fs[0]()); @println(fs[1]()); @println(fs[2]());
 Kirby says:    3 | 3 | 3
   obvious: numeric for                   5.1: 0	1	2
                                          JIT: 0	1	2
@@ -1120,9 +1120,9 @@ wrap-around on Lua 5.4, and a float on 5.1 and LuaJIT.
 
 ### A.2 Two programs translated by hand
 
-Claims: `stringBuilder.krb` and `fizzbuzz.krb` translate with the rules and match Kirby on all three Luas.
+Claims: `string_builder.krb` and `fizzbuzz.krb` translate with the rules and match Kirby on all three Luas.
 
-`sb.lua` is the Lua shown in [Proposed Changes]. `fb.lua` is `fizzbuzz.krb` with the `limit` fixed at 15. `sb.krb` is `examples/stringBuilder.krb`, and `fb.krb` is `examples/fizzbuzz.krb` with `var limit = 15;` in place of the prompt.
+`sb.lua` is the Lua shown in [Proposed Changes]. `fb.lua` is `fizzbuzz.krb` with the `limit` fixed at 15. `sb.krb` is `examples/string_builder.krb`, and `fb.krb` is `examples/fizzbuzz.krb` with `var limit = 15;` in place of the prompt.
 
 ```lua
 local krt = require("krt")
@@ -1206,7 +1206,7 @@ for (var i = 0; i < 12; i = i + 1) {
 @println(log);
 var fs: [fun () => i64] = [];
 var j = 0;
-while (j < 3) { @arrPush(fs, fun (): i64 { j }); j = j + 1; }
+while (j < 3) { @list_push(fs, fun (): i64 { j }); j = j + 1; }
 @println(fs[0]());
 @println(fs[2]());
 ```
