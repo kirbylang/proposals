@@ -186,7 +186,7 @@ This plan is preliminary. It names the parts of the code that are expected to ch
 - [Lists Proposal] — a fixed size array `[T; n]` has its length in its type, so a pattern of the wrong length can be a compile error instead of a run time error. A list `[T]` keeps the run time check ([Q-array-mismatch]).
 - [Tuples Proposal] — tuple patterns build on it. It is built.
 - [Tuple Structs Proposal] — tuple struct patterns depend on it.
-- [Pattern Matching Proposal] — depends on this proposal. It reuses the pattern nodes and adds patterns that can fail, such as literals and enum variants.
+- [Pattern Matching Proposal] — depends on this proposal. It reuses the pattern nodes and adds patterns that can fail, such as literals and enum variants. It also takes on tracking which patterns can fail, what `let` does with one ([Q-refutable]), the names of the array pattern node and its instructions ([Q-pattern-names]), and where `..` can go ([Q-rest-position]).
 - [Enums Proposal] — an enum variant can not be taken apart by `let`, because the value might be a different variant. That is done with `match`.
 - [For-Each Proposal] — a pattern that cannot fail could replace the name in a loop head, as in `for ((key, value) in map)` ([Q-pattern]). The loop would use this proposal's pattern nodes and hidden temporary.
 - [Map Proposal] — a map's entries are pairs of key and value, which a tuple pattern takes apart.
@@ -452,6 +452,9 @@ These are both technical and non-technical terms used throughout the proposal.
 [Tuples Proposal]: ../tuples/PROPOSAL.md
 [Tuple Structs Proposal]: ../tuple-structs/PROPOSAL.md
 [Pattern Matching Proposal]: ../pattern-matching/PROPOSAL.md
+[Q-refutable]: ../pattern-matching/PROPOSAL.md#q-what-does-let-do-with-a-pattern-that-can-fail
+[Q-pattern-names]: ../pattern-matching/PROPOSAL.md#q-what-are-the-pattern-node-and-instruction-names-once-patterns-can-fail
+[Q-rest-position]: ../pattern-matching/PROPOSAL.md#q-where-can--go-in-a-pattern-and-can-it-have-a-name
 [Enums Proposal]: ../enums/PROPOSAL.md
 [Tooling Data Proposal]: ../tooling-support-data/PROPOSAL.md
 [Debugger Proposal]: ../debugger/PROPOSAL.md

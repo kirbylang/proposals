@@ -116,6 +116,20 @@ Patterns are the ones from the [Destructuring Proposal], plus patterns that can 
 
 A `match` should have an arm for every possible value, or the program should not compile. A name or `_` catches everything not handled before it. Whether this is an error, and how it works for each type, is [Q-exhaustive].
 
+### Patterns that can fail
+
+The destructuring work already has a pattern that can fail: a pattern for a list or an array, `[a, b]`. For a fixed size array `[T; n]` the checker knows the length, so a pattern of the wrong length is a compile error. For a list `[T]` the length is only known at run time, so `let [a, b] = list;` stops the program with `Expected a list with 2 items, got a list with 3 items.` if the list is the wrong length. A pattern can also end with `..` to fit a value with at least that many items, as in `[a, b, ..]`.
+
+That is the only case today, and the compiler does not have a name for it. The type checker sets a flag on the array pattern node (`checkLength`), and the compiler emits one of two instructions that stop the program when the length is wrong (`OP_CHECK_LENGTH` and `OP_CHECK_MIN_LENGTH`). Enum variants and literals will also be able to fail, and `match` needs a different reaction to a failure: it tries the next arm instead of stopping.
+
+The work this adds to this proposal:
+
+- The type checker works out whether each pattern can fail, and keeps that on the pattern node, so the compiler asks "can this fail?" and not "is this an array pattern with a flag?".
+- The compiler has two families of instructions for a failing part. One stops the program, for `let` and `var`. The other tests, and the arm jumps to the next one when the test is false, for `match`. The first family exists (`OP_CHECK_LENGTH`, `OP_CHECK_MIN_LENGTH`). The second does not.
+- What `let` and `var` do with a pattern that can fail is [Q-refutable].
+- The names of the pattern node and the instructions are [Q-pattern-names].
+- Where `..` can go, and whether it can have a name, is [Q-rest-position].
+
 ### Goals and Non Goals
 
 What this proposal covers:
@@ -125,6 +139,7 @@ What this proposal covers:
 - The destructuring patterns, and enum variant patterns, in `match` arms
 - Type checking the patterns against the value, and the arms against each other
 - Checking that every case is handled
+- Knowing which patterns can fail, and reacting to a failure by trying the next arm
 - Compiling to the instructions Kirby already has where possible
 
 The following is intentionally left out of scope for this proposal:
@@ -146,17 +161,20 @@ This plan is preliminary. It names the parts of the code that are expected to ch
 #### Part 2: Parser and AST
 
 - A `NODE_MATCH` node holding the value and a list of arms, each a pattern and an expression. It is read as a prefix expression, the same way `if` is.
-- The pattern nodes come from [Destructuring Proposal] Part 1, plus new kinds for literals, the placeholder, and variants.
+- The pattern nodes come from [Destructuring Proposal] Part 1, plus new kinds for literals, the placeholder, and variants. Whether the existing names are kept is [Q-pattern-names].
 
 #### Part 3: Type checker
 
 - Infer the type of the value. Check each pattern against it. A literal must have the value's type, a name takes the value's type, and a placeholder takes anything.
 - Check each arm's expression, with the pattern's names in scope, and require one type across all arms. When the `match` has an expected type, whether the arms are checked against it is [Q-arms-expected].
 - Check that every case is handled ([Q-exhaustive]).
+- Work out whether each pattern can fail, and keep it on the node. This replaces the `checkLength` flag on the array pattern node. Whether a plain `let` may have a pattern that can fail is [Q-refutable].
+- A pattern for a fixed size array of the wrong length is a compile error in `let`. What it is in a `match` arm is part of [Q-refutable].
 
 #### Part 4: Compiler
 
 - Keep the value in a hidden temporary, shared with the destructuring work. Compile each arm as a test followed by a jump: a literal test is `OP_EQUAL` and `OP_JUMP_IF_FALSE`, and the names in a pattern become locals that only exist inside the arm. The result is left on the stack like an `if` expression.
+- A part of a pattern that can fail compiles to a test that leaves a `bool` or jumps to the next arm, as its own family of instructions beside the ones that stop the program ([Q-pattern-names]). The destructuring work already reads the items of a list or array with `OP_GET_FIXED_INDEX`, whose index is in the instruction, and those instructions are shared.
 - Patterns for enum variants and for values inside them need new instructions. Those come with the [Enums Proposal].
 - If no arm fits, the program stops with a run time error. The checker should make that impossible for a well formed `match`.
 
@@ -176,11 +194,11 @@ This plan is preliminary. It names the parts of the code that are expected to ch
 
 ### Related Proposals
 
-- [Destructuring Proposal] — this proposal depends on it. The patterns and their AST nodes are shared. It also settles the meaning of `_` for patterns ([Q-wildcard]). Its question about array patterns that do not fit ([Q-array-mismatch]) has a natural answer here: in a `match` an arm that does not fit just falls through to the next.
+- [Destructuring Proposal] — this proposal depends on it. The patterns and their AST nodes are shared. It also settles the meaning of `_` for patterns ([Q-wildcard]). Its question about array patterns that do not fit ([Q-array-mismatch]) has a natural answer here: in a `match` an arm that does not fit just falls through to the next. What `let` does with a pattern that can fail is [Q-refutable], and the names its patterns and instructions have are [Q-pattern-names].
 - [Enums Proposal] — the main reason for this proposal. An enum with values inside a variant cannot be used without it. Fieldless enums can be used with `==` alone.
 - [Tuples Proposal] and [Tuple Structs Proposal] — their patterns depend on them.
 - [Unimplemented Proposal] — `???` type-checks only where an expected type exists, and `if` branches are not such a place. Whether arms are one is [Q-arms-expected].
-- [Lists Proposal] — an array pattern has a fixed length. It always fits a fixed size array `[T; n]` of that length, and a list `[T]` always needs a catch-all.
+- [Lists Proposal] — a pattern for a list or array has a fixed length, or at least that length when it ends with `..`. It always fits a fixed size array `[T; n]` of that length, or one that is long enough with `..`, and a list `[T]` always needs a catch-all. The syntax `[a, b]` stands for both types, as the literal `[1, 2]` does, and that is why naming the pattern is hard ([Q-pattern-names]).
 - [Generic Types Proposal] — matching an `Option[T]` needs generic enums. A literal pattern compares with `==`, so it depends on how `==` behaves (10.4 there).
 - [Sized Number Types Proposal] — Closed. A whole number literal takes the expected kind where its value fits, and is an `i64` otherwise. A literal pattern like `1` should follow the same rule and take the kind of the value being matched, so `1` matches a `u8` or an `f64`.
 - [Macros Proposal] — macros are described as ordinary Kirby code working on syntax as data. `match` and enums would be the natural way to write that code.
@@ -327,7 +345,7 @@ Compile error. Exit code 65. Today this program compiles, so the change is docum
 ##### NEW: tests/run/match/match_destructure_array.krb
 
 ```kirby
-let values = [1, 2];
+let values: [i64] = [1, 2];
 
 @println(match (values) {
   [a, b] => a + b,
@@ -337,7 +355,23 @@ let values = [1, 2];
 
 ###### Expected Outcome
 
-Prints `3`. Needs the [Destructuring Proposal]. An array with a different length takes the `_` arm.
+Prints `3`. Needs the [Destructuring Proposal]. A list with a different length takes the `_` arm. The type is written out because `[1, 2]` on its own is an array `[i64; 2]`, whose length the checker knows, so there the `_` arm could never be reached.
+
+##### NEW: tests/run/match/match_destructure_array_rest.krb
+
+```kirby
+let values: [i64] = [1, 2, 3];
+
+@println(match (values) {
+  [a, b, c, d, ..] => a + b + c + d,
+  [a, ..] => a,
+  _ => 0,
+});
+```
+
+###### Expected Outcome
+
+Prints `1`. Needs the [Destructuring Proposal]. The first arm needs at least four items, so it does not fit and the match tries the next arm instead of stopping the program.
 
 ##### NEW: tests/run/match/match_destructure_struct.krb
 
@@ -432,6 +466,58 @@ Kirby's checker has two modes: inferring a type with no context, and checking ag
 
 Options: (a) Infer every arm and require them to be equal, the same as `if`. It is simpler, but `???` is an error in an arm, which is exactly where a stub for an unfinished case is wanted. (b) When the `match` has an expected type, such as a function's declared return type, check each arm against it. `???` then works in an arm. (b) would raise the same question for `if` too.
 
+### **Q:** What does `let` do with a pattern that can fail?
+
+<!-- [Q-refutable]: #q-what-does-let-do-with-a-pattern-that-can-fail -->
+
+**Status:** Open
+
+Today, `let [a, b] = list;` is allowed for a list, and stops the program if the length is wrong. That is how Python and Elixir work. Rust and Gleam are stricter: a plain `let` only takes a pattern that always fits, and a pattern that can fail goes through `match`, `if let` or `let ... else` in Rust, or `let assert` in Gleam, which stops the program on failure. C++ only allows structured bindings of an array with the right size, and checks it at compile time.
+
+This matters more once enums arrive. `let Shape::Circle(radius) = shape;` can fail whenever `shape` is another variant. The same question applies to a literal in a pattern, such as `let 0 = count;`, which has no use in a `let`.
+
+Options: (a) Keep the destructuring behavior for lists, and reject every other pattern that can fail in a plain `let`. Enum variants and literals would need `match`. Lists keep working in a `let`, and the language has a rule with one exception. (b) Reject every pattern that can fail in a plain `let`, as Rust does. Lists could then be taken apart only in `match`, or through `let ... else` or `if let` if those are added, which this proposal leaves out. The rule is simple, and `let [first, second] = line.split(",");` stops working. (c) Allow it everywhere, with a marker such as `let assert [a, b] = list;` or the Rust form `let [a, b] = list else { ... };`. (c) makes the failure visible where it is written. `assert` is also a native function name (`@assert`), and a variable named `assert` is valid today, so the parser would have to treat it as a word only after `let` or `var`.
+
+A smaller point in `match`: for a fixed size array, a pattern of the wrong length can never fit. It could be a compile error, as in `let`, or it could be allowed and never match, so a `match` over several lengths does not need the pattern removed. The first is what Rust does for a fixed size array.
+
+The lean so far is not to add `let assert`, and to follow Rust for enums: a plain `let` rejects an enum variant pattern. Nothing is decided.
+
+### **Q:** What are the pattern node and instruction names once patterns can fail?
+
+<!-- [Q-pattern-names]: #q-what-are-the-pattern-node-and-instruction-names-once-patterns-can-fail -->
+
+**Status:** Open
+
+The destructuring work names things by the first type that used them:
+
+- `NODE_PATTERN_ARRAY` and `PatternArrayNode` match a list or an array, written `[a, b]`. They copy `NODE_ARRAY`, the literal `[1, 2]`, which becomes a list or an array depending on the expected type. The parser cannot tell which, because the syntax is the same, so one node is needed, and the name has the same problem for the literal.
+- `OP_CHECK_LENGTH` and `OP_CHECK_MIN_LENGTH` stop the program if a list or array has the wrong length. They do not say that, and "check" could mean a test that gives a `bool`.
+- `OP_GET_FIXED_INDEX` reads the item at an index that is in the instruction, from a list or an array. It is named like `OP_GET_INDEX`, whose index comes from the stack. It is not part of this question.
+
+The names `NODE_PATTERN_LIST_OR_ARRAY` and `NODE_PATTERN_SEQUENCE` were considered. The first fixes the node to two types, so it would be wrong if a third kind of value is added that is read by position. The second is how Python names it, but "sequence" is not a word Kirby uses anywhere, and strings could count as one. A name from the syntax, `NODE_PATTERN_BRACKET`, stays correct, but the other patterns are named after what they match. No name was clearly better, so the destructuring work kept `NODE_PATTERN_ARRAY`, and a comment on the node says it matches lists and arrays.
+
+This is a sign of a bigger design point, not just a naming problem: one syntax stands for two types, and the pattern has no property for "can this fail". Both are better named once this proposal adds that property.
+
+Options: (a) Keep the names, with a comment. It is the smallest change and stays consistent with `NODE_ARRAY`. (b) Rename the pattern node to a name that does not mention a type, and rename `NODE_ARRAY` the same way, in one change. (c) Name the instructions by what they do when a pattern fails: `OP_EXPECT_LENGTH` and `OP_EXPECT_MIN_LENGTH` to stop the program, and `OP_TEST_LENGTH` and `OP_TEST_MIN_LENGTH` to leave a `bool` for `match`. Python names its test instructions `MATCH_*` (`MATCH_SEQUENCE`), and the JVM's `checkcast` uses "check" for something that fails. No other VM seen uses "expect" or "assert" in an instruction, so that part is a choice, not a convention.
+
+The lean is (a) until this proposal is built, and then (c) together with the property for "can fail", because the names would then follow from it.
+
+### **Q:** Where can `..` go in a pattern, and can it have a name?
+
+<!-- [Q-rest-position]: #q-where-can--go-in-a-pattern-and-can-it-have-a-name -->
+
+**Status:** Open
+
+The destructuring work lets a list or array pattern end with `..`, as in `[a, b, ..]`. It has to be the last item and it has no name. Both limits come from what the compiler can do, not from the design:
+
+- `..` at the start or in the middle, as in `[first, .., last]`, means `last` is at the position `length - 1`. For an array the checker knows the length. For a list it is only known at run time, so reading from the end needs another instruction, such as one that reads at an index counted from the end.
+- A name for the rest, such as `[first, ..rest]` or `rest @ ..`, has to build a new list or array from the leftover items, and the type of the new value has to be decided. For a list it is a list. For an array `[T; n]` it is an array of length `n` minus the items named, which needs the type system to do arithmetic on lengths.
+- `..` in a tuple or struct pattern is not allowed today. For a struct it would mean "ignore the other fields", which [Q-partial] in the [Destructuring Proposal] left as a list of every field for now.
+
+In `match`, an arm like `[first, ..]` needs "at least one item" to fit, so it is the natural way to take a list apart one item at a time, for example `[] => ..., [first, ..rest] => ...`. That is the main reason to want a name for the rest.
+
+Options: (a) Keep the limits until a use needs more. (b) Allow `..` anywhere, with the instruction that counts from the end. (c) Also allow a name for the rest. (c) makes more sense once lists can be built from a slice of another list, which the [Lists Proposal] does not describe yet.
+
 ### **Q:** Is `match` a reserved word?
 
 <!-- [Q-keyword]: #q-is-match-a-reserved-word -->
@@ -456,6 +542,8 @@ These are both technical and non-technical terms used throughout the proposal.
 - **Pattern**: A description of the shape of a value, written with names where the pieces should go. See the [Destructuring Proposal].
 - **Fit**: A pattern fits a value when the value has the shape the pattern describes.
 - **Placeholder**: The pattern `_`, which fits any value and does not name it.
+- **Can fail**: A pattern can fail if some values of the right type do not fit it. A list pattern can fail because lists have different lengths. Also called refutable.
+- **Rest**: The marker `..` at the end of a list or array pattern. It takes any items that are left.
 - **Handling every case**: A `match` handles every case when every possible value fits at least one arm. Also called being exhaustive.
 - **Variant**: One of the named alternatives of an enum. See the [Enums Proposal].
 - **Value being matched**: The expression right after `match`.
@@ -496,6 +584,7 @@ These are both technical and non-technical terms used throughout the proposal.
 
 [Q-wildcard]: ../destructuring/PROPOSAL.md#q-is-the-underscore-a-placeholder-in-patterns
 [Q-array-mismatch]: ../destructuring/PROPOSAL.md#q-what-happens-when-an-array-pattern-does-not-fit
+[Q-partial]: ../destructuring/PROPOSAL.md#q-must-a-pattern-list-every-field-and-every-item
 [Q-variant-access]: ../enums/PROPOSAL.md#q-how-is-a-variant-written-and-what-else-shares-its-name
 [Q-keyword-in]: ../for-each/PROPOSAL.md#q-is-in-a-reserved-word
 [Q-downcast]: ../trait-types/PROPOSAL.md#q-can-the-original-type-be-recovered-from-a-trait-typed-value
@@ -513,3 +602,6 @@ These are both technical and non-technical terms used throughout the proposal.
 [Q-arm-syntax]: #q-what-are-the-details-of-arm-syntax
 [Q-arms-expected]: #q-are-arms-checked-against-the-type-the-match-is-expected-to-have
 [Q-keyword]: #q-is-match-a-reserved-word
+[Q-refutable]: #q-what-does-let-do-with-a-pattern-that-can-fail
+[Q-pattern-names]: #q-what-are-the-pattern-node-and-instruction-names-once-patterns-can-fail
+[Q-rest-position]: #q-where-can--go-in-a-pattern-and-can-it-have-a-name
