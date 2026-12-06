@@ -85,7 +85,7 @@ fun describe(n: i64): string {
 }
 ```
 
-This does not run today. The syntax of the type name is [Q-name].
+This does not run today. The type is written `never` ([Q-name]).
 
 ### Goals and Non Goals
 
@@ -108,12 +108,12 @@ This plan is preliminary.
 
 #### Part 1: The type
 
-- A new type kind that `typesEqual` and the printing of types know. Where it is accepted instead of an expected type is [Q-subtype].
+- A new type kind that `typesEqual` and the printing of types know. It is accepted wherever a type is expected, and left out when a type is inferred from several arms ([Q-subtype]).
 - A function declared to return it has to end every path with something that is `never`. A path that can reach the end of the function, or a `return`, is a compile error.
 
 #### Part 2: Replacing the special case
 
-- `@panic` gets the type, in `src/native.c`. `@assert` stays as it is ([Q-assert]).
+- `@panic` gets the type, in `src/native.c`. `@assert` stays `unit` ([Q-assert]).
 - `typchkIsPanicCall` is replaced by a question about a call's type. `typchkAlwaysJumps`, `typchkAlwaysYields`, `typchkCheckIfAlwaysReturns` and `daaCheckAssignmentStmt` ask the same question, so a function of the program's own works without more changes.
 - The tests named `native_fn_panic_*` in `tests/run/native_functions/` keep passing with no change in their output.
 
@@ -126,7 +126,7 @@ This plan is preliminary.
 ### Existing Syntax Or Behavior
 
 - `@panic` changes type from `(string) -> unit` to `(string) -> never`. A program that uses its result as a `unit` is the only one affected. `var x = @panic("a");` is a `unit` today.
-- The type name becomes a reserved name, or a name that only means something in a type ([Q-name]).
+- `never` becomes a reserved word ([Q-name]), as `match` did. A program with a variable called `never` stops compiling, and the change is a **Breaking** entry in `docs/CHANGELOG.md`.
 
 ### Related Proposals
 
@@ -208,27 +208,51 @@ Compiles, because the `fail` arm is `never` and the `match` is a `string`. Then 
 
 <!-- [Q-name]: #q-what-is-the-type-called -->
 
-**Status:** Open
+**Status:** Answered
 
-Options: (a) A word, such as `never`. It is easy to read. It has to be reserved or made a name that only means something in a type, because `never` is a valid variable name today. (b) A symbol, such as Rust's `!`. It needs a new token. (c) Reuse `unit` for functions that never return, and keep a special case. It is what Kirby does today for `@panic`.
+Options: (a) A word, `never`. It has to be reserved, because `var never = 3;` compiles today (verified). (b) A symbol, `!`. A `!` token already exists (`!` and `!=` in `src/scanner.c`), so no new token is needed, and in a type position it is not ambiguous. (c) Reuse `unit` for functions that never return, and keep a special case. It is what Kirby does today for `@panic`.
 
-Other languages: Rust writes `!` (from memory, not read for this proposal), TypeScript writes `never` and Scala and Kotlin write `Nothing` (from memory). None was read for this proposal.
+Other languages, read for this proposal:
+
+- Rust writes `!`, "a type with no values", and expressions of type `!` can be coerced into any type. It also writes `Result<u32, !>` for a result that cannot fail. [Rust reference](https://doc.rust-lang.org/reference/types/never.html).
+- TypeScript writes `never`, a subtype of every type. A function expression that only throws is inferred as `never`, and a function declaration has to be annotated. [Marius Schulz](https://mariusschulz.com/blog/the-never-type-in-typescript), a blog and not the specification.
+- Swift writes `Never`. `Result<Int, Never>` always succeeds, and a `switch` over it is exhaustive without the failure case. [Apple docs](https://developer.apple.com/documentation/swift/never.md).
+- PHP writes `never` as a return type. A `return` in it is a compile error, and reaching the end is a `TypeError`. It is called the bottom type. [PHP manual](https://www.php.net/manual/en/language.types.never.php).
+- Dart writes `Never`, and the static type of `throw e` is `Never`. [Dart null safety specification](https://github.com/dart-lang/language/blob/master/accepted/2.12/nnbd/feature-specification.md).
+- Python has `Never` and `NoReturn`, with the same meaning. [typing specification](https://typing.python.org/en/latest/spec/special-types.html).
+- Kotlin writes `Nothing`, a subtype of all other types, and `TODO()` has it. [CommonsWare](https://commonsware.com/Kotlin/pages/chap-nothing-001), a book site and not the Kotlin documentation.
+- Zig writes `noreturn`, the type of `break`, `continue`, `return`, `unreachable` and `while (true) {}`. Its error unions are `E!T`, so its bare `!` is not never. [Zig documentation](https://ziglang.org/documentation/master/), the first 100,000 of 568,211 characters.
+- Scala's `Nothing` was not confirmed.
+
+#### Answer
+
+`never`, December 2026. The owner noted that a bare `!` may come into the type space later, with `T ! E` as shorthand for `Result[T, E]`, so both looked reasonable. `never` reads well in `i64 ! never` for a result that cannot fail and does not use a lone punctuation mark as a return type, and it leaves `!` free for the `Result` shorthand. It becomes a reserved word, as `match` did, and the change is a **Breaking** entry in `docs/CHANGELOG.md`.
 
 ### **Q:** Is `never` accepted where any type is expected?
 
 <!-- [Q-subtype]: #q-is-never-accepted-where-any-type-is-expected -->
 
-**Status:** Open
+**Status:** Answered
 
 Kirby compares types by exact equality, with one exception for whole number literals. A `never` that is accepted anywhere would be the second exception, and the first real subtype rule. Options: (a) Accept it wherever a type is expected, and leave it out when a type is inferred from several arms. (b) Accept it only as a statement, a `return` value, and an arm of a `match` or an `if`.
+
+Rust, TypeScript and Kotlin accept it wherever another type is expected (see [Q-name]). PHP allows it as a return type.
+
+#### Answer
+
+(a), December 2026. `let n: i64 = fail("x");` and `0 => fail("x")` in a `match` of `i64` both compile. Where a type is inferred from several arms or branches, the ones that are `never` are left out, and an `if` or `match` whose every arm is `never` is `never`.
 
 ### **Q:** Is a failed `@assert` `never`?
 
 <!-- [Q-assert]: #q-is-a-failed-assert-never -->
 
-**Status:** Open
+**Status:** Answered
 
-`@assert(cond, "message")` stops the program only when `cond` is false, so the call itself returns. Only `@panic` is `never`. The question is whether a call like `@assert(false, "x")` should be recognised as `never`. A constant false condition is rare, so the lean is no.
+`@assert(cond, "message")` stops the program only when `cond` is false, so the call itself returns. Only `@panic` is `never`. The question is whether a call like `@assert(false, "x")` should be recognised as `never`. A constant false condition is rare.
+
+#### Answer
+
+No, decided while writing this proposal as a small matter. `@assert` stays `(bool, string) -> unit`, and a function that ends with `@assert(false, "x")` still needs a `return` or `@panic`.
 
 ## Glossary
 
