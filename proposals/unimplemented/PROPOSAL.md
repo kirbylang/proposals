@@ -27,11 +27,10 @@ sum(1, 2); // Panics: NotImplemented
 Kirby has no idiom for "this function is declared but not written yet." The
 only current workaround is `@panic`, and it has two problems:
 
-1. **It doesn't produce a value.** `@panic` has the native signature
-   `(string) -> unit` (`src/native.c`), so it cannot stand in for the
-   declared return type. The body must still produce a value of the declared
-   type on every path (`typchkCheckIfBodyProducesDeclaredValue` in
-   `src/typecheck.c`), so the workaround requires a dead placeholder value:
+1. **It used to need a dead value.** `@panic` was typed `(string) -> unit`,
+   so it could not stand in for the declared return type, and the body had to
+   produce a value of that type on every path
+   (`typchkCheckIfBodyProducesDeclaredValue` in `src/typecheck.c`):
 
    ```kirby
    fun sum(a: f64, b: f64): f64 {
@@ -40,7 +39,17 @@ only current workaround is `@panic`, and it has two problems:
    }
    ```
 
-   Since the [pattern matching](../pattern-matching/PROPOSAL.md) proposal was built, a call to `@panic` ends a path as a special case in the checker, so the dead value is no longer needed after it (`typchkIsPanicCall`). The type is still `(string) -> unit`, and `???` still needs an expected type. The [never type](../never-type/PROPOSAL.md) proposal is the general fix. It types `@panic` as `never`, so a call to it fits any type and ends a path, and it types `???` as `never` too once `???` is built (its Part 3).
+   That is no longer so. `@panic` is typed `never` since the
+   [never type](../never-type/PROPOSAL.md) was built ([PR #253]), so this
+   compiles with no dead value (verified):
+
+   ```kirby
+   fun sum(a: f64, b: f64): f64 {
+     @panic("TODO: implement sum");
+   }
+   ```
+
+   What is left of this problem is that a stub written with `@panic` is a call with a message of its own, and not a marker that tools and readers can search for (problem 2). `???` is typed `never` like `@panic`, so it fits any type and ends a path. That was Part 3 of the never type proposal, and moved here when that proposal was closed ([§4](#4-type-checker--is-never)).
 
 2. **The message is ad hoc.** There is no standard name for the
    "not implemented yet" failure, so every stub invents its own string.
@@ -103,47 +112,40 @@ static AstNode *unimplemented_(Parser *parser, bool canAssign) {
 PREC_OR}`.)
 
 `???` is an atom: it parses anywhere an expression is allowed and composes
-with infix operators on its right (`??? + 1.0` parses; the type checker
-rejects it, see §4). No postfix behavior is needed.
+with infix operators on its right (`??? + 1.0` parses, and the type checker
+gives it the type `never`, see §4). No postfix behavior is needed.
 
 ### 3. AST: `NODE_UNIMPLEMENTED`
 
 - New `NodeKind` value in `src/ast.h` (before the `NODE_COUNT` sentinel).
   No payload — the node carries no data.
 - `print_ast()` in `src/ast.c` prints `unimplemented`.
-- The definite-assignment pass (`src/definite_assignment.c`) needs no change:
-  its switches fall through to `default: break;` for unknown expression
-  kinds, and `???` assigns nothing.
+- The definite-assignment pass (`src/definite_assignment.c`) falls through to
+  `default: break;` for unknown expression kinds, and `???` assigns nothing.
+  It does need to know that `???` ends a path, as a call to a `never`
+  function does, so `var label: string; if (ready) { label = "go"; } else
+{ ???; }` can use `label` afterwards. That is `typchkIsNeverCall()` (§4).
 
-### 4. Type checker: check-position only
+### 4. Type checker: `???` is `never`
 
-Kirby's checker is two-moded: `typchkInfer(env, node)` (no context) and
-`typchkCheck(env, node, expected)` (with an expected type). `???` has no
-type of its own; it type-checks **only where an expected type exists**. This
-is the conservative version of Scala's `Nothing` — instead of adding a
-bottom type to the type system, `???` is special-cased in the check entry
-point:
+Kirby now has a bottom type, `never` ([PR #253]). It is accepted wherever any
+other type is expected, and a call to a function that returns it ends a path
+(`typchkIsNeverCall`, `typchkAlwaysJumps` and `daaCheckAssignmentStmt`). `???`
+gets the same type, so no check that depends on an expected type is needed:
 
-`typchkCheck()` in `src/typecheck.c` (at the top, before the lambda/array
-special cases):
+- `typchkInfer()` returns `typeNever()` for `NODE_UNIMPLEMENTED`.
+- `typchkAlwaysJumps()`, `typchkAlwaysYields()` and
+  `typchkCheckIfAlwaysReturns()` treat `NODE_UNIMPLEMENTED` as they treat a
+  call that never returns, so `{ ??? }` needs no value after it.
+- `typchkIsNeverCall()` is what definite assignment asks. It reads the
+  `neverReturns` flag on a `CallNode`, and `???` is not a call, so it answers
+  true for `NODE_UNIMPLEMENTED` too (§3).
 
-```c
-if (node->kind == NODE_UNIMPLEMENTED) {
-  if (expected == NULL) {
-    typchkErrorAtNode(node,
-                      "'???' needs an expected type here. Add a type "
-                      "annotation (e.g. a return type) so its type is "
-                      "known.");
-    return false;
-  }
-  return true;
-}
-```
+The first version of this proposal made `???` type-check **only where an
+expected type exists**, because Kirby had no bottom type, and `var x = ???;`
+was to be the error `'???' needs an expected type here.` That limit is gone.
 
-`typchkInfer()` gains a matching case that reports the same error and
-returns `NULL`.
-
-**Positions that type-check** (an expected type is available):
+**Positions that type-check** (all of them, since `never` fits any type):
 
 - Body of a function or lambda with a declared or expected return type, via
   `typchkCheckBlockContents(env, block, expectedValueType)` — the issue's
@@ -156,16 +158,17 @@ returns `NULL`.
 - Lambda whose annotated function type supplies the return type:
   `var f: fun (f64) => f64 = fun (x: f64) { ??? };` ✓
 
-**Positions that are compile errors** (no expected type):
+**Positions that also type-check now**, where the first version refused `???`
+for lack of an expected type:
 
-- `var x = ???;` (unannotated initializer)
-- `print ???;`
+- `var x = ???;` (unannotated initializer). `x` is `never`, as for
+  `let v = fail("x");`: nothing can be stored in it.
+- `@println(???);`
 - `fun f() { ??? }` (function without a return type annotation)
-- `??? + 1.0` (binary operands are inferred without context)
-- `if/else` branches (branch types are inferred, not checked against an
-  expectation)
-
-The error message directs the user to the fix (add the annotation).
+- `??? + 1.0`. Arithmetic with a `never` operand is `never`, and the other
+  operand is still checked.
+- `if/else` branches. A branch that is `never` is left out when the type of
+  the `if` is worked out.
 
 **"Must return on every path":** `typchkCheckIfBodyProducesDeclaredValue()`
 already treats a block with a trailing value as returning on every path, so
@@ -244,7 +247,7 @@ directory:
 | `unimplemented_function.krb`         | the issue's example                           | `.err`: `NotImplemented` + stack trace; `.exit`: `70`; `.out`: empty                                             |
 | `unimplemented_message.krb`          | call a stub; compare the runtime message      | message is exactly `NotImplemented` (modeled on `native_functions/native_fn_panic_call_message_is_verbatim.krb`) |
 | `unimplemented_annotated_var.krb`    | `var x: f64 = ???;` compiles; using it panics | exit `70`                                                                                                        |
-| `unimplemented_missing_type.krb`     | `var x = ???;`                                | compile error at the `???`, exit `65`                                                                            |
+| `unimplemented_untyped_var.krb`      | `var x = ???;` compiles; using it panics      | exit `70`; `x = 3;` after it is `Expected never, got i64. 'x' is never.`                                         |
 | `unimplemented_statement.krb`        | bare `???;` marker compiles                   | compiles; panics if executed                                                                                     |
 | `unimplemented_nullish_coexists.krb` | `a ?? b` still lexes/parses as nullish        | guards the maximal-munch boundary                                                                                |
 
@@ -254,7 +257,8 @@ directory:
   a lone `?` still errors.
 - Parser: `???` parses as a primary; `??? + 1.0` parses as a binary
   expression.
-- Type checker: accepted with an expected type; error without one.
+- Type checker: `???` is `never`, in every position (function body, `return`,
+  initializer, operand, `if` branch).
 
 ## Impacts
 
@@ -296,8 +300,8 @@ directory:
    compatible with every type in comparisons. More powerful (`??? + 1.0`
    type-checks, `var x = ???` yields `x: Nothing`), but Kirby's checker
    compares types by exact equality with no subtyping lattice, so this
-   touches `typesEqual()`, type printing, and every type switch. A viable
-   follow-up if the conservative design proves limiting (Open Question 2). The [never type](../never-type/PROPOSAL.md) proposal adds this type as `never`, and it is built on the `never-type` branch except for `???` itself.
+   touches `typesEqual()`, type printing, and every type switch. This is
+   the design now. The [never type](../never-type/PROPOSAL.md) proposal added the type as `never` ([PR #253]), and `???` is typed with it (§4).
 4. **A macro.** Kirby has no macros yet (they are in `docs/CHANGELOG.md`
    Future State); a built-in is simpler and available sooner.
 
@@ -310,13 +314,12 @@ directory:
    exits `70`; the REPL prints `Runtime Error!` and stays alive)? The
    proposal uses bare `NotImplemented` + immediate exit, matching `@panic`;
    the stack trace identifies the location either way.
-2. **Inference positions.** The proposal makes `var x = ???;`,
-   `print ???;`, etc. compile errors, forcing an annotation. Alternatives:
-   treat `???` as `unit` there (simple but misleading) or as a bottom type
-   (Alternative 3).
+2. **Inference positions.** Answered: `???` is a bottom type (Alternative 3).
+   `var x = ???;` and `print ???;` compile, as the never type proposal's
+   rules for a `never` value say.
 3. **Bare `???;` statement.** Should a standalone `???;` be allowed as a
-   TODO marker (proposed: yes, §4) or restricted to expression positions
-   that have an expected type?
+   TODO marker (proposed: yes, §4)? It is a statement that ends the
+   path, like a call to `@panic`.
 4. **Naming.** `NODE_UNIMPLEMENTED` with `OP_NOT_IMPLEMENTED` mixes
    prefixes; unify on `NODE_UNIMPLEMENTED`/`OP_UNIMPLEMENTED` or
    `NODE_NOT_IMPLEMENTED`/`OP_NOT_IMPLEMENTED`?
@@ -324,3 +327,5 @@ directory:
    could host both `???` and `@panic`/`@assert`, unifying the
    runtime-error path. Out of scope here, but worth keeping in mind when
    adding the opcode.
+
+[PR #253]: https://github.com/kirbylang/kirbylang/pull/253

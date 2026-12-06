@@ -101,7 +101,10 @@ The following is intentionally left out of scope for this proposal:
 - **Style.** Layout is the [Formatter Proposal]. Names are the [Style Guide
   Proposal], and a rule that checks them is a later rule ([Q-names]).
 - **More rules.** Unused variables, unused functions and the like are not
-  proposed. They would be separate rules once this one works.
+  proposed. They would be separate rules once this one works. Code that can
+  never run is another: a statement after a call to a function that returns
+  `never` (`@panic`, `@exit` or one of the program's own) compiles with no
+  message ([Never Type Proposal]).
 - **Making a warning an error in the compiler.** The compiler stays as it is.
 
 ### The command
@@ -274,6 +277,7 @@ These are both technical and non-technical terms used throughout the proposal.
 <!-- Proposals -->
 
 [Formatter Proposal]: ../formatter/PROPOSAL.md
+[Never Type Proposal]: ../never-type/PROPOSAL.md
 [Style Guide Proposal]: ../style-guide/PROPOSAL.md
 [Mut Proposal]: ../mut/PROPOSAL.md
 [Language Server Proposal]: ../language-server/PROPOSAL.md

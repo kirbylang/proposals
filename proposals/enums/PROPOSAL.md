@@ -216,6 +216,7 @@ enum Option[T] {
 - `Option[T]` and `Result[T, E]` are the two the sketch names. Where they are defined is [Q-option-home], and how `Option[T]` relates to `nil` is [Q-option-nil]. How `Result` is used, which natives return it, and the `?` operator are in the [Result Proposal].
 - `??` accepts an `Option[T]` on the left and a `T` on the right, and gives a `T`: `None` takes the right side. This is the answer to [Q-option-nil].
 - Part C depends entirely on the [Generic Types Proposal]. It is listed here so Parts A and B are designed so it can follow.
+- A `match` on an enum of `never`, such as `Maybe[never]`, may or may not have to cover the variant that holds it ([Q-never-match]). `never` is built ([Never Type Proposal]), and a variant built from a `never` value should be `never` itself ([Q-literals]).
 - Once `Option[T]` exists, the natives that the changelog lists as pending it (`@argv`, `@prompt`, `@stdin`, `@str_index_of`) could be given types.
 - Part C also removes `nil` ([Q-option-nil]). `@argv`, `@prompt` and `@stdin` return an `Option[T]` where they return `nil` today, and `@is_nil` is removed. `unit` loses its `Display` impl at the same time ([Q-unit-methods]). C code has to be able to build an `Option` for this, which bears on [Q-option-home].
 - The sketch lists `Err` before `Ok` in `Result`, where Rust lists `Ok` first. The order only matters to a program if the enum has numbers ([Q-discriminants]).
@@ -310,6 +311,7 @@ This plan is preliminary. It names the parts of the code that are expected to ch
 - [Debugger Proposal] — its variables view shows arrays and struct values, so a new kind of object needs a display.
 - [Collection Methods Proposal] — methods that look something up, like finding an item, are natural users of `Option[T]`.
 - [String Interpolation Proposal] — an enum can be interpolated when it implements `Display`, the same rule as printing it ([Q-print]).
+- [Never Type Proposal] — Closed. `never` fits where any type is expected, and a literal with a `never` value in it is `never` ([Q-literals]). How a `match` on an enum of `never` is covered moved here from that proposal ([Q-never-match]).
 - [Result Proposal] — designs how `Result[T, E]` is used: which natives return it, the `?` operator, and the error type. It needs natives written in C to create an `Option` or a `Result`, which favors option (b) or (c) of [Q-option-home].
 - [Map Proposal] — `@map_get` returns an `Option[V]`.
 - [For-Each Proposal] — `in` has the same reserved word question as `enum` ([Q-keyword-in]).
@@ -910,6 +912,18 @@ reference] when the number type is written, but its reference describes a plain
 Options: (a) No. An enum has numbers or values, not both. (b) Yes, and `as` reads
 the number. (c) Yes, but such an enum cannot be cast.
 
+### **Q:** How is a `match` on an enum of `never` covered?
+
+<!-- [Q-never-match]: #q-how-is-a-match-on-an-enum-of-never-covered -->
+
+**Status:** Open, depends on Part C
+
+Moved here from the [Never Type Proposal] ([Q-generic-enums]), which was closed with it open. Kirby has no generic enums yet (`enum Maybe[T] {...}` is `Expect '{' before enum body.`), so it can't be tried. When they exist, a `match` on `Maybe[never]` has to decide whether the `Some` arm can be left out, because a `Some(never)` can't be built.
+
+Options: (a) Allow it, as Rust does. (b) Require every arm, as TypeScript does (TS2366).
+
+Rust [1.97] allows leaving out the arm and TypeScript [7.0.2] gives TS2366. Both were run for the Never Type Proposal. A variant built from a `never` value follows the rule for literals ([Q-literals]). The same question comes up for `Result[i64, never]` in the [Result Proposal].
+
 ## Glossary
 
 These are both technical and non-technical terms used throughout the proposal.
@@ -957,6 +971,9 @@ These are both technical and non-technical terms used throughout the proposal.
 [String Interpolation Proposal]: ../string-interpolation/PROPOSAL.md
 [Top-Level Declarations Proposal]: ../top-level-declarations/PROPOSAL.md
 [Result Proposal]: ../result/PROPOSAL.md
+[Never Type Proposal]: ../never-type/PROPOSAL.md
+[Q-generic-enums]: ../never-type/PROPOSAL.md#q-how-is-a-match-on-a-generic-enum-of-never-covered
+[Q-literals]: ../never-type/PROPOSAL.md#q-is-a-literal-that-holds-a-never-value-never
 [Map Proposal]: ../map/PROPOSAL.md
 [For-Each Proposal]: ../for-each/PROPOSAL.md
 [Iterator Trait Proposal]: ../iterator-trait/PROPOSAL.md
@@ -996,4 +1013,5 @@ These are both technical and non-technical terms used throughout the proposal.
 [Q-empty]: #q-can-an-enum-have-no-variants
 [Q-equality-payload]: #q-how-does-equality-work-on-variants-with-values
 [Q-payload-numbers]: #q-can-an-enum-with-values-in-its-variants-have-numbers
+[Q-never-match]: #q-how-is-a-match-on-an-enum-of-never-covered
 [PR #169]: https://github.com/kirbylang/kirbylang/pull/169

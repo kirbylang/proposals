@@ -159,8 +159,8 @@ on the kind:
 - **Functions and arrays are structural.** Two function types are equal if
   their parameter types and return type are equal, regardless of where they
   were declared. Two array types are equal if their element types are equal.
-- Numbers are equal when they are the same number kind. `unit`, `bool`,
-  `string` and `Self` are equal to their own kind.
+- Numbers are equal when they are the same number kind. `unit`, `never`,
+  `bool`, `string` and `Self` are equal to their own kind.
 - **Generic parameters are equal when their numbers are equal**, except an
   opaque parameter, which is equal only to itself (Part 3.1). So the two `T`s in
   a native's `fun ([T], T) => unit` are the same type, and the `T` inside
@@ -1377,9 +1377,12 @@ inferred from the arguments because it appears only in the return type (e.g. a
 filled from the expected return type, so `let s: Stack[i64] = Stack.new();` and
 `return empty();` work. With no expected type the call still reports
 `Can't tell what 'T' is from the arguments.`
-**Why still open:** Explicit type arguments at a call do not parse: `make[f64](1)`
-is read as indexing `make` with a variable named `f64`, and fails at run time with
-`Undefined variable 'f64'.` So (b) needs the parser to tell type arguments from an
+**Why still open:** Explicit type arguments at a call do not parse as such: `make[f64](1)`
+is read as indexing `make` with the name `f64`. Since [PR #253] the checker
+recognises a type name there and refuses it with `Can't write type arguments on
+a call. The type parameters are filled from the arguments, or from the type the
+result is used as, such as `let n: i64 = identity(3);`.` Indexing a generic
+function with a number keeps `Can't index into a fun (_) => _.` So (b) needs the parser to tell type arguments from an
 index, and the checker and monomorphizer must then accept and thread explicit
 arguments. (b) is still needed where no type is expected, such as
 `let n = parse[f64](s);` with no annotation, or as an argument to a call.
@@ -1620,6 +1623,7 @@ just build                 # produces build/debug/krb
 [Type Info Proposal]: ../type-info/PROPOSAL.md
 [Tuples Proposal]: ../tuples/PROPOSAL.md
 [PR #178]: https://github.com/kirbylang/kirbylang/pull/178
+[PR #253]: https://github.com/kirbylang/kirbylang/pull/253
 [Default In Place Proposal]: ../default-in-place/PROPOSAL.md
 [Primitive Impls Proposal]: ../primitive-impls/PROPOSAL.md
 [Q-float-order]: ../primitive-impls/PROPOSAL.md#q-how-are-floats-ordered-when-a-value-is-nan

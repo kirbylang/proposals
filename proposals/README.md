@@ -12,6 +12,7 @@
 - ✅ [tuples](/proposals/tuples/PROPOSAL.md)
 - ✅ [destructuring](/proposals/destructuring/PROPOSAL.md)
 - ✅ [pattern-matching](/proposals/pattern-matching/PROPOSAL.md)
+- ✅ [never-type](/proposals/never-type/PROPOSAL.md)
 
 ## Draft
 
@@ -39,7 +40,6 @@ Grouped by category. See the [roadmap](/ROADMAP.md) for what each category means
 - [map](/proposals/map/PROPOSAL.md)
 - [match-alternatives](/proposals/match-alternatives/PROPOSAL.md)
 - [match-guards](/proposals/match-guards/PROPOSAL.md)
-- [never-type](/proposals/never-type/PROPOSAL.md)
 - [range-patterns](/proposals/range-patterns/PROPOSAL.md)
 - [ranges](/proposals/ranges/PROPOSAL.md)
 - [pipeline](/proposals/pipeline/PROPOSAL.md)

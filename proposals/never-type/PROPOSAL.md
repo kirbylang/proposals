@@ -1,13 +1,33 @@
 ---
-status: Draft
+status: Closed
 category: feature
 created: 2026-12-06
-from_commit: 8dce46e0
+from_commit: 41758ea0
 ---
 
 # Proposal: Never Type
 
-This proposal adds a type for an expression that never gives a value, because it stops the program or leaves the function. It replaces the special case that lets a call to `@panic` end a path, so a function of the program's own can do the same.
+Kirby has a type for an expression that never gives a value, because it stops the program: `never`. A call to `@panic` or `@exit` has it, and so does a call to a function of the program's own that is declared to return it. It fits wherever any other type is expected, and a call to it ends a path, so no value is needed after it. It replaced the special case that let only a call to `@panic` end a path.
+
+```kirby
+fun fail(message: string): never {
+  @panic(message);
+}
+
+fun describe(n: i64): string {
+  if (n == 0) {
+    return "zero";
+  } else {
+    fail("not zero");
+  }
+}
+
+fun main(): unit {
+  @println(describe(0));   // zero
+}
+```
+
+It was built in [PR #253], in three parts: the type, replacing the special case for `@panic`, and the places a `never` value can go. Docs and tooling came with it. `???` is typed `never` when it is built, which belongs to the [Unimplemented Proposal], and a `match` on a generic enum of `never` belongs to the [Enums Proposal]. The sections below describe what was built. Work that is left belongs to other proposals ([What Is Left]).
 
 ---
 
@@ -15,7 +35,7 @@ This proposal adds a type for an expression that never gives a value, because it
 
 ### Living Document
 
-This proposal is a living document while in Draft status. It's an ongoing process to understand the changes being proposed and what impacts they will have. That research is largely tracked in the form of [Questions].
+This proposal is Closed. It records what was built and why.
 
 ### Linking
 
@@ -27,8 +47,9 @@ Technical terms are kept to a minimum. Where a term is unavoidable, it is define
 
 ### Existing vs Proposed Behaviors
 
-- When the proposal text says Kirby "does" or "has" something, that is true for the current implementation.
-- When the proposal text says Kirby "should" or "will" do something, that is true after changes presented in this proposal.
+- When the proposal text says Kirby "does" or "has" something, that is true for the current implementation. Examples were run on the `from_commit`, except those in the Problem Statement, which were run on `67fb75fd`, the commit before `never` was built.
+- When the proposal text says Kirby "will" do something, another proposal plans it.
+- The [Questions] are kept as they were asked, with the answer under each, so they describe Kirby from before [PR #253].
 
 ### Code & Changes
 
@@ -38,7 +59,7 @@ Technical terms are kept to a minimum. Where a term is unavoidable, it is define
 
 ## Problem Statement
 
-A path through a function can end without a value: `return`, `break` and `continue` do, and so does a call to `@panic`. The type checker has to know that, or it asks for a value on a path that never gets there. Today `@panic` is the one call that is known to end a path. Verified against `from_commit`:
+A path through a function can end without a value: `return`, `break` and `continue` do, and so does a call to `@panic`. The type checker has to know that, or it asks for a value on a path that never gets there. Before [PR #253], `@panic` was the one call that was known to end a path. Verified against `67fb75fd`, the commit before `never` was built:
 
 ```kirby
 fun describe(n: i64): string {
@@ -50,22 +71,22 @@ fun describe(n: i64): string {
 }
 ```
 
-This compiles, because `typchkIsPanicCall` in `src/typecheck.c` recognises a call whose callee is the variable `@panic`. Four places use it: `typchkAlwaysJumps`, `typchkAlwaysYields` and `typchkCheckIfAlwaysReturns` in the type checker, and `daaCheckAssignmentStmt` in `src/definite_assignment.c`. The native function is still typed `(string) -> unit`.
+This compiled, because `typchkIsPanicCall` in `src/typecheck.c` recognised a call whose callee was the variable `@panic`. Four places used it: `typchkAlwaysJumps`, `typchkAlwaysYields` and `typchkCheckIfAlwaysReturns` in the type checker, and `daaCheckAssignmentStmt` in `src/definite_assignment.c`. The native function was typed `(string) -> unit`.
 
-The special case has three limits:
+The special case had three limits:
 
-- **A function of the program's own that only panics does not end a path.** `fun fail(message: string): unit { @panic(message); }` is typed `unit`, and `if (n == 0) { return "zero"; } else { fail("not zero"); }` is `'describe' must return string on every path.`
-- **It is a name check, not a type.** A function value, a method or a trait method has no way to say "this never returns".
-- **The [Unimplemented Proposal] has the same need.** `???` is meant to stand in for any value, and that proposal builds a second special case in the checker for it, and lists a bottom type as an alternative.
+- **A function of the program's own that only panics did not end a path.** `fun fail(message: string): unit { @panic(message); }` was typed `unit`, and there was no type to write instead. `if (n == 0) { return "zero"; } else { fail("not zero"); }` was `'describe' must return string on every path.`
+- **It was a name check, not a type.** A function value, a method or a trait method had no way to say "this never returns".
+- **The [Unimplemented Proposal] has the same need.** `???` is meant to stand in for any value, and that proposal planned a second special case in the checker for it, and listed a bottom type as an alternative.
 
 Several other proposals will want a way to leave. `let ... else`, which the [Pattern Matching Proposal] leaves for later, needs the `else` block to end without a value, and the [Result Proposal] has `?` and an error path.
 
-## Proposed Changes
+## What Is Built
 
-A type that has no values, written here as `never`. It is the type of:
+A type that has no values, written `never`. It is the type of:
 
 - a call to `@panic(...)` or `@exit(...)`
-- `???` ([Unimplemented Proposal])
+- `???`, once it is built ([Unimplemented Proposal])
 - a call to a function declared to return `never`
 - a block, `if` or `match` whose every path ends
 
@@ -85,7 +106,7 @@ fun describe(n: i64): string {
 }
 ```
 
-This does not run today. The type is written `never` ([Q-name]).
+This runs and prints `zero` (verified against `from_commit`). The type is written `never` ([Q-name]).
 
 ### Goals and Non Goals
 
@@ -93,7 +114,7 @@ What this proposal covers:
 
 - A type for an expression that never gives a value
 - A function that can be declared to return it, and is checked to never return
-- Removing the special case for `@panic`, so the same rule serves `return`, `break`, `continue`, `@panic`, `@exit`, `???` and the program's own functions
+- Removing the special case for `@panic`, so the same rule serves `return`, `break`, `continue`, `@panic`, `@exit` and the program's own functions, and `???` once it is built
 - Telling definite assignment and the return check that a call of that type ends a path
 - Letting a `never` value stand wherever the code after it can't run: as an operand, a cast, an index, a placeholder in an interpolated string, a `match` value, an item of a literal and a branch of an `if` or `match` ([Q-values], [Q-operators], [Q-literals])
 - Letting a method that returns `never` implement a trait method that returns another type ([Q-trait-impl])
@@ -105,9 +126,7 @@ The following is intentionally left out of scope for this proposal:
 - Exceptions, or any way to catch a stopped program
 - Taking a `never` value apart: a field, a method, a call, an index into it, or a tuple, list or struct pattern ([Q-take-apart])
 
-### Implementation Plan
-
-This plan is preliminary.
+### How it works
 
 #### Part 1: The type
 
@@ -125,21 +144,21 @@ Built.
   - Most of these checks run before the call has been typed, so they look at the callee's declared return type. Once a call has been typed, it keeps the answer in a flag (`neverReturns` on `CallNode`). Definite assignment reads the flag, because it has no types.
   - A branch can end with a call that cannot be typed early, such as a closure made inside that branch. The branch is judged again after it has been typed, so its type is left out as for any other branch that ends, and the value of the other branch is still checked.
 - An `if` or `match` whose every branch ends a path is `never`.
-- The tests named `native_fn_panic_*` in `tests/run/native_functions/` keep passing with no change in their output.
+- The tests named `native_fn_panic_*` in `tests/run/native_functions/` keep passing with no change in their output. One was added, `native_fn_panic_call_fits_where_a_number_is_expected`, and the comment of `native_fn_panic_in_own_function_does_not_end_the_path_errors` now says the function is declared to return `unit`.
 
 #### Part 3: `???`
 
-Not built, because `???` is not built. It is done when `???` is, in the [Unimplemented Proposal].
+Not built, because `???` is not built. It moved to the [Unimplemented Proposal] when this proposal was closed ([What Is Left]), and is done when `???` is.
 
 - `???` is typed `never`, so the check that makes it work only where an expected type exists goes away ([Unimplemented Proposal]).
 
 #### Part 4: Where a `never` value can go
 
-Built, in the patches after Part 3. Part 1 made `never` fit where a type is expected. This part checks every other place a value can sit, and the rule is: code after a `never` value can't run, so the value fits wherever a type is needed, except where there is nothing to take apart.
+Built. Part 1 made `never` fit where a type is expected. This part checks every other place a value can sit, and the rule is: code after a `never` value can't run, so the value fits wherever a type is needed, except where there is nothing to take apart.
 
 - **Items of lists, arrays and generic structs.** A `[never]` or `Box[never]` that exists, such as a parameter, is not accepted where `[i64]` or `Box[i64]` is expected, because a second name could add a number to it ([Q-values]). `itemTypeAccepts` in `src/types.c` makes the difference. A type parameter still takes it, so `fun count[T](items: [T])` accepts a `[never]`.
 - **Trait methods.** `typeMethodFitsTrait` accepts a method that returns `never` for a trait method that returns another type, when the parameters match ([Q-trait-impl]).
-- **Operators.** `typchkInferBinary` and `typchkInferUnary` accept a `never` operand. The other operand is still checked as if the `never` one had its type. Arithmetic and unary `-` give `never`, and a comparison gives `bool` ([Q-operators]).
+- **Operators.** `typchkInferBinary` and `typchkInferUnary` accept a `never` operand. The other operand is still checked as if the `never` one had its type. Arithmetic and unary `-` give `never`, and a comparison gives `bool` ([Q-operators]). An error names the operand types as written, so `true + fail("x")` is `got bool and never`.
 - **Inference.** A `never` value doesn't set a type that a later value can set. `pick(fail("x"), 7)` is an `i64`, and so is `[fail("x"), 1]`. This is `typchkOpenBindings` for calls and struct literals, and the skip in `typchkInferArray`. When every value is `never`, so is the type.
 - **Casts, indexes, strings and `match`.** `fail("x") as f64` is an `f64`, `numbers[fail("x")]` and `$"total: {fail("x")}"` compile, and a `match` on a `never` value takes number, string, bool and enum variant patterns.
 - **Literals that can't be made.** An array literal whose values are all `never`, a tuple literal with a `never` item, a generic struct literal whose type argument is `never` and a generic call that only a `never` argument fills are `never` themselves ([Q-literals]). That makes `[[fail("x")], [1]]` an array of `[i64; 1]`, and `if (ready) { [fail("x")] } else { [1] }` an `[i64; 1]`.
@@ -156,25 +175,41 @@ fun total(ready: bool): [i64; 1] {
 
 A `never` value can't be taken apart, so a field, a method, a call, an index into it and a tuple, list or struct pattern are errors ([Q-take-apart]).
 
-#### Not built
+#### Part 5: Docs and tooling
 
-- A `match` on a generic enum such as `Maybe[never]`, because Kirby has no generic enums yet ([Q-generic-enums]).
-- A tuple, list or struct pattern on a `never` value ([Q-take-apart]).
+Built.
+
+- The book has a `never` row in its builtin types table and a Never section in `book/src/basics.md`. `docs/TYPES.md` has a Never section, and the changelog has an entry under Next. The reference for `@panic` and `@exit` (`book/src/reference/builtin-functions.md`) and the AST reference (`neverReturns` on `CallNode`) say it too.
+- The hovers for `@panic` and `@exit` in the VS Code extension show the new type, and the grammar highlights `never` as a primitive type.
+- Also built with it, and not part of the type: writing type arguments on a call, such as `identity[i64](3)`, is `Can't write type arguments on a call. The type parameters are filled from the arguments, or from the type the result is used as, such as `let n: i64 = identity(3);`.` It was `Can't index into a fun (_) => _.` The new message is only given when the index is a type name, so indexing a generic function with a number keeps the old one. [Generic Types Proposal] 10.2 asks whether explicit type arguments should be allowed.
+
+## What Is Left
+
+| Work                                                                                                       | Where it belongs                              |
+| ---------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
+| `???` typed `never`, so it fits any type and ends a path (Part 3)                                          | [Unimplemented Proposal]                      |
+| A `match` on a generic enum of `never`, such as `Maybe[never]` ([Q-generic-enums])                         | [Enums Proposal] (Part C, [Q-enums-never])    |
+| Taking a `never` value apart: a field, a method, a call, an index into it, a tuple, list or struct pattern | No proposal. Refused for now ([Q-take-apart]) |
+
+Limits that stay for now:
+
+- `never` can't be written as the type of a variable, parameter, struct field, tuple item or type alias ([Q-places]). A variable with no written type can still get `never`, as in `let v = fail("x");`, and nothing can be stored in it.
+- Code after a call that never finishes compiles with no message. A rule for it belongs to the [Linter Proposal].
 
 ## Impacts
 
 ### Existing Syntax Or Behavior
 
-- `@panic` changes type from `(string) -> unit` to `(string) -> never`, and so does `@exit` from `(i64) -> unit`. A program that uses their result as a `unit` is the only one affected. `var x = @panic("a");` is a `unit` today.
+- `@panic` changed type from `(string) -> unit` to `(string) -> never`, and so did `@exit` from `(i64) -> unit`. A program that uses their result as a `unit` is the only one affected. `var x = @panic("a"); x = 3;` was `Expected unit, got i64. 'x' is unit.` and is `Expected never, got i64. 'x' is never.` (verified on `67fb75fd` and on `from_commit`).
 - `never` is a type name like `unit` and `bool`, not a reserved word ([Q-name]). `var never = 3;` still compiles, and `struct never`, `enum never`, `trait never` and `type never = ...` are `'never' is a built-in type and can't be the name of ...`.
 
 ### Related Proposals
 
-- [Pattern Matching Proposal] — built a special case for `@panic` (`typchkIsPanicCall`) that this proposal removes. An arm of a `match` can stop the program (`0 => @panic("no")`), and with a never type the same would hold for an arm that calls a function of the program's own.
-- [Unimplemented Proposal] — `???` needs an expected type today. With this type it would be an expression of any type, and the alternative it lists as a bottom type is this proposal.
-- [Result Proposal] — `?` leaves the function on an error, the same shape as an arm that ends.
-- [Trait Types Proposal] — a trait method could be declared to return `never`, and a call through a trait typed value would then end a path. A method that returns `never` can implement a trait method that returns another type ([Q-trait-impl]).
-- [Enums Proposal] and [Generic Types Proposal] — `Result[i64, never]` and `Maybe[never]` need generic enums, and how a `match` on one is covered is open ([Q-generic-enums]). A variant built from a `never` value should follow the rule for literals ([Q-literals]).
+- [Pattern Matching Proposal] — built a special case for `@panic` (`typchkIsPanicCall`) that this proposal removed. An arm of a `match` can stop the program (`0 => @panic("no")`), and the same holds for an arm that calls a function of the program's own (`never_call_in_match_arm_takes_the_other_type`).
+- [Unimplemented Proposal] — `???` was planned to need an expected type. With this type it is an expression of any type, and the alternative it listed as a bottom type is this proposal. Part 3 moved there ([What Is Left]).
+- [Result Proposal] — `?` leaves the function on an error, the same shape as an arm that ends. `Result[i64, never]` needs generic enums.
+- [Trait Types Proposal] — a call to a trait method that is declared to return `never` ends a path when it is called on a struct. A call through a trait typed value would end one too. A method that returns `never` can implement a trait method that returns another type ([Q-trait-impl]).
+- [Enums Proposal] and [Generic Types Proposal] — `Result[i64, never]` and `Maybe[never]` need generic enums. How a `match` on one is covered moved to the Enums proposal ([Q-enums-never]). A variant built from a `never` value should follow the rule for literals ([Q-literals]).
 
 ### Testing Plan
 
@@ -182,9 +217,16 @@ How do we know the implemented proposal works?
 
 #### E2E Tests
 
-The built tests are `tests/run/never_type/*.krb` and `tests/run/native_functions/native_fn_exit_*.krb`. The ones for Part 4 are named for what they check: `never_list_as_wider_list_errors`, `never_method_implements_a_trait_method_that_returns_a_number`, `never_operand_in_arithmetic_is_never`, `never_argument_does_not_set_the_type_parameter_before_a_later_argument`, `never_operand_in_a_cast_stops_the_program`, `never_match_value_with_literal_patterns_stops_the_program`, `never_array_in_an_array_takes_the_other_item_type`, `never_struct_with_a_never_field_takes_the_other_type`, `never_function_in_a_branch_takes_the_other_function_type`, `never_value_cannot_be_used_like_a_value_errors` and `never_real_list_of_never_does_not_join_a_list_of_numbers_errors`. The first two below are `never_function_ends_a_path.krb` and `never_function_that_can_finish_errors.krb`, and `never_call_in_match_arm_takes_the_other_type.krb` is the nearest to the third.
+The tests are in the language repository:
 
-##### NEW: tests/run/never_type/never_function_ends_a_path.krb
+- `tests/run/never_type/` has 72 programs, named for what they check. The ones for Part 4 include `never_list_as_wider_list_errors`, `never_method_implements_a_trait_method_that_returns_a_number`, `never_operand_in_arithmetic_is_never`, `never_argument_does_not_set_the_type_parameter_before_a_later_argument`, `never_operand_in_a_cast_stops_the_program`, `never_match_value_with_literal_patterns_stops_the_program`, `never_array_in_an_array_takes_the_other_item_type`, `never_struct_with_a_never_field_takes_the_other_type`, `never_function_in_a_branch_takes_the_other_function_type`, `never_value_cannot_be_used_like_a_value_errors` and `never_real_list_of_never_does_not_join_a_list_of_numbers_errors`.
+- `tests/run/native_functions/native_fn_exit_*.krb` has 11 programs. Two were added, `native_fn_exit_ends_function_path` and `native_fn_exit_call_fits_where_a_number_is_expected`.
+- `tests/run/native_functions/native_fn_panic_*.krb` has 14 programs ([Part 2](#part-2-replacing-the-special-case)).
+- `unit/types.c` checks that `never` equals only itself, prints as `never`, and is accepted where any type is expected and nowhere as the expected type.
+
+The three that follow are the closest to the ones this proposal first listed.
+
+##### tests/run/never_type/never_function_ends_a_path.krb
 
 ```kirby
 fun fail(message: string): never {
@@ -204,15 +246,21 @@ fun main(): unit {
 }
 ```
 
-###### Expected Outcome
+###### Outcome
 
-Prints `zero`. Exit code 0. Without this proposal it is `'describe' must return string on every path.`
+Prints `zero`. Exit code 0. Before [PR #253] it was `'describe' must return string on every path.`
 
-##### NEW: tests/run/never_type/never_function_that_returns_errors.krb
+##### tests/run/never_type/never_function_that_can_finish_errors.krb
 
 ```kirby
 fun fail(message: string): never {
   @println(message);
+}
+
+fun maybeFail(broken: bool): never {
+  if (broken) {
+    @panic("broken");
+  }
 }
 
 fun main(): unit {
@@ -220,30 +268,34 @@ fun main(): unit {
 }
 ```
 
-###### Expected Outcome
+###### Outcome
 
-Compile error that `fail` can return, and its type is `never`. Exit code 65.
+Two compile errors, `'fail' returns never, so every path has to stop the program.` and the same for `maybeFail`. Exit code 65.
 
-##### NEW: tests/run/never_type/never_arm_takes_any_type.krb
+##### tests/run/never_type/never_call_in_match_arm_takes_the_other_type.krb
 
 ```kirby
 fun fail(message: string): never {
   @panic(message);
 }
 
-fun main(): unit {
-  let n = 3;
+fun describe(quantity: i64): string {
+  return match (quantity) {
+    0 => fail("empty"),
+    1 => "one",
+    _ => "many",
+  };
+}
 
-  @println(match (n) {
-    0 => "zero",
-    _ => fail("not zero"),
-  });
+fun main(): unit {
+  @println(describe(1));
+  @println(describe(5));
 }
 ```
 
-###### Expected Outcome
+###### Outcome
 
-Compiles, because the `fail` arm is `never` and the `match` is a `string`. Then stops with the run time error `not zero`, exit code 70.
+Prints `one` and `many`. The `fail` arm is `never`, so the `match` is a `string`. Exit code 0.
 
 ## Questions
 
@@ -359,7 +411,7 @@ Other languages, run for this proposal:
 
 #### Answer
 
-(a), December 2026, because `never` is a bottom type. `true + fail("x")` is still an error, as the other operand is checked. Arithmetic and unary `-` give `never`. A comparison such as `fail("x") < 2` is still a `bool`. The choice is in one place, `typchkInferBinary`.
+(a), December 2026, because `never` is a bottom type. `true + fail("x")` is still an error, as the other operand is checked. The error names the operands as written: `got bool and never`. Arithmetic and unary `-` give `never`. A comparison such as `fail("x") < 2` is still a `bool`. The choice is in one place, `typchkInferBinary`.
 
 ### **Q:** Can a method that returns `never` implement a trait method that returns another type?
 
@@ -412,11 +464,13 @@ Rust gives the same result: an expression that diverges unifies with any type, s
 
 <!-- [Q-generic-enums]: #q-how-is-a-match-on-a-generic-enum-of-never-covered -->
 
-**Status:** Open
+**Status:** Open, moved to the [Enums Proposal] ([Q-enums-never])
 
 Kirby has no generic enums yet (`enum Maybe[T] {...}` is `Expect '{' before enum body.`), so this can't be tried. When they exist, a `match` on `Maybe[never]` has to decide whether the `Some` arm can be left out, because a `Some(never)` can't be built. Options: (a) Allow it, as Rust does. (b) Require every arm, as TypeScript does (TS2366). A variant built from a `never` value should follow [Q-literals]. The same question comes up for `Result[i64, never]` in the [Result Proposal].
 
 Rust [1.97] allows leaving out the arm, run for this proposal. TypeScript [7.0.2] gives TS2366, run for this proposal.
+
+This was closed with the question open. It moved to Part C of the [Enums Proposal], where generic enums are built, as [Q-enums-never].
 
 ## Glossary
 
@@ -439,6 +493,7 @@ These are both technical and non-technical terms used throughout the proposal.
 [Glossary]: #glossary
 [Questions]: #questions
 [Related Proposals]: #related-proposals
+[What Is Left]: #what-is-left
 
 <!-- Related proposals -->
 
@@ -448,6 +503,7 @@ These are both technical and non-technical terms used throughout the proposal.
 [Trait Types Proposal]: ../trait-types/PROPOSAL.md
 [Enums Proposal]: ../enums/PROPOSAL.md
 [Generic Types Proposal]: ../generic-types/PROPOSAL.md
+[Linter Proposal]: ../linter/PROPOSAL.md
 
 <!-- Questions -->
 
@@ -461,3 +517,8 @@ These are both technical and non-technical terms used throughout the proposal.
 [Q-take-apart]: #q-what-can-be-done-with-a-never-value
 [Q-literals]: #q-is-a-literal-that-holds-a-never-value-never
 [Q-generic-enums]: #q-how-is-a-match-on-a-generic-enum-of-never-covered
+[Q-enums-never]: ../enums/PROPOSAL.md#q-how-is-a-match-on-an-enum-of-never-covered
+
+<!-- External -->
+
+[PR #253]: https://github.com/kirbylang/kirbylang/pull/253

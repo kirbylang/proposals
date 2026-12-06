@@ -203,7 +203,7 @@ This is what was built, in the order it was delivered. Names are the ones in the
 - `typchkInferMatch` infers the value, checks each pattern against it with `typchkCheckPattern`, checks each arm's body with the pattern's names in scope, and requires one type across the arms. A literal of a different kind of value than its part is `This pattern is a string, but the value it is matched against is an i64.` A number literal against a number type of another kind, such as `1.5` against an `i64`, still reads `Expected i64, got f64.` It was left that way on purpose in December 2026, because a float literal can still adapt to a float type.
 - `src/match_check.c` checks that every value and every arm can be reached, with Maranget's usefulness algorithm ([Q-exhaustive], [Q-unreachable]). The matched type is described as a shape: `bool` (two values), an enum (one value per variant), a tuple, a struct, or an array of known length of 32 items or fewer (one value built from its parts), or a list (one case for each length up to the longest pattern, and one for all longer lists, each made of its items), or anything else (open: numbers, strings and longer arrays have too many values to list). Each arm becomes a pattern of that shape. A struct whose members are not reliable, or a generic one, is only guarded at run time.
 - A fixed size array pattern of the wrong length is a compile error, in `match` and in `let`.
-- `typchkIsPanicCall` lets `@panic` end a path in the type checker and in the definite assignment check ([Q-panic]).
+- `typchkIsPanicCall` lets `@panic` end a path in the type checker and in the definite assignment check ([Q-panic]). The [Never Type Proposal] replaced it with `typchkIsNeverCall` ([PR #253]), which any call to a function that returns `never` answers.
 
 #### Part 4: Compiler
 
@@ -227,9 +227,10 @@ This is what was built, in the order it was delivered. Names are the ones in the
 | A name for the whole value as well as its parts                           | [Binding Patterns Proposal]                  |
 | A name for the rest of a list, `[first, ..rest]`                          | [Rest Binding Proposal]                      |
 | `..` at the start or in the middle of a list pattern, `[first, .., last]` | [Rest Position Proposal]                     |
-| A function that only panics ending a path, and `@panic` no longer special | [Never Type Proposal]                        |
 | `???` in an arm                                                           | [Unimplemented Proposal] ([Q-arms-expected]) |
 | `let ... else` and `if let`                                               | No proposal yet ([Q-refutable])              |
+
+A function that only panics ending a path, and `@panic` no longer being a special case, was built in the [Never Type Proposal] ([PR #253]).
 
 Limits that stay for now:
 
@@ -252,8 +253,8 @@ Limits that stay for now:
 - [Rest Binding Proposal] and [Rest Position Proposal] — they answer [Q-rest-position]: a name for the rest, and `..` at the start or in the middle. A pattern in an arm is the same pattern, so `[first, ..rest]` and `[first, .., last]` work in arms with no change to `match`. Tuple and struct patterns stay as they are ([Q-tuple-rest]).
 - [Enums Proposal] — the main reason for this proposal. An enum with values inside a variant cannot be used without it. Fieldless enums can be used with `==` alone.
 - [Tuples Proposal] and [Tuple Structs Proposal] — their patterns depend on them.
-- [Unimplemented Proposal] — `???` type-checks only where an expected type exists, and `if` branches are not such a place. Whether arms are one is [Q-arms-expected]. `@panic` ends a path now as a special case in the checker ([Q-panic]), which that proposal describes as a problem for `???`. The [Never Type Proposal] is the general fix.
-- [Never Type Proposal] — a function that always panics does not end a path, and neither does a `???`. A never type would fix both, and `@panic` would stop being a special case.
+- [Unimplemented Proposal] — it first planned for `???` to type-check only where an expected type exists, and `if` branches are not such a place. Whether arms are one is [Q-arms-expected]. `@panic` ended a path as a special case in the checker ([Q-panic]), which that proposal described as a problem for `???`. The [Never Type Proposal] is the general fix, and is built. `???` is typed `never` when it is built, which makes the arm question go away.
+- [Never Type Proposal] — Closed ([PR #253]). A function that always panics ends a path when it is declared to return `never`, and `@panic` is no longer a special case. A `???` will end one when it is built.
 - [Lists Proposal] — a pattern for a list or array has a fixed length, or at least that length when it ends with `..`. It always fits a fixed size array `[T; n]` of that length, or one that is long enough with `..`, and a list `[T]` is covered when its arms cover every length: `[]` and `[first, ..]` together do, with no catch-all. A longer array, or one whose length is a type parameter, needs a catch-all (a name, `_` or `[..]`). The syntax `[a, b]` stands for both types, as the literal `[1, 2]` does, and that is why naming the pattern is hard ([Q-pattern-names]).
 - [List Literals Proposal] — Draft. It makes a bare literal a list and adds `; _` for an array literal, so the list/array choice for `[1, 2]` is no longer only the expected type. The test `match_list_pattern_picks_by_length` writes `let values: [i64] = [1, 2];` because a bare `[1, 2]` is an array today. After that proposal `let values = [1, 2];` is a list, and `[1, 2; _]` is the array whose `_` arm can't be reached. The pattern syntax `[a, b]` is unchanged.
 - [Generic Types Proposal] — matching an `Option[T]` needs generic enums. A literal pattern compares with `==`, so it depends on how `==` behaves (10.4 there).
@@ -504,7 +505,7 @@ Options: (a) Leave it, and write `return` after it. (b) A special case in the ch
 
 #### Answer
 
-(b) now and (c) as its own proposal, December 2026. A call to `@panic`, as a statement, as the last expression of a block, or as an arm body, ends a path in `typchkAlwaysJumps`, `typchkAlwaysYields`, `typchkCheckIfAlwaysReturns` and in definite assignment (`typchkIsPanicCall`, `native_fn_panic_*` tests). The limit: a user function that only panics does not end a path, because it is typed `unit`. The [Never Type Proposal] covers that, and replaces the name check `typchkIsPanicCall` with a check of whether the callee is declared to return `never`. That is built on the `never-type` branch. A `match` on a `never` value takes number, string, bool and enum variant patterns, and a tuple, list or struct pattern on it is still an error ([Q-take-apart](../never-type/PROPOSAL.md#q-what-can-be-done-with-a-never-value)).
+(b) now and (c) as its own proposal, December 2026. A call to `@panic`, as a statement, as the last expression of a block, or as an arm body, ends a path in `typchkAlwaysJumps`, `typchkAlwaysYields`, `typchkCheckIfAlwaysReturns` and in definite assignment (`typchkIsPanicCall`, `native_fn_panic_*` tests). The limit: a user function that only panics does not end a path, because it is typed `unit`. The [Never Type Proposal] covers that, and replaced the name check `typchkIsPanicCall` with a check of whether the callee is declared to return `never`. That is built ([PR #253]), and `typchkIsPanicCall` no longer exists. A `match` on a `never` value takes number, string, bool and enum variant patterns, and a tuple, list or struct pattern on it is still an error ([Q-take-apart](../never-type/PROPOSAL.md#q-what-can-be-done-with-a-never-value)).
 
 ### **Q:** Is `match` a reserved word?
 
@@ -604,6 +605,7 @@ These are both technical and non-technical terms used throughout the proposal.
 
 [Issue #39]: https://github.com/kirbylang/kirbylang/issues/39
 [PR #251]: https://github.com/kirbylang/kirbylang/pull/251
+[PR #253]: https://github.com/kirbylang/kirbylang/pull/253
 
 <!-- Questions -->
 

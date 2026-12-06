@@ -123,7 +123,7 @@ The following is intentionally left out of scope for this proposal:
 
 - Type parameters on the trait itself (`trait Iterator[T]`). See the [Generic Traits Proposal]
 - Calling a static trait method through a type parameter (`S.sort(...)`). That is the [Default In Place Proposal]'s question
-- Writing type arguments at a call (`x.sort[i64](...)`). Even `id[i64](3)` is not accepted for a function today (`Can't index into a fun (_) => _.`)
+- Writing type arguments at a call (`x.sort[i64](...)`). Even `id[i64](3)` is not accepted for a function today (`Can't write type arguments on a call.`, followed by where the type parameters come from)
 - Making a copy of a generic method per type, which is [Generic Types Proposal] Part 5
 - `Ord` for `string`. No `impl Ord for string` exists in `stdlib/stdlib.krb`, so `sort[T: Ord]` can only be called on numbers and `Date` until one does
 
