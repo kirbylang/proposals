@@ -352,7 +352,7 @@ Options: (a) A compile error, as in Rust. (b) Allowed, and the arm never fits, l
 
 **Status:** Open
 
-The [Ranges Proposal] only covers whole numbers ([Q-ends] there). A single decimal literal is allowed as a pattern in the first version of `match`, as `match_literal_number` shows with an `f64` value. Rust allows float ranges, and says "the constant may not be a `NaN`" ([patterns reference](https://doc.rust-lang.org/reference/patterns.html), read).
+The [Ranges Proposal] only covers whole numbers ([Q-ends] there). A single decimal literal is allowed as a pattern in the first version of `match`, as `match_float_literal_arms` shows with an `f64` value. Rust allows float ranges, and says "the constant may not be a `NaN`" ([patterns reference](https://doc.rust-lang.org/reference/patterns.html), read).
 
 Options: (a) Follow the Ranges Proposal: whole numbers only. A `f32` or `f64` value is a compile error in a range pattern. (b) Allow decimals. The checker cannot say that a set of `f64` ranges covers every value, so a catch-all is always needed, and `NaN` fits no range.
 

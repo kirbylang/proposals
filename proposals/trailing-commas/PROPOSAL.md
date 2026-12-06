@@ -98,7 +98,7 @@ TOKEN_COMMA))` loop and fail on the closing bracket.
 
 - The [Enums Proposal] and the [Pattern Matching Proposal] say a trailing comma
   is allowed after the last variant and the last arm. For enum declarations that
-  is already true. A `match` does not exist yet.
+  is already true. A `match` accepts one after its last arm too (`match_trailing_comma` in `tests/parse/match/`).
 - The [Rest Position Proposal] says `[.., last,]` is allowed. Today
   `[a, ..,]` is, and that proposal keeps it.
 - The [Formatter Proposal] said "no list allows one", which is true only for the

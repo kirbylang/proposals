@@ -47,7 +47,7 @@ match (n) {
 }
 ```
 
-That works once the [Pattern Matching Proposal] is built, but the `if` is inside the arm. If the condition is false there is no way to say "try the next arm instead". Every arm after it would have to repeat the test, and the checker could not see that the arms are separate cases.
+That works with the `match` that the [Pattern Matching Proposal] built, but the `if` is inside the arm. If the condition is false there is no way to say "try the next arm instead". Every arm after it would have to repeat the test, and the checker could not see that the arms are separate cases.
 
 Several things that already exist shape the design:
 
@@ -131,7 +131,7 @@ This plan is preliminary. It names the parts of the code that are expected to ch
 
 ### Existing Syntax Or Behavior
 
-- No existing program changes. `if` after a pattern is only possible inside a `match`, which does not exist before the [Pattern Matching Proposal].
+- No existing program changes. `if` after a pattern is only possible inside a `match`, which did not exist before the [Pattern Matching Proposal].
 - `if (...)` in an arm's expression is unchanged. `n => if (n < 0) 1 else 2` is an ordinary arm, with the `if` after the `=>`.
 
 ### Related Proposals

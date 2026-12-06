@@ -135,7 +135,7 @@ A pipe can break across lines anywhere a binary operator can, because a statemen
 - In the left side of a pipe, `_` still belongs to the pipe around it: `a |> f(_, _ |> g(_))` calls `f(a, g(a))`.
 - Outside a pipe, `_` is an ordinary name, exactly as today. This is the same rule that [Q-wildcard] gave `_` in patterns.
 - Inside a pattern, `_` is still the pattern's "ignore this". A pattern is not an expression. `pair |> { let (_, b) = _; b }` ignores the first item and reads the pair through the placeholder.
-- A `match` arm's catch-all `_ =>` from the [Pattern Matching Proposal] is a pattern too, so `value |> match (_) { 1 => "one", _ => "other" }` is fine once `match` exists.
+- A `match` arm's catch-all `_ =>` from the [Pattern Matching Proposal] is a pattern too, so `value |> match (_) { 1 => "one", _ => "other" }` is fine, since `match` is built.
 - `_` in a pipe cannot be assigned: `a |> (_ = 3)` is an error.
 
 ### Errors

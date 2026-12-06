@@ -39,7 +39,7 @@ This is a high level view of the proposals and how they relate to each other.
 | 2     | [Generic Traits]                                                          | generic-types: type parameters, trait bounds                                                             | Ready       | Traits with their own type parameters, and impls on generic types. Draft                                                                             |
 | 2     | [Generic Trait Methods]                                                   | generic-types: type parameters, trait bounds                                                             | Not started | Trait method signatures with type parameters, such as `fun sort[T: Ord](items: [T]): unit;`. Works in an `impl` today                                |
 | 2     | [Tuple Structs]                                                           | tuples                                                                                                   | Ready       | Includes its patterns, `let Value(v) = x;`                                                                                                           |
-| 2     | [Pattern Matching]                                                        | destructuring: struct and array patterns; enums: plain variants                                          | In progress | Built on the `pattern-matching` branch, not merged yet. Variants that carry values wait for Enums Part B. `@panic` ends a path by a special case until [Never Type] replaces it |
+| 2     | [Pattern Matching]                                                        | destructuring: struct and array patterns; enums: plain variants                                          | Done        | [PR #251]. Variants that carry values wait for Enums Part B. `@panic` ends a path by a special case until [Never Type] replaces it                                              |
 | 2     | [Strings]                                                                 | string-encoding                                                                                          | Not started |                                                                                                                                                      |
 | 2     | [Destructuring]: [tuple patterns][de-tuple]                               | tuples                                                                                                   | Done        | [PR #219]                                                                                                                                            |
 | 3     | [Ranges]                                                                  | for-each: arrays; generic-types: type parameters, trait bounds                                           | Not started | `a..b`, `a..=b`, `Range[T]`. `Display` and `Eq` for it wait for [generic-traits][Generic Traits]                                                     |
@@ -64,13 +64,12 @@ its own patches. A step moves to Done in the tables above when its last patch
 lands. The tracks are independent apart from the needs shown, so work can go on
 in any of them.
 
-**Language.** Pattern matching, then enums that carry values and take type
+**Language.** Enums that carry values and take type
 parameters, which gives `Option[T]` and `Result[T, E]`.
 
 | Step | Proposal                                            | Needs      |
 | ---- | --------------------------------------------------- | ---------- |
-| L1   | [Pattern Matching]                                  |            |
-| L2   | [Enums]: [Part B: variants that carry values][en-b] | L1         |
+| L2   | [Enums]: [Part B: variants that carry values][en-b] |            |
 | L3   | [Generic Traits]                                    |            |
 | L4   | [Enums]: [Part C: type parameters][en-c]            | L2, L3     |
 | L5   | [Result]                                            | L4         |
@@ -159,7 +158,7 @@ Not in a track, and can be built any time their needs are done:
 | [Match Alternatives]     | feature  | Not started |
 | [Match Guards]           | feature  | Not started |
 | [Never Type]             | feature  | Not started |
-| [Pattern Matching]       | feature  | In progress |
+| [Pattern Matching]       | feature  | Done        |
 | [Pipeline]               | feature  | Not started |
 | [Primitive Impls]        | feature  | Done        |
 | [Range Patterns]         | feature  | Not started |
@@ -336,6 +335,7 @@ proposal, and generic types doesn't reopen.
 [PR #219]: https://github.com/kirbylang/kirbylang/pull/219
 [PR #220]: https://github.com/kirbylang/kirbylang/pull/220
 [PR #222]: https://github.com/kirbylang/kirbylang/pull/222
+[PR #251]: https://github.com/kirbylang/kirbylang/pull/251
 [gt-4]: ./proposals/generic-types/PROPOSAL.md#part-4--trait-bounds
 [gt-5]: ./proposals/generic-types/PROPOSAL.md#part-5--monomorphization
 [td-1]: ./proposals/tooling-support-data/PROPOSAL.md#part-1--the-span
