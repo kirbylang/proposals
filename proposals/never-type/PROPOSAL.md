@@ -98,7 +98,7 @@ What this proposal covers:
 
 The following is intentionally left out of scope for this proposal:
 
-- A `never` value held in a variable or a field. There are no such values, so it can only be a return type
+- A value of type `never`. No value has it, so it is written as a return type, or as a type argument such as `Result[i64, never]`
 - Checking that a function that is not declared `never` actually returns
 - Exceptions, or any way to catch a stopped program
 
@@ -107,6 +107,8 @@ The following is intentionally left out of scope for this proposal:
 This plan is preliminary.
 
 #### Part 1: The type
+
+Built in the kirbylang commit that follows `from_commit`, together with Part 2. The type is `TYPE_NEVER`, written `never`, and a function that returns it cannot use `return` and has to end every path with `@panic`. A call to another function that returns `never` does not end a path yet, which is Part 3.
 
 - A new type kind that `typesEqual` and the printing of types know. It is accepted wherever a type is expected, and left out when a type is inferred from several arms ([Q-subtype]).
 - A function declared to return it has to end every path with something that is `never`. A path that can reach the end of the function, or a `return`, is a compile error.
@@ -126,7 +128,7 @@ This plan is preliminary.
 ### Existing Syntax Or Behavior
 
 - `@panic` changes type from `(string) -> unit` to `(string) -> never`. A program that uses its result as a `unit` is the only one affected. `var x = @panic("a");` is a `unit` today.
-- `never` becomes a reserved word ([Q-name]), as `match` did. A program with a variable called `never` stops compiling, and the change is a **Breaking** entry in `docs/CHANGELOG.md`.
+- `never` is a type name like `unit` and `bool`, not a reserved word ([Q-name]). `var never = 3;` still compiles, and `struct never`, `enum never`, `trait never` and `type never = ...` are `'never' is a built-in type and can't be the name of ...`.
 
 ### Related Proposals
 
@@ -210,7 +212,7 @@ Compiles, because the `fail` arm is `never` and the `match` is a `string`. Then 
 
 **Status:** Answered
 
-Options: (a) A word, `never`. It has to be reserved, because `var never = 3;` compiles today (verified). (b) A symbol, `!`. A `!` token already exists (`!` and `!=` in `src/scanner.c`), so no new token is needed, and in a type position it is not ambiguous. (c) Reuse `unit` for functions that never return, and keep a special case. It is what Kirby does today for `@panic`.
+Options: (a) A word, `never`. Primitive type names are not reserved in Kirby (`var unit = 1;` compiles, verified), so it would not have to be. (b) A symbol, `!`. A `!` token already exists (`!` and `!=` in `src/scanner.c`), so no new token is needed, and in a type position it is not ambiguous. (c) Reuse `unit` for functions that never return, and keep a special case. It is what Kirby does today for `@panic`.
 
 Other languages, read for this proposal:
 
@@ -226,7 +228,7 @@ Other languages, read for this proposal:
 
 #### Answer
 
-`never`, December 2026. The owner noted that a bare `!` may come into the type space later, with `T ! E` as shorthand for `Result[T, E]`, so both looked reasonable. `never` reads well in `i64 ! never` for a result that cannot fail and does not use a lone punctuation mark as a return type, and it leaves `!` free for the `Result` shorthand. It becomes a reserved word, as `match` did, and the change is a **Breaking** entry in `docs/CHANGELOG.md`.
+`never`, December 2026. The owner noted that a bare `!` may come into the type space later, with `T ! E` as shorthand for `Result[T, E]`, so both looked reasonable. `never` reads well in `i64 ! never` for a result that cannot fail and does not use a lone punctuation mark as a return type, and it leaves `!` free for the `Result` shorthand. It is a type name like `unit`, `bool` and `i64`, which are not reserved either (`var unit = 1;` compiles), so `var never = 3;` still works. A struct, enum, trait or type alias can't be named `never`.
 
 ### **Q:** Is `never` accepted where any type is expected?
 
