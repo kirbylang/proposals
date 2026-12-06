@@ -148,7 +148,7 @@ fun read_number(path: string): Result[i64, string] {
 - The scanner today makes a lone `?` an error token (`case '?'` in `src/scanner.c` returns `TOKEN_ERROR` unless a second `?` follows). `??` is the nullish operator and stays as it is. Two `?` in a row always read as `??`, so `f()??` needs a space to try twice.
 - `?` at the top level of a script, outside any function, is [Q-try-top-level].
 - Whether `?` also works on `Option` is [Q-try-option]. Whether it is a postfix `?` or a `try` word is [Q-try-syntax].
-- The samples write `Ok(value)` and `Err(error)` without the enum name for readability. The [Enums Proposal] writes a variant in full, as `Result::Ok(value)` ([Q-variant-access]), and whether patterns can drop the enum name is [Q-bare-variants].
+- The samples write `Ok(value)` and `Err(error)` without the enum name for readability. A pattern always writes the name ([Q-bare-variants] is answered). The [Enums Proposal] writes a variant in full, as `Result::Ok(value)` ([Q-variant-access]), and whether patterns can drop the enum name is [Q-bare-variants].
 
 ### Part D: Taking a `Result` apart
 

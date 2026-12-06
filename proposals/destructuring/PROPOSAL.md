@@ -234,7 +234,7 @@ A top-level list pattern of the wrong length fails while the file loads, the sam
 - **Parser.** `varDeclaration` in `src/parser.c` looks at the token after `let` or `var`. A `(` or `[` starts a pattern, and an identifier followed by `{` starts a struct pattern. A `{` after an identifier is also how a struct literal starts, but a pattern is only read straight after `let` or `var`.
 - **Type checker.** `typchkCheckPatternDecl` infers the initializer and `typchkCheckPattern` declares each name with the type of its part. After an error the names are declared without a type, so one mistake does not cause more errors where they are used. For a list or array pattern the checker sets `checkLength` on the node when the length is only known at run time.
 - **Compiler.** The initializer is evaluated once and kept in a hidden local, a local with an empty name. Each name is then read with `OP_GET_LOCAL` followed by `OP_GET_PROPERTY`, `OP_GET_TUPLE_ITEM` or `OP_GET_FIXED_INDEX`. A nested pattern gets its own hidden local. At the top level the values sit on the stack, each name becomes a global with `OP_DEFINE_GLOBAL`, and the temporaries are popped.
-- **Instructions.** Three are new, appended to the end of the table: `OP_CHECK_LENGTH` (53), `OP_GET_FIXED_INDEX` (54) and `OP_CHECK_MIN_LENGTH` (55). The two checks share one case in `src/vm.c`. The check is skipped for `[..]`.
+- **Instructions.** Three are new, appended to the end of the table: `OP_ASSERT_LENGTH` (53), `OP_GET_FIXED_INDEX` (54) and `OP_ASSERT_MIN_LENGTH` (55). They were named `OP_CHECK_LENGTH` and `OP_CHECK_MIN_LENGTH` when this was built, and were renamed when `match` added the `OP_TEST_*` pair ([Q-pattern-names]). The two asserts share one case in `src/vm.c`. The check is skipped for `[..]`.
 
 ```c
 // src/ast.h
@@ -280,7 +280,7 @@ No proposal plans a pattern in a function or lambda parameter, like `fun f(Box {
 - [List Literals Proposal] — Draft. It makes a bare literal a list, so the sentence "`[1, 2, 3]` with no expected type is an array" stops being true. An array is then the literal that ends with `; _`. A pattern of the wrong length on a bare literal, such as `let [a, b, c] = [1, 2];`, is a run time error instead of a compile error. Both stay as they are in this proposal until that one is built.
 - [Tuples Proposal] — tuple patterns are built.
 - [Tuple Structs Proposal] — tuple struct patterns are not built. They need tuple structs and the same machinery, and they are now part of that proposal.
-- [Pattern Matching Proposal] — depends on this proposal. It reuses the pattern nodes, and the placeholder `_` is already one of them (`NODE_PATTERN_WILDCARD`). It adds patterns that can fail, and takes on tracking which patterns can fail, what `let` does with one ([Q-refutable]), the names of the array pattern node and its instructions ([Q-pattern-names]), and where `..` can go ([Q-rest-position]).
+- [Pattern Matching Proposal] — depends on this proposal. It reuses the pattern nodes, and the placeholder `_` is already one of them (`NODE_PATTERN_WILDCARD`). It adds patterns that can fail, and is built: the compiler works out which patterns can fail, a `let` of an enum variant or a literal is a compile error and a `let` of a list is unchanged ([Q-refutable]), the array pattern node keeps its name and the length instructions are `OP_ASSERT_*` and `OP_TEST_*` ([Q-pattern-names]). Where `..` can go is [Q-rest-position].
 - [Rest Binding Proposal] and [Rest Position Proposal] — the work in the [What Is Left] table for `..rest` and for `..` at the start or in the middle. Both are Draft. Neither changes what is built here.
 - [Enums Proposal] — an enum variant can not be taken apart by `let`, because the value might be a different variant. That is done with `match`.
 - [For-Each Proposal] — a pattern that cannot fail could replace the name in a loop head, as in `for ((key, value) in map)` ([Q-pattern]). The loop would use the pattern nodes and the hidden local built here.
@@ -367,7 +367,7 @@ Exact length, and "at least" when the pattern ends with `..` ([Q-partial]). The 
 
 The message names the expected and the actual length, so it does not reuse `Array index out of bounds.`
 
-This answers the second point for lists and arrays only, with (a). Whether other patterns that can fail, such as enum variants and literals, are accepted by a plain `let` is not decided here. It is [Q-refutable] in the [Pattern Matching Proposal]. Until then nothing but a list pattern can fail. `if let` and `let ... else` also belong to the [Pattern Matching Proposal].
+This answers the second point for lists and arrays only, with (a). Whether other patterns that can fail, such as enum variants and literals, are accepted by a plain `let` is not decided here. It is [Q-refutable] in the [Pattern Matching Proposal]. That question is answered: an enum variant or a literal in a plain `let` is a compile error, and a list stays as above. `if let` and `let ... else` are left for a later proposal.
 
 ### **Q:** Is the underscore a placeholder in patterns?
 

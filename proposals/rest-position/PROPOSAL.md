@@ -157,7 +157,7 @@ For an array `[T; n]` with `k` named items the rest is `[T; n - k]`, wherever th
 
 - One new instruction, `OP_GET_FIXED_INDEX_FROM_END`, appended to the end of the table in `src/opcode.h`. Its operand is how many items from the end to read, so 1 is the last item. It is like `OP_GET_FIXED_INDEX`, which pops a list or array and pushes the item at a given index, with the index counted from the end. `opInfo` is `{true, 1, 0, -1, 0}`, the same as `OP_GET_FIXED_INDEX`.
 - `compilePatternFrom` in `src/compiler.c` reads item `i` of `count` items like this. An item before the `..` (`i < restIndex`) uses `OP_GET_FIXED_INDEX` with operand `i`. An item after it uses `OP_GET_FIXED_INDEX_FROM_END` with operand `count - i`. For `[first, .., last]`, `first` is `i = 0` with operand 0, and `last` is `i = 1` with operand `1`. For `[.., y, z]`, `y` has operand 2 and `z` operand 1.
-- The length check is the one that exists. `OP_CHECK_MIN_LENGTH` takes `count`, and is emitted when `hasRest` is set, as now.
+- The length check is the one that exists. `OP_ASSERT_MIN_LENGTH` takes `count`, and is emitted when `hasRest` is set, as now.
 - A list and an array both use the new instruction. For an array the type checker knows the length, so the compiler could turn it into a plain index. It does not. One path is less to test, and an index counted from the front would not fit in the instruction's one byte for an array of more than 255 items.
 - With the [Rest Binding Proposal], `OP_GET_REST` gets a second operand, the number of items to leave at the end, which is `count - restIndex`. The first operand is `restIndex`, not `count`. The rest name is declared where the `..` was written. `compilePatternPart` needs a variant that takes two operand bytes.
 
@@ -223,7 +223,7 @@ fun main(): unit {
 
 ###### Expected Outcome
 
-Prints `1` and `4`. The bytecode listing shows `OP_CHECK_MIN_LENGTH 2`, then `OP_GET_FIXED_INDEX 0` and `OP_GET_FIXED_INDEX_FROM_END 1`.
+Prints `1` and `4`. The bytecode listing shows `OP_ASSERT_MIN_LENGTH 2`, then `OP_GET_FIXED_INDEX 0` and `OP_GET_FIXED_INDEX_FROM_END 1`.
 
 ##### NEW: tests/run/destructuring/destructure_array_rest_first.krb
 

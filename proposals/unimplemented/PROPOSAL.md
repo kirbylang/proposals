@@ -40,6 +40,8 @@ only current workaround is `@panic`, and it has two problems:
    }
    ```
 
+   Since the [pattern matching](../pattern-matching/PROPOSAL.md) proposal was built, a call to `@panic` ends a path as a special case in the checker, so the dead value is no longer needed after it (`typchkIsPanicCall`). The type is still `(string) -> unit`, and `???` still needs an expected type. The [never type](../never-type/PROPOSAL.md) proposal is the general fix.
+
 2. **The message is ad hoc.** There is no standard name for the
    "not implemented yet" failure, so every stub invents its own string.
 

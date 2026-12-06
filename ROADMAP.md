@@ -30,6 +30,7 @@ This is a high level view of the proposals and how they relate to each other.
 | 1     | [Primitive Impls]: impls written by programs                              |                                                                                                          | Done        | [PR #192]. A program's own traits, not on lists or arrays                                                                                            |
 | 1     | [Trait Types]                                                             |                                                                                                          | Ready       |                                                                                                                                                      |
 | 1     | [Unimplemented]                                                           |                                                                                                          | Ready       |                                                                                                                                                      |
+| 1     | [Never Type]                                                              |                                                                                                          | Ready       | Replaces the special case that lets `@panic` end a path. Also frees `???` from needing an expected type |
 | 1     | [Pipeline]                                                                |                                                                                                          | Not started | `a \|> f(_)`. Parser, type check and compiler only, no new opcodes. Design [questions are open][Q-pipe-precedence]                                    |
 | 1     | [List Literals]                                                           |                                                                                                          | Ready       | A bare `[1, 2, 3]` is a list. `[1, 2, 3; _]` is a fixed size array. Breaks programs that use array natives on a bare literal                         |
 | 1     | [Default In Place]                                                        |                                                                                                          | Ready       | `Default.default()` takes its type from where it is used. `Point { .. }` fills the rest of a struct from its `Default` impl. `[T]` gets a `Default`  |
@@ -38,7 +39,7 @@ This is a high level view of the proposals and how they relate to each other.
 | 2     | [Generic Traits]                                                          | generic-types: type parameters, trait bounds                                                             | Ready       | Traits with their own type parameters, and impls on generic types. Draft                                                                             |
 | 2     | [Generic Trait Methods]                                                   | generic-types: type parameters, trait bounds                                                             | Not started | Trait method signatures with type parameters, such as `fun sort[T: Ord](items: [T]): unit;`. Works in an `impl` today                                |
 | 2     | [Tuple Structs]                                                           | tuples                                                                                                   | Ready       | Includes its patterns, `let Value(v) = x;`                                                                                                           |
-| 2     | [Pattern Matching]                                                        | destructuring: struct and array patterns; enums: plain variants                                          | Ready       | Tuple patterns in `match` follow destructuring's                                                                                                     |
+| 2     | [Pattern Matching]                                                        | destructuring: struct and array patterns; enums: plain variants                                          | In progress | Built on the `pattern-matching` branch, not merged yet. Variants that carry values wait for Enums Part B. `@panic` ends a path by a special case until [Never Type] replaces it |
 | 2     | [Strings]                                                                 | string-encoding                                                                                          | Not started |                                                                                                                                                      |
 | 2     | [Destructuring]: [tuple patterns][de-tuple]                               | tuples                                                                                                   | Done        | [PR #219]                                                                                                                                            |
 | 3     | [Ranges]                                                                  | for-each: arrays; generic-types: type parameters, trait bounds                                           | Not started | `a..b`, `a..=b`, `Range[T]`. `Display` and `Eq` for it wait for [generic-traits][Generic Traits]                                                     |
@@ -157,7 +158,8 @@ Not in a track, and can be built any time their needs are done:
 | [Map]                    | feature  | Not started |
 | [Match Alternatives]     | feature  | Not started |
 | [Match Guards]           | feature  | Not started |
-| [Pattern Matching]       | feature  | Not started |
+| [Never Type]             | feature  | Not started |
+| [Pattern Matching]       | feature  | In progress |
 | [Pipeline]               | feature  | Not started |
 | [Primitive Impls]        | feature  | Done        |
 | [Range Patterns]         | feature  | Not started |
@@ -288,6 +290,7 @@ proposal, and generic types doesn't reopen.
 [Modules]: ./proposals/modules/PROPOSAL.md
 [Pattern Matching]: ./proposals/pattern-matching/PROPOSAL.md
 [Match Guards]: ./proposals/match-guards/PROPOSAL.md
+[Never Type]: ./proposals/never-type/PROPOSAL.md
 [Match Alternatives]: ./proposals/match-alternatives/PROPOSAL.md
 [Binding Patterns]: ./proposals/binding-patterns/PROPOSAL.md
 [Q-binding-syntax]: ./proposals/binding-patterns/PROPOSAL.md#q-binding-syntax-how-is-a-name-written-for-the-whole-value

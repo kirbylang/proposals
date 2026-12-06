@@ -85,7 +85,7 @@ What this proposal covers:
 
 The following is intentionally left out of scope for this proposal:
 
-- Alternatives in `let` and `var` patterns. A pattern with alternatives can fail, and [Q-refutable] in the [Pattern Matching Proposal] decides what `let` does with a pattern that can fail
+- Alternatives in `let` and `var` patterns. A pattern with alternatives can fail, and [Q-refutable] in the [Pattern Matching Proposal] (answered: a plain `let` rejects an enum variant or a literal, and keeps a list) decides what `let` does with a pattern that can fail
 - Alternatives in a condition, for example `x == 1 | 2`
 - Any other use of `|`, such as a bitwise or
 

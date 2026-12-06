@@ -239,7 +239,7 @@ The following is intentionally left out of scope for this proposal:
 - `match` and checking that every variant is handled. See the [Pattern Matching Proposal].
 - Generating `Display` or `Eq` for an enum. The sketch writes `Display` by hand. See the [Macros Proposal].
 - Turning a number into a variant
-- Using a variant without writing the enum's name in front of it. See [Q-bare-variants] and the [Modules Proposal].
+- Using a variant without writing the enum's name in front of it. [Q-bare-variants] is answered: a pattern writes the enum name. Leaving it out stays with the [Modules Proposal].
 - Declaring an enum inside a function or block. The top level rule for declarations stays.
 - The `Result` type's uses: natives that return it and the `?` operator. See the [Result Proposal].
 
@@ -300,7 +300,7 @@ This plan is preliminary. It names the parts of the code that are expected to ch
 
 ### Related Proposals
 
-- [Pattern Matching Proposal] — Part B depends on it. Part A is useful without it, using `==` and `if`. A pattern names a variant as `Colors::Red`, and whether the enum name can be left out is [Q-bare-variants].
+- [Pattern Matching Proposal] — Part B depends on it. Part A is useful without it, using `==` and `if`. A pattern names a variant as `Colors::Red`, and the enum name is always written ([Q-bare-variants]). Plain variants can be matched now: a `match` has to cover every variant, and a variant pattern is `NODE_PATTERN_VARIANT`. Patterns for the values a variant carries are Part B.
 - [Destructuring Proposal] — `let` can not take an enum apart, because the value might be a different variant. That is done with `match`.
 - [Tuple Structs Proposal] — a variant like `Circle(f64)` is a close relative of a tuple struct. Both need positional values, so how they are built ([Q-constructor]) and stored should agree.
 - [Generic Types Proposal] — Part C depends on it. The type substitution helper in 3.6 needs to handle enum types, and 10.4 (`==` on objects) affects [Q-equality].
@@ -736,7 +736,7 @@ The sketch writes `Colors.Red`. Kirby already uses `Type.name` for static method
 
 Options: (a) One shared set of names. A variant and a static method with the same name is a compile error. Simple, and easy to explain. (b) Two sets, told apart by context. Nothing clashes, but reading the code gets harder. (c) A different form for variants, such as `Colors::Red`. Clear, but a new token, and unlike everything else in Kirby.
 
-Whether a variant can be used without the enum's name is [Q-bare-variants].
+A pattern has to write the enum's name ([Q-bare-variants], answered). Outside a pattern, leaving it out stays open.
 
 #### Answer
 
