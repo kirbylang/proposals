@@ -64,7 +64,7 @@ Several other proposals will want a way to leave. `let ... else`, which the [Pat
 
 A type that has no values, written here as `never`. It is the type of:
 
-- a call to `@panic(...)`
+- a call to `@panic(...)` or `@exit(...)`
 - `???` ([Unimplemented Proposal])
 - a call to a function declared to return `never`
 - a block, `if` or `match` whose every path ends
@@ -93,12 +93,12 @@ What this proposal covers:
 
 - A type for an expression that never gives a value
 - A function that can be declared to return it, and is checked to never return
-- Removing the special case for `@panic`, so the same rule serves `return`, `break`, `continue`, `@panic`, `???` and the program's own functions
+- Removing the special case for `@panic`, so the same rule serves `return`, `break`, `continue`, `@panic`, `@exit`, `???` and the program's own functions
 - Telling definite assignment and the return check that a call of that type ends a path
 
 The following is intentionally left out of scope for this proposal:
 
-- A value of type `never`. No value has it, so it is written as a return type, or as a type argument such as `Result[i64, never]`
+- A value of type `never`. No value has it, so it is written as a return type, or as a type argument such as `Result[i64, never]` ([Q-places])
 - Checking that a function that is not declared `never` actually returns
 - Exceptions, or any way to catch a stopped program
 
@@ -108,18 +108,25 @@ This plan is preliminary.
 
 #### Part 1: The type
 
-Built in the kirbylang commit that follows `from_commit`, together with Part 2. The type is `TYPE_NEVER`, written `never`, and a function that returns it cannot use `return` and has to end every path with `@panic`. A call to another function that returns `never` does not end a path yet, which is Part 3.
+Built. The type is `TYPE_NEVER`, written `never`. It can be written as a return type or as a type argument ([Q-places]). A function that returns it cannot use `return` and has to end every path with a call to a function that returns `never`.
 
 - A new type kind that `typesEqual` and the printing of types know. It is accepted wherever a type is expected, and left out when a type is inferred from several arms ([Q-subtype]).
 - A function declared to return it has to end every path with something that is `never`. A path that can reach the end of the function, or a `return`, is a compile error.
 
 #### Part 2: Replacing the special case
 
-- `@panic` gets the type, in `src/native.c`. `@assert` stays `unit` ([Q-assert]).
-- `typchkIsPanicCall` is replaced by a question about a call's type. `typchkAlwaysJumps`, `typchkAlwaysYields`, `typchkCheckIfAlwaysReturns` and `daaCheckAssignmentStmt` ask the same question, so a function of the program's own works without more changes.
+Built.
+
+- `@panic` and `@exit` get the type. The types of the native functions are declared in `stdlib/stdlib.krb`, not in `src/native.c`. `@exit` calls the C `exit` function, so it never returns either. `@assert` stays `unit` ([Q-assert]).
+- `typchkIsPanicCall` is replaced by a question about a call. `typchkAlwaysJumps`, `typchkAlwaysYields`, `typchkCheckIfAlwaysReturns` and `daaCheckAssignmentStmt` ask the same question, so a function of the program's own, a method, `@panic` and `@exit` all work without more changes.
+  - Most of these checks run before the call has been typed, so they look at the callee's declared return type. Once a call has been typed, it keeps the answer in a flag (`neverReturns` on `CallNode`). Definite assignment reads the flag, because it has no types.
+  - A branch can end with a call that cannot be typed early, such as a closure made inside that branch. The branch is judged again after it has been typed, so its type is left out as for any other branch that ends, and the value of the other branch is still checked.
+- An `if` or `match` whose every branch ends a path is `never`.
 - The tests named `native_fn_panic_*` in `tests/run/native_functions/` keep passing with no change in their output.
 
 #### Part 3: `???`
+
+Not built, because `???` is not built. It is done when `???` is, in the [Unimplemented Proposal].
 
 - `???` is typed `never`, so the check that makes it work only where an expected type exists goes away ([Unimplemented Proposal]).
 
@@ -127,7 +134,7 @@ Built in the kirbylang commit that follows `from_commit`, together with Part 2. 
 
 ### Existing Syntax Or Behavior
 
-- `@panic` changes type from `(string) -> unit` to `(string) -> never`. A program that uses its result as a `unit` is the only one affected. `var x = @panic("a");` is a `unit` today.
+- `@panic` changes type from `(string) -> unit` to `(string) -> never`, and so does `@exit` from `(i64) -> unit`. A program that uses their result as a `unit` is the only one affected. `var x = @panic("a");` is a `unit` today.
 - `never` is a type name like `unit` and `bool`, not a reserved word ([Q-name]). `var never = 3;` still compiles, and `struct never`, `enum never`, `trait never` and `type never = ...` are `'never' is a built-in type and can't be the name of ...`.
 
 ### Related Proposals
@@ -142,6 +149,8 @@ Built in the kirbylang commit that follows `from_commit`, together with Part 2. 
 How do we know the implemented proposal works?
 
 #### E2E Tests
+
+The built tests are `tests/run/never_type/*.krb` and `tests/run/native_functions/native_fn_exit_*.krb`. The first two below are `never_function_ends_a_path.krb` and `never_function_that_can_finish_errors.krb`, and `never_call_in_match_arm_takes_the_other_type.krb` is the nearest to the third.
 
 ##### NEW: tests/run/never_type/never_function_ends_a_path.krb
 
@@ -256,6 +265,32 @@ Rust, TypeScript and Kotlin accept it wherever another type is expected (see [Q-
 
 No, decided while writing this proposal as a small matter. `@assert` stays `(bool, string) -> unit`, and a function that ends with `@assert(false, "x")` still needs a `return` or `@panic`.
 
+### **Q:** Where can the `never` type be written?
+
+<!-- [Q-places]: #q-where-can-the-never-type-be-written -->
+
+**Status:** Answered
+
+The first build accepted `never` wherever a type can be written: for a variable, a parameter, a struct field, a tuple item, a type alias, as an item type of a list, inside a function type and as a type argument. No value has the type, so most of those places can never hold anything.
+
+Options: (a) Anywhere a type can be written. (b) Only as a return type and as a type argument, such as `[never]`, `Box[never]` or the `never` in `Result[i64, never]`. (c) Only as a return type, as in PHP. This would rule out `Result[i64, never]`.
+
+Other languages, checked for this proposal by running their compilers where one was available (versions in brackets):
+
+- TypeScript [7.0.2] accepts `never` in every place tried: a variable (`const v: never = fail();`), a parameter, an interface field, and type arguments (`Result<number, never>`, `never[]`, `Promise<never>`). Only `const bad: never = 3;` is an error.
+- Python accepts `Never` everywhere tried. mypy [2.3.1] takes a variable, a parameter, a class attribute and type arguments (`Result[int, Never]`, `list[Never]`, `dict[str, Never]`), and pyright takes a variable and a parameter. Both reject `bad: Never = 3`.
+- Kotlin [2.5.0] accepts `Nothing` everywhere tried: a top level and a local variable, a parameter, a constructor property, a `typealias`, `Nothing?` and `List<Nothing>`. Only `val bad: Nothing = 3` is an error.
+- Zig [0.17.1] is mixed for `noreturn`. A variable, `?noreturn` and `anyerror!noreturn` compile. A struct field can be declared, but the struct can't be given a size (`no size available for uninstantiable type`). A parameter (`parameter of type 'noreturn' not allowed`), an array, a pointer, a slice and a tuple field are errors.
+- PHP [8.3.6] allows `never` only as a return type. A parameter is the fatal error `never cannot be used as a parameter type`, and a property is `Property C::$x cannot have type never`. PHP has no generic types.
+- Rust [1.97.0] accepts `!` only as a return type on stable. `let v: !`, a field, a parameter, `Result<u32, !>` and `Vec<!>` are all error E0658, "the `!` type is experimental". With the feature switched on (`#![feature(never_type)]`, using `RUSTC_BOOTSTRAP=1` on a stable compiler) all of them compile, and only `let bad: ! = 3;` is an error (E0308). A variable with no annotation, `let v = fail();`, compiles on stable.
+- Swift and Dart were not run, because no compiler for them was available. [Apple's page for `Never`](https://developer.apple.com/documentation/swift/never.md) says it is an enum with no cases and shows `Result<Int, Never>`, a type argument, with no variable. The Dart [null safety specification](https://github.com/dart-lang/language/blob/master/accepted/2.12/nnbd/feature-specification.md), the first 100,000 of 107,499 characters, calls `Never` a built-in, non-nullable type and infers `<Never>[]`, with no example of declaring a variable.
+
+None of those languages stops at exactly a return type and a type argument. TypeScript, Python and Kotlin accept the type in every place. Rust on stable accepts it only as a return type. PHP accepts it only as a return type. Zig refuses it in some places, such as a parameter.
+
+#### Answer
+
+(b), December 2026, as the owner's wording in the non-goals says. A variable, parameter, struct field, tuple item or type alias with the type is `'never' can only be a return type or a type argument.` A list item type (`[never]`), a generic argument (`Box[never]`) and the return type of a function type (`fun (string) => never`) are accepted. A variable whose type is inferred as `never`, as in `let v = fail();`, is accepted too, as in Rust, because nothing is written and the code after it can never run.
+
 ## Glossary
 
 These are both technical and non-technical terms used throughout the proposal.
@@ -263,7 +298,8 @@ These are both technical and non-technical terms used throughout the proposal.
 - **Changes**: Changes refer to the proposed changes in this document
 - **Never type**: A type with no values. An expression of this type never finishes, so there is nothing to use.
 - **Path**: One way the code in a function can run from the start to the end.
-- **Ends a path**: A statement or expression after which the rest of the path does not run. `return`, `break`, `continue` and `@panic` do.
+- **Ends a path**: A statement or expression after which the rest of the path does not run. `return`, `break`, `continue`, `@panic`, `@exit` and a call to any function that returns `never` do.
+- **Type argument**: A type written inside the brackets of another type, such as the `i64` in `[i64]` or in `Box[i64]`.
 - **Bottom type**: Another name for a type with no values that is a subtype of every type.
 
 ## Link References
@@ -287,3 +323,4 @@ These are both technical and non-technical terms used throughout the proposal.
 [Q-name]: #q-what-is-the-type-called
 [Q-subtype]: #q-is-never-accepted-where-any-type-is-expected
 [Q-assert]: #q-is-a-failed-assert-never
+[Q-places]: #q-where-can-the-never-type-be-written

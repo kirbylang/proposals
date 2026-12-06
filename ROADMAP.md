@@ -30,7 +30,7 @@ This is a high level view of the proposals and how they relate to each other.
 | 1     | [Primitive Impls]: impls written by programs                              |                                                                                                          | Done        | [PR #192]. A program's own traits, not on lists or arrays                                                                                            |
 | 1     | [Trait Types]                                                             |                                                                                                          | Ready       |                                                                                                                                                      |
 | 1     | [Unimplemented]                                                           |                                                                                                          | Ready       |                                                                                                                                                      |
-| 1     | [Never Type]                                                              |                                                                                                          | Ready       | Replaces the special case that lets `@panic` end a path. Also frees `???` from needing an expected type |
+| 1     | [Never Type]                                                              |                                                                                                          | In progress | Replaces the special case that lets `@panic` end a path. Parts 1 and 2 are built on the `never-type` branch. `???` gets the type when [Unimplemented] is built |
 | 1     | [Pipeline]                                                                |                                                                                                          | Not started | `a \|> f(_)`. Parser, type check and compiler only, no new opcodes. Design [questions are open][Q-pipe-precedence]                                    |
 | 1     | [List Literals]                                                           |                                                                                                          | Ready       | A bare `[1, 2, 3]` is a list. `[1, 2, 3; _]` is a fixed size array. Breaks programs that use array natives on a bare literal                         |
 | 1     | [Default In Place]                                                        |                                                                                                          | Ready       | `Default.default()` takes its type from where it is used. `Point { .. }` fills the rest of a struct from its `Default` impl. `[T]` gets a `Default`  |
@@ -157,7 +157,7 @@ Not in a track, and can be built any time their needs are done:
 | [Map]                    | feature  | Not started |
 | [Match Alternatives]     | feature  | Not started |
 | [Match Guards]           | feature  | Not started |
-| [Never Type]             | feature  | Not started |
+| [Never Type]             | feature  | In progress |
 | [Pattern Matching]       | feature  | Done        |
 | [Pipeline]               | feature  | Not started |
 | [Primitive Impls]        | feature  | Done        |

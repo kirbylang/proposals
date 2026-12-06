@@ -504,7 +504,7 @@ Options: (a) Leave it, and write `return` after it. (b) A special case in the ch
 
 #### Answer
 
-(b) now and (c) as its own proposal, December 2026. A call to `@panic`, as a statement, as the last expression of a block, or as an arm body, ends a path in `typchkAlwaysJumps`, `typchkAlwaysYields`, `typchkCheckIfAlwaysReturns` and in definite assignment (`typchkIsPanicCall`, `native_fn_panic_*` tests). The limit: a user function that only panics does not end a path, because it is typed `unit`. The [Never Type Proposal] covers that.
+(b) now and (c) as its own proposal, December 2026. A call to `@panic`, as a statement, as the last expression of a block, or as an arm body, ends a path in `typchkAlwaysJumps`, `typchkAlwaysYields`, `typchkCheckIfAlwaysReturns` and in definite assignment (`typchkIsPanicCall`, `native_fn_panic_*` tests). The limit: a user function that only panics does not end a path, because it is typed `unit`. The [Never Type Proposal] covers that, and replaces the name check `typchkIsPanicCall` with a check of whether the callee is declared to return `never`.
 
 ### **Q:** Is `match` a reserved word?
 

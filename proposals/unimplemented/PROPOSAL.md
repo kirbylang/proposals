@@ -40,7 +40,7 @@ only current workaround is `@panic`, and it has two problems:
    }
    ```
 
-   Since the [pattern matching](../pattern-matching/PROPOSAL.md) proposal was built, a call to `@panic` ends a path as a special case in the checker, so the dead value is no longer needed after it (`typchkIsPanicCall`). The type is still `(string) -> unit`, and `???` still needs an expected type. The [never type](../never-type/PROPOSAL.md) proposal is the general fix.
+   Since the [pattern matching](../pattern-matching/PROPOSAL.md) proposal was built, a call to `@panic` ends a path as a special case in the checker, so the dead value is no longer needed after it (`typchkIsPanicCall`). The type is still `(string) -> unit`, and `???` still needs an expected type. The [never type](../never-type/PROPOSAL.md) proposal is the general fix. It types `@panic` as `never`, so a call to it fits any type and ends a path, and it types `???` as `never` too once `???` is built (its Part 3).
 
 2. **The message is ad hoc.** There is no standard name for the
    "not implemented yet" failure, so every stub invents its own string.
@@ -297,7 +297,7 @@ directory:
    type-checks, `var x = ???` yields `x: Nothing`), but Kirby's checker
    compares types by exact equality with no subtyping lattice, so this
    touches `typesEqual()`, type printing, and every type switch. A viable
-   follow-up if the conservative design proves limiting (Open Question 2).
+   follow-up if the conservative design proves limiting (Open Question 2). The [never type](../never-type/PROPOSAL.md) proposal adds this type as `never`.
 4. **A macro.** Kirby has no macros yet (they are in `docs/CHANGELOG.md`
    Future State); a built-in is simpler and available sooner.
 
