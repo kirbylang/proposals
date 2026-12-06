@@ -504,7 +504,7 @@ Options: (a) Leave it, and write `return` after it. (b) A special case in the ch
 
 #### Answer
 
-(b) now and (c) as its own proposal, December 2026. A call to `@panic`, as a statement, as the last expression of a block, or as an arm body, ends a path in `typchkAlwaysJumps`, `typchkAlwaysYields`, `typchkCheckIfAlwaysReturns` and in definite assignment (`typchkIsPanicCall`, `native_fn_panic_*` tests). The limit: a user function that only panics does not end a path, because it is typed `unit`. The [Never Type Proposal] covers that, and replaces the name check `typchkIsPanicCall` with a check of whether the callee is declared to return `never`. That is built on the `never-type` branch. A `match` on a `never` value takes number, string and bool patterns, and a tuple, list or struct pattern on it is still an error ([Q-take-apart](../never-type/PROPOSAL.md#q-what-can-be-done-with-a-never-value)).
+(b) now and (c) as its own proposal, December 2026. A call to `@panic`, as a statement, as the last expression of a block, or as an arm body, ends a path in `typchkAlwaysJumps`, `typchkAlwaysYields`, `typchkCheckIfAlwaysReturns` and in definite assignment (`typchkIsPanicCall`, `native_fn_panic_*` tests). The limit: a user function that only panics does not end a path, because it is typed `unit`. The [Never Type Proposal] covers that, and replaces the name check `typchkIsPanicCall` with a check of whether the callee is declared to return `never`. That is built on the `never-type` branch. A `match` on a `never` value takes number, string, bool and enum variant patterns, and a tuple, list or struct pattern on it is still an error ([Q-take-apart](../never-type/PROPOSAL.md#q-what-can-be-done-with-a-never-value)).
 
 ### **Q:** Is `match` a reserved word?
 

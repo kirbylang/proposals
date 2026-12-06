@@ -141,7 +141,7 @@ Built, in the patches after Part 3. Part 1 made `never` fit where a type is expe
 - **Trait methods.** `typeMethodFitsTrait` accepts a method that returns `never` for a trait method that returns another type, when the parameters match ([Q-trait-impl]).
 - **Operators.** `typchkInferBinary` and `typchkInferUnary` accept a `never` operand. The other operand is still checked as if the `never` one had its type. Arithmetic and unary `-` give `never`, and a comparison gives `bool` ([Q-operators]).
 - **Inference.** A `never` value doesn't set a type that a later value can set. `pick(fail("x"), 7)` is an `i64`, and so is `[fail("x"), 1]`. This is `typchkOpenBindings` for calls and struct literals, and the skip in `typchkInferArray`. When every value is `never`, so is the type.
-- **Casts, indexes, strings and `match`.** `fail("x") as f64` is an `f64`, `numbers[fail("x")]` and `$"total: {fail("x")}"` compile, and a `match` on a `never` value takes number, string and bool patterns.
+- **Casts, indexes, strings and `match`.** `fail("x") as f64` is an `f64`, `numbers[fail("x")]` and `$"total: {fail("x")}"` compile, and a `match` on a `never` value takes number, string, bool and enum variant patterns.
 - **Literals that can't be made.** An array literal whose values are all `never`, a tuple literal with a `never` item, a generic struct literal whose type argument is `never` and a generic call that only a `never` argument fills are `never` themselves ([Q-literals]). That makes `[[fail("x")], [1]]` an array of `[i64; 1]`, and `if (ready) { [fail("x")] } else { [1] }` an `[i64; 1]`.
 - **Functions.** `typeJoin` joins a function that returns `never` with a function of the same parameters that returns another type, for the branches of an `if` or `match` and the items of an array.
 
@@ -380,7 +380,7 @@ Other languages, run for this proposal: TypeScript, Python, Zig, Kotlin and Scal
 
 **Status:** Answered
 
-A `never` value fits where a value is used, such as an operand, a cast, an index, a placeholder in a string and the value of a `match` with literal patterns. Taking it apart is another thing, as it has no fields, methods or items to look at. Options: (a) Refuse a field, a method, a call, an index into it and a pattern for a tuple, list or struct. (b) Accept them all, with the parts typed `never`.
+A `never` value fits where a value is used, such as an operand, a cast, an index, a placeholder in a string and the value of a `match` with literal or variant patterns. Taking it apart is another thing, as it has no fields, methods or items to look at. Options: (a) Refuse a field, a method, a call, an index into it and a pattern for a tuple, list or struct. (b) Accept them all, with the parts typed `never`.
 
 Other languages, run for this proposal:
 
