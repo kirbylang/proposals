@@ -297,7 +297,7 @@ directory:
    type-checks, `var x = ???` yields `x: Nothing`), but Kirby's checker
    compares types by exact equality with no subtyping lattice, so this
    touches `typesEqual()`, type printing, and every type switch. A viable
-   follow-up if the conservative design proves limiting (Open Question 2). The [never type](../never-type/PROPOSAL.md) proposal adds this type as `never`.
+   follow-up if the conservative design proves limiting (Open Question 2). The [never type](../never-type/PROPOSAL.md) proposal adds this type as `never`, and it is built on the `never-type` branch except for `???` itself.
 4. **A macro.** Kirby has no macros yet (they are in `docs/CHANGELOG.md`
    Future State); a built-in is simpler and available sooner.
 

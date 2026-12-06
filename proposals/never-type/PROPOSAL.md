@@ -2,7 +2,7 @@
 status: Draft
 category: feature
 created: 2026-12-06
-from_commit: c21e183b
+from_commit: 8dce46e0
 ---
 
 # Proposal: Never Type
@@ -95,12 +95,15 @@ What this proposal covers:
 - A function that can be declared to return it, and is checked to never return
 - Removing the special case for `@panic`, so the same rule serves `return`, `break`, `continue`, `@panic`, `@exit`, `???` and the program's own functions
 - Telling definite assignment and the return check that a call of that type ends a path
+- Letting a `never` value stand wherever the code after it can't run: as an operand, a cast, an index, a placeholder in an interpolated string, a `match` value, an item of a literal and a branch of an `if` or `match` ([Q-values], [Q-operators], [Q-literals])
+- Letting a method that returns `never` implement a trait method that returns another type ([Q-trait-impl])
 
 The following is intentionally left out of scope for this proposal:
 
 - A value of type `never`. No value has it, so it is written as a return type, or as a type argument such as `Result[i64, never]` ([Q-places])
 - Checking that a function that is not declared `never` actually returns
 - Exceptions, or any way to catch a stopped program
+- Taking a `never` value apart: a field, a method, a call, an index into it, or a tuple, list or struct pattern ([Q-take-apart])
 
 ### Implementation Plan
 
@@ -130,6 +133,33 @@ Not built, because `???` is not built. It is done when `???` is, in the [Unimple
 
 - `???` is typed `never`, so the check that makes it work only where an expected type exists goes away ([Unimplemented Proposal]).
 
+#### Part 4: Where a `never` value can go
+
+Built, in the patches after Part 3. Part 1 made `never` fit where a type is expected. This part checks every other place a value can sit, and the rule is: code after a `never` value can't run, so the value fits wherever a type is needed, except where there is nothing to take apart.
+
+- **Items of lists, arrays and generic structs.** A `[never]` or `Box[never]` that exists, such as a parameter, is not accepted where `[i64]` or `Box[i64]` is expected, because a second name could add a number to it ([Q-values]). `itemTypeAccepts` in `src/types.c` makes the difference. A type parameter still takes it, so `fun count[T](items: [T])` accepts a `[never]`.
+- **Trait methods.** `typeMethodFitsTrait` accepts a method that returns `never` for a trait method that returns another type, when the parameters match ([Q-trait-impl]).
+- **Operators.** `typchkInferBinary` and `typchkInferUnary` accept a `never` operand. The other operand is still checked as if the `never` one had its type. Arithmetic and unary `-` give `never`, and a comparison gives `bool` ([Q-operators]).
+- **Inference.** A `never` value doesn't set a type that a later value can set. `pick(fail("x"), 7)` is an `i64`, and so is `[fail("x"), 1]`. This is `typchkOpenBindings` for calls and struct literals, and the skip in `typchkInferArray`. When every value is `never`, so is the type.
+- **Casts, indexes, strings and `match`.** `fail("x") as f64` is an `f64`, `numbers[fail("x")]` and `$"total: {fail("x")}"` compile, and a `match` on a `never` value takes number, string and bool patterns.
+- **Literals that can't be made.** An array literal whose values are all `never`, a tuple literal with a `never` item, a generic struct literal whose type argument is `never` and a generic call that only a `never` argument fills are `never` themselves ([Q-literals]). That makes `[[fail("x")], [1]]` an array of `[i64; 1]`, and `if (ready) { [fail("x")] } else { [1] }` an `[i64; 1]`.
+- **Functions.** `typeJoin` joins a function that returns `never` with a function of the same parameters that returns another type, for the branches of an `if` or `match` and the items of an array.
+
+```kirby
+fun total(ready: bool): [i64; 1] {
+  let nested = [[fail("no first")], [1]];
+
+  return if (ready) { [fail("not ready")] } else { nested[1] };
+}
+```
+
+A `never` value can't be taken apart, so a field, a method, a call, an index into it and a tuple, list or struct pattern are errors ([Q-take-apart]).
+
+#### Not built
+
+- A `match` on a generic enum such as `Maybe[never]`, because Kirby has no generic enums yet ([Q-generic-enums]).
+- A tuple, list or struct pattern on a `never` value ([Q-take-apart]).
+
 ## Impacts
 
 ### Existing Syntax Or Behavior
@@ -142,7 +172,8 @@ Not built, because `???` is not built. It is done when `???` is, in the [Unimple
 - [Pattern Matching Proposal] — built a special case for `@panic` (`typchkIsPanicCall`) that this proposal removes. An arm of a `match` can stop the program (`0 => @panic("no")`), and with a never type the same would hold for an arm that calls a function of the program's own.
 - [Unimplemented Proposal] — `???` needs an expected type today. With this type it would be an expression of any type, and the alternative it lists as a bottom type is this proposal.
 - [Result Proposal] — `?` leaves the function on an error, the same shape as an arm that ends.
-- [Trait Types Proposal] — a trait method could be declared to return `never`, and a call through a trait typed value would then end a path.
+- [Trait Types Proposal] — a trait method could be declared to return `never`, and a call through a trait typed value would then end a path. A method that returns `never` can implement a trait method that returns another type ([Q-trait-impl]).
+- [Enums Proposal] and [Generic Types Proposal] — `Result[i64, never]` and `Maybe[never]` need generic enums, and how a `match` on one is covered is open ([Q-generic-enums]). A variant built from a `never` value should follow the rule for literals ([Q-literals]).
 
 ### Testing Plan
 
@@ -150,7 +181,7 @@ How do we know the implemented proposal works?
 
 #### E2E Tests
 
-The built tests are `tests/run/never_type/*.krb` and `tests/run/native_functions/native_fn_exit_*.krb`. The first two below are `never_function_ends_a_path.krb` and `never_function_that_can_finish_errors.krb`, and `never_call_in_match_arm_takes_the_other_type.krb` is the nearest to the third.
+The built tests are `tests/run/never_type/*.krb` and `tests/run/native_functions/native_fn_exit_*.krb`. The ones for Part 4 are named for what they check: `never_list_as_wider_list_errors`, `never_method_implements_a_trait_method_that_returns_a_number`, `never_operand_in_arithmetic_is_never`, `never_argument_does_not_set_the_type_parameter_before_a_later_argument`, `never_operand_in_a_cast_stops_the_program`, `never_match_value_with_literal_patterns_stops_the_program`, `never_array_in_an_array_takes_the_other_item_type`, `never_struct_with_a_never_field_takes_the_other_type`, `never_function_in_a_branch_takes_the_other_function_type`, `never_value_cannot_be_used_like_a_value_errors` and `never_real_list_of_never_does_not_join_a_list_of_numbers_errors`. The first two below are `never_function_ends_a_path.krb` and `never_function_that_can_finish_errors.krb`, and `never_call_in_match_arm_takes_the_other_type.krb` is the nearest to the third.
 
 ##### NEW: tests/run/never_type/never_function_ends_a_path.krb
 
@@ -291,6 +322,101 @@ None of those languages stops at exactly a return type and a type argument. Type
 
 (b), December 2026, as the owner's wording in the non-goals says. A variable, parameter, struct field, tuple item or type alias with the type is `'never' can only be a return type or a type argument.` A list item type (`[never]`), a generic argument (`Box[never]`) and the return type of a function type (`fun (string) => never`) are accepted. A variable whose type is inferred as `never`, as in `let v = fail();`, is accepted too, as in Rust, because nothing is written and the code after it can never run.
 
+### **Q:** Does a `[never]` that exists fit where `[i64]` is expected?
+
+<!-- [Q-values]: #q-does-a-never-that-exists-fit-where-i64-is-expected -->
+
+**Status:** Answered
+
+A `never` expression fits anywhere ([Q-subtype]). Inside a list, array or generic struct it is different. `let nothing: [never] = [];` is a real list, and `let numbers: [i64] = nothing;` would give two names for one list. `numbers.push(9)` would then put a number in a list that `nothing` says is empty of values, and `nothing.pop()` would return a number as a `never`. Options: (a) Accept it, as for a single value. (b) Refuse it, so a list of `never` is only accepted where `[never]` or a type parameter is expected.
+
+Other languages, run for this proposal:
+
+- Rust [1.97] refuses `Vec<!>` as `Vec<i32>`.
+- Kotlin refuses `MutableList<Nothing>` as `MutableList<Int>`, and accepts a read-only `List<Nothing>` as `List<Int>`.
+- Scala [3.5.2] refuses `Array[Nothing]` and `ListBuffer[Nothing]` as the `Int` versions, and accepts a read-only `List[Nothing]`.
+
+Kirby's lists can be changed through any name, so they are the mutable case.
+
+#### Answer
+
+(b), December 2026. `Expected [i64], got [never].` A type parameter still takes it. A literal is different, because it never produces a list ([Q-literals]).
+
+### **Q:** Is an operator with a `never` operand accepted?
+
+<!-- [Q-operators]: #q-is-an-operator-with-a-never-operand-accepted -->
+
+**Status:** Answered
+
+`1 + fail("x")` stops the program at the call, so the addition never runs. Options: (a) Accept it, check the other operand as if the `never` one had its type, and give `never` for arithmetic. (b) Refuse it.
+
+Other languages, run for this proposal:
+
+- TypeScript [7.0.2], Python (mypy and pyright), Flow and Zig accept it.
+- Rust [1.97] refuses it.
+- Kotlin and Scala refuse it. The errors are about choosing between overloaded `+` methods, so it reads as a side effect of overloading and not a rule about `Nothing`. That is not proven. Kirby's number operators are not overloaded.
+
+#### Answer
+
+(a), December 2026, because `never` is a bottom type. `true + fail("x")` is still an error, as the other operand is checked. Arithmetic and unary `-` give `never`. A comparison such as `fail("x") < 2` is still a `bool`. The choice is in one place, `typchkInferBinary`.
+
+### **Q:** Can a method that returns `never` implement a trait method that returns another type?
+
+<!-- [Q-trait-impl]: #q-can-a-method-that-returns-never-implement-a-trait-method-that-returns-another-type -->
+
+**Status:** Answered
+
+`impl Source for Exhausted { fun next(self): never { @panic("no more numbers"); } }` for `fun next(self): i64;`. A call through the trait never gives back a value of the wrong type, because the method never returns. Options: (a) Accept it. (b) Require the same type.
+
+Other languages, run for this proposal: TypeScript, Python, Zig, Kotlin and Scala accept it. Rust [1.97] refuses it.
+
+#### Answer
+
+(a), December 2026. The parameters still have to match. The other way round is an error: a trait method that returns `never` can't be implemented by a method that returns `i64`.
+
+### **Q:** What can be done with a `never` value?
+
+<!-- [Q-take-apart]: #q-what-can-be-done-with-a-never-value -->
+
+**Status:** Answered
+
+A `never` value fits where a value is used, such as an operand, a cast, an index, a placeholder in a string and the value of a `match` with literal patterns. Taking it apart is another thing, as it has no fields, methods or items to look at. Options: (a) Refuse a field, a method, a call, an index into it and a pattern for a tuple, list or struct. (b) Accept them all, with the parts typed `never`.
+
+Other languages, run for this proposal:
+
+- A field or method on it is refused by Rust, TypeScript, Kotlin and Scala. Python accepts it.
+- Calling it is refused by Rust, TypeScript and Scala. Kotlin and Python accept it.
+- Taking a tuple apart is refused by TypeScript, pyright, mypy, Rust and Kotlin. Rust accepts list and struct patterns, and Scala accepts them all.
+- A cast, an interpolated string and a `match` with literal patterns are accepted by Rust, TypeScript, Kotlin and Scala.
+
+#### Answer
+
+(a), December 2026. Most of the languages agree. Taking it apart could be allowed later, with the parts typed `never`, without breaking any program that compiles now.
+
+### **Q:** Is a literal that holds a `never` value `never`?
+
+<!-- [Q-literals]: #q-is-a-literal-that-holds-a-never-value-never -->
+
+**Status:** Answered
+
+`[[fail("x")], [1]]` has an inner literal that is typed `[never; 1]`, so the outer array gets that item type, and `[1]` doesn't fit it. The same happens for `if (c) { [fail("x")] } else { [1] }`. The inner array can't exist, because the program stops while building it. Options: (a) Type a literal that can't be made as `never`. (b) Join `[never; 1]` and `[i64; 1]` by hand in each place that compares types, which would also have to allow `[never]` values that exist, and that is the hole in [Q-values].
+
+Rust gives the same result: an expression that diverges unifies with any type, so `vec![vec![panic!()], vec![1]]` and an `if` with `vec![panic!()]` in one branch compile. TypeScript, Python, Kotlin and Scala accept both forms too.
+
+#### Answer
+
+(a), December 2026. These are `never`: an array literal whose values are all `never`, a tuple literal with a `never` item, a generic struct literal whose type argument is `never`, and a generic call that only a `never` argument fills, such as `wrap(fail("x"))`. An array with a `never` value and other values, such as `[fail("x"), 1]`, takes the type of the other values. A `[never]` that exists, such as a parameter, is not a literal and is still refused ([Q-values]).
+
+### **Q:** How is a `match` on a generic enum of `never` covered?
+
+<!-- [Q-generic-enums]: #q-how-is-a-match-on-a-generic-enum-of-never-covered -->
+
+**Status:** Open
+
+Kirby has no generic enums yet (`enum Maybe[T] {...}` is `Expect '{' before enum body.`), so this can't be tried. When they exist, a `match` on `Maybe[never]` has to decide whether the `Some` arm can be left out, because a `Some(never)` can't be built. Options: (a) Allow it, as Rust does. (b) Require every arm, as TypeScript does (TS2366). A variant built from a `never` value should follow [Q-literals]. The same question comes up for `Result[i64, never]` in the [Result Proposal].
+
+Rust [1.97] allows leaving out the arm, run for this proposal. TypeScript [7.0.2] gives TS2366, run for this proposal.
+
 ## Glossary
 
 These are both technical and non-technical terms used throughout the proposal.
@@ -301,6 +427,8 @@ These are both technical and non-technical terms used throughout the proposal.
 - **Ends a path**: A statement or expression after which the rest of the path does not run. `return`, `break`, `continue`, `@panic`, `@exit` and a call to any function that returns `never` do.
 - **Type argument**: A type written inside the brackets of another type, such as the `i64` in `[i64]` or in `Box[i64]`.
 - **Bottom type**: Another name for a type with no values that is a subtype of every type.
+- **Literal**: A value written out in the code, such as `[1, 2]`, `(1, 2)` or `Box { item: 1 }`.
+- **Divergence**: Another word for an expression that never finishes. Rust says an expression "diverges".
 
 ## Link References
 
@@ -317,6 +445,8 @@ These are both technical and non-technical terms used throughout the proposal.
 [Unimplemented Proposal]: ../unimplemented/PROPOSAL.md
 [Result Proposal]: ../result/PROPOSAL.md
 [Trait Types Proposal]: ../trait-types/PROPOSAL.md
+[Enums Proposal]: ../enums/PROPOSAL.md
+[Generic Types Proposal]: ../generic-types/PROPOSAL.md
 
 <!-- Questions -->
 
@@ -324,3 +454,9 @@ These are both technical and non-technical terms used throughout the proposal.
 [Q-subtype]: #q-is-never-accepted-where-any-type-is-expected
 [Q-assert]: #q-is-a-failed-assert-never
 [Q-places]: #q-where-can-the-never-type-be-written
+[Q-values]: #q-does-a-never-that-exists-fit-where-i64-is-expected
+[Q-operators]: #q-is-an-operator-with-a-never-operand-accepted
+[Q-trait-impl]: #q-can-a-method-that-returns-never-implement-a-trait-method-that-returns-another-type
+[Q-take-apart]: #q-what-can-be-done-with-a-never-value
+[Q-literals]: #q-is-a-literal-that-holds-a-never-value-never
+[Q-generic-enums]: #q-how-is-a-match-on-a-generic-enum-of-never-covered
