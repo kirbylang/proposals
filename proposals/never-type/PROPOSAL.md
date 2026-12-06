@@ -143,6 +143,7 @@ Built, in the patches after Part 3. Part 1 made `never` fit where a type is expe
 - **Inference.** A `never` value doesn't set a type that a later value can set. `pick(fail("x"), 7)` is an `i64`, and so is `[fail("x"), 1]`. This is `typchkOpenBindings` for calls and struct literals, and the skip in `typchkInferArray`. When every value is `never`, so is the type.
 - **Casts, indexes, strings and `match`.** `fail("x") as f64` is an `f64`, `numbers[fail("x")]` and `$"total: {fail("x")}"` compile, and a `match` on a `never` value takes number, string, bool and enum variant patterns.
 - **Literals that can't be made.** An array literal whose values are all `never`, a tuple literal with a `never` item, a generic struct literal whose type argument is `never` and a generic call that only a `never` argument fills are `never` themselves ([Q-literals]). That makes `[[fail("x")], [1]]` an array of `[i64; 1]`, and `if (ready) { [fail("x")] } else { [1] }` an `[i64; 1]`.
+- **Trait bounds.** A `never` argument meets any trait bound of a type parameter, so `show(fail("x"))` compiles for `fun show[T: Display](value: T)`.
 - **Functions.** `typeJoin` joins a function that returns `never` with a function of the same parameters that returns another type, for the branches of an `if` or `match` and the items of an array.
 
 ```kirby
