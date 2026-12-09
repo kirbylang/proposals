@@ -261,9 +261,9 @@ there is one place to change a rule. What the printer needs from them:
   written on one line and with one item per line if it was written that way. A
   block is printed on one line if it was written on one line and has no
   statements. Nothing is broken or joined because of its length.
-- **A list written over several lines ends with a comma** once the [Trailing
-  Commas Proposal] is built. Until then it has no comma after the last item,
-  because the parser does not accept one ([Q-trailing]).
+- **A list written over several lines ends with a comma**, which the parser
+  accepts ([Trailing Commas Proposal], [Q-trailing]). One that ends in `..` does
+  not.
 - **The comma in a one item tuple is always kept**, `(1,)`, on one line or many.
 - **A list with a comment inside it is always broken.**
 - **A literal is printed as written**, except a number suffix, which follows the
@@ -272,12 +272,12 @@ there is one place to change a rule. What the printer needs from them:
 ```kirby
 @println(
     some_function_with_a_long_name(first_argument, second_argument),
-    another_function_with_a_long_name(third, fourth)
+    another_function_with_a_long_name(third, fourth),
 );
 ```
 
 The example is a list the writer broke, printed with the Style Guide's 4 space
-indent and no trailing comma, since that is what the parser takes today.
+indent and a trailing comma.
 
 #### Part 4: Comments
 
@@ -524,20 +524,20 @@ Tests: `tests/format/number_suffix_lower.krb`, `number_suffix_upper.krb` and
   proposal is updated to say so.
 - [Style Guide Proposal] — holds the style this proposal prints: names, layout
   and the number suffix rule. Its rules moved there from [Part 3].
-- [Trailing Commas Proposal] — the language change that lets every list end with
-  a comma ([Q-trailing]).
+- [Trailing Commas Proposal] — the language change that lets a comma follow the
+  last item wherever commas separate items. It is built ([Q-trailing]).
 - [Linter Proposal] — the check for a `var` that is never reassigned is a lint
   rule, not a formatting rule, because it can change the program's text but not
   its layout.
 - [Enums Proposal] and [Pattern Matching Proposal] — each allows a trailing
   comma (after the last variant, after the last arm). Enum declarations accept it
-  today. The [Trailing Commas Proposal] makes it the rule for every list, and
+  today. The [Trailing Commas Proposal] made it the rule wherever commas separate items, and
   those proposals are updated to say so.
 - [Tuples Proposal] — a tuple with one item needs a trailing comma, `(1,)`,
   to tell it apart from a grouping. The formatter always keeps that comma. That
   proposal is updated to say so.
 - [List Literals Proposal] — an array literal ends with `; _` inside the brackets. The formatter needs a rule for where `; _` goes when the literal is broken over lines, and whether a trailing comma may come before the `;` ([Q-trailing]). That proposal asks the layout question ([Q-layout]) and leaves it to this one.
-- [Default In Place Proposal] — a struct literal can end with `..`, as in `Point { x: 1, .. }`. `..` is the last item and is never followed by a comma, so a literal broken over lines does not get a trailing comma after it, whatever [Q-trailing] decides.
+- [Default In Place Proposal] — a struct literal can end with `..`, as in `Point { x: 1, .. }`. The parser will allow a comma after `..`, but it is not needed, so the formatter does not write one, and removes one that was written. The same holds for a pattern that ends in `..`.
 - [Rest Binding Proposal] and [Rest Position Proposal] — `..rest` is written with no space between `..` and the name, and `..` in a pattern is a part like any other, so `[first, .., last]` has a space after each comma.
 - [Projects Proposal] — the formatter's settings ([Part 10]) live in a `[format]`
   table of `kirby.project.toml`, and so would a project wide `krb format` with no
@@ -658,13 +658,10 @@ Nothing is broken because of length ([Q-width]):
 ```kirby
 @println(
     some_function_with_a_long_name(first_argument, second_argument),
-    another_function_with_a_long_name(third, fourth)
+    another_function_with_a_long_name(third, fourth),
 );
 @println(add(1, 2));
 ```
-
-Once the [Trailing Commas Proposal] is built, the broken list also ends with a
-comma, and this test changes with it.
 
 ##### NEW: tests/format/number_suffix_lower.krb
 
@@ -853,11 +850,10 @@ a list is broken), or keeping whatever was written.
 #### Answer
 
 The owner wants trailing commas, decided 2026-12-05, and asked for a proposal
-first, to see what they affect. That is the [Trailing Commas Proposal]. It finds
-that struct literals, enum variants and struct and array patterns already accept
-the comma, and that calls, parameters, arrays, tuples and type lists do not. Once
-it is built the formatter prints a comma after the last item of every list that
-it breaks over lines, and keeps `(1,)` always. Until then it prints no comma.
+first, to see what they affect. That is the [Trailing Commas Proposal], which is
+built, so the parser accepts the comma wherever commas separate items. The
+formatter prints one after the last item of every list that it breaks over
+lines, and keeps `(1,)` always.
 
 ### **Q:** When does a block stay on one line?
 
@@ -1069,14 +1065,15 @@ printf 'var a = ;\n' > /tmp/b.krb
 ./build/krb parse /tmp/b.krb; echo $?   # [line 1] Error at ';': ...  then 0
 ```
 
-**Some lists allow a trailing comma and some do not.** The full table is in the
-[Trailing Commas Proposal], Appendix A.
+**Some lists allowed a trailing comma and some did not.** This was true at
+`from_commit` and is not any more. The table is in the [Trailing Commas
+Proposal].
 
 ```shell
 for s in 'var a = [1, 2, 3,];' '@println(1, );' 'var p = P { x: 1, };' 'enum E { A, B, }'; do
   printf '%s\n' "$s" > /tmp/c.krb; ./build/krb parse /tmp/c.krb
 done
-# Expect expression. / Expect expression. / accepted / accepted
+# at from_commit: Expect expression. / Expect expression. / accepted / accepted
 ```
 
 **Style counts.** Over every `.krb` file in `tests`, `stdlib`, `examples` and

@@ -1,19 +1,34 @@
 ---
-status: Draft
+status: Closed
 category: feature
 created: 2026-12-05
-from_commit: ee4518c2
+from_commit: 9b59cd33
 ---
 
 # Proposal: Trailing Commas
 
-Let a comma follow the last item of every comma separated list, such as
-`f(1, 2,)` and `[1, 2, 3,]`. Today some lists allow it and some do not.
+Wherever commas separate items, a comma may also follow the last one. This
+includes arguments, parameters, literals, types and patterns.
 
-The [Style Guide Proposal] and the [Formatter Proposal] want a list that is
-written over several lines to end with a comma, so that adding an item to the
-end changes one line, not two. The owner wants this, and asked for a proposal
-first, to see what it touches.
+```kirby
+fun total_price(
+    price: i64,
+    quantity: i64,
+): i64 = price * quantity;
+
+fun main(): unit {
+    let total = total_price(
+        12,
+        3,
+    );
+
+    @println(total); // 36
+}
+```
+
+It was built in [PR #261]. Only the parser changed. The rule has no exceptions:
+when `..` in a struct literal is built, a comma may follow it too
+([Q-rest-comma]).
 
 ---
 
@@ -21,9 +36,7 @@ first, to see what it touches.
 
 ### Living Document
 
-This proposal is a living document while in Draft status. It's an ongoing
-process to understand the changes being proposed and what impacts they will
-have. That research is largely tracked in the form of [Questions].
+This proposal is Closed. It records what was built and why.
 
 ### Linking
 
@@ -32,14 +45,17 @@ have. That research is largely tracked in the form of [Questions].
 ### Terminology
 
 Technical terms are kept to a minimum. Where a term is unavoidable, it is
-defined in the [Glossary] below.
+defined in the [Glossary] below. "List" means the Kirby type, such as `[i64]`,
+and not any run of items with commas between them.
 
 ### Existing vs Proposed Behaviors
 
 - When the proposal text says Kirby "does" or "has" something, that is true
-  for the current implementation.
-- When the proposal text says Kirby "should" or "will" do something, that is
-  true after changes presented in this proposal.
+  for the current implementation. Examples were run on the `from_commit`.
+- When the proposal text says Kirby "will" do something, another proposal plans
+  it.
+- The [Problem Statement] and the [Questions] describe Kirby from before
+  [PR #261].
 
 ### Code & Changes
 
@@ -50,228 +66,130 @@ defined in the [Glossary] below.
 
 ## Problem Statement
 
-### What Kirby has today
+The [Style Guide Proposal] and the [Formatter Proposal] want items that are
+written one per line to end with a comma, so that adding an item to the end
+changes one line, not two. Kirby accepted that comma in some places and not
+others, so a reader could not guess where it was allowed.
 
-Checked by running each form against the debug build at `from_commit` (see
-[Appendix A]). "Accepted" means the parser takes a comma before the closing
-bracket.
+Checked on `80595903`, the commit before [PR #261]:
 
-| List                                               | Example                     | Today                            |
-| -------------------------------------------------- | --------------------------- | -------------------------------- |
-| Struct literal fields                              | `P { x: 1, y: 2, }`         | Accepted                         |
-| Enum variants                                      | `enum E { A, B, }`          | Accepted                         |
-| Struct pattern fields                              | `let P { x, y, } = p;`      | Accepted                         |
-| Array pattern items                                | `let [a, b,] = xs;`         | Accepted                         |
-| Array pattern ending in `..`                       | `let [a, ..,] = xs;`        | Accepted                         |
-| One item tuple, value and type                     | `(1,)`, `(i64,)`            | **Required**                     |
-| One item tuple pattern                             | `let (a,) = t;`             | **Required**                     |
-| Call arguments                                     | `f(1, 2,)`                  | "Expect expression."             |
-| Array literal items                                | `[1, 2,]`                   | "Expect expression."             |
-| Tuple literal with two or more items               | `(1, 2,)`                   | "Expect expression."             |
-| Function parameters, with or without `self`        | `fun f(a: i64,)`            | "Expect parameter name."         |
-| Lambda parameters                                  | `fun (a: i64,): i64 { a }`  | "Expect parameter name."         |
-| Function type parameters                           | `fun (i64,) => i64`         | "Expect type name."              |
-| Tuple type with two or more items                  | `(i64, i64,)`               | "Expect type name."              |
-| Type arguments                                     | `Box[i64,]`                 | "Expect type name."              |
-| Type parameters                                    | `struct Box[T,]`            | "Expect generic parameter name." |
-| Tuple pattern with two or more items               | `let (a, b,) = t;`          | "Expect a pattern."              |
+| Where commas separate items                       | Example                        | Before [PR #261]                 |
+| ------------------------------------------------- | ------------------------------ | -------------------------------- |
+| Struct literal fields                             | `P { x: 1, y: 2, }`            | Accepted                         |
+| Enum variants                                     | `enum E { A, B, }`             | Accepted                         |
+| The values a variant declares                     | `enum E { A(i64, i64,) }`      | Accepted                         |
+| Named values of a variant literal                 | `E::N { a: 1, b: 2, }`         | Accepted                         |
+| `match` arms                                      | `_ => 3, }`                    | Accepted                         |
+| Struct pattern fields                             | `let P { x, y, } = p;`         | Accepted                         |
+| Array pattern items                               | `let [a, b,] = xs;`            | Accepted                         |
+| Array pattern ending in `..`                      | `let [a, ..,] = xs;`           | Accepted                         |
+| Variant pattern values                            | `E::A(a, b,) => 1`             | Accepted                         |
+| One item tuple: value, type and pattern           | `(1,)`, `(i64,)`, `(a,)`       | **Required**                     |
+| Call arguments, including a variant with values   | `f(1, 2,)`, `E::A(1, 2,)`      | "Expect expression."             |
+| Array literal items                               | `[1, 2,]`                      | "Expect expression."             |
+| Tuple literal with two or more items              | `(1, 2,)`                      | "Expect expression."             |
+| Parameters of a function, method or lambda        | `fun f(a: i64,)`               | "Expect parameter name."         |
+| Function type parameters                          | `fun (i64,) => i64`            | "Expect type name."              |
+| Tuple type with two or more items                 | `(i64, i64,)`                  | "Expect type name."              |
+| Type arguments                                    | `Box[i64,]`                    | "Expect type name."              |
+| Type parameters                                   | `struct Box[T,]`               | "Expect generic parameter name." |
+| Tuple pattern with two or more items              | `let (a, b,) = t;`             | "Expect a pattern."              |
 
-Struct declarations are not a comma list. Their fields end with `;`
-(`pub var x: i64;`), so this proposal does not touch them.
+Kirby accepts every form in this table.
 
-So the language has no one rule. Where a list is accepted, the parser has a
-comment `// Trailing comma` and checks for the closing bracket before reading
-another item (`struct_`, `structPattern` and `arrayPattern` in
-`src/parser.c`). The other lists use a plain `do { ... } while (match(p,
-TOKEN_COMMA))` loop and fail on the closing bracket.
-
-```c
-    do {
-      // Trailing comma
-      if (check(p, TOKEN_RIGHT_BRACE))
-        break;
-      ...
-    } while (match(p, TOKEN_COMMA));
-```
-
-### Other proposals
-
-- The [Enums Proposal] and the [Pattern Matching Proposal] say a trailing comma
-  is allowed after the last variant and the last arm. For enum declarations that
-  is already true. A `match` accepts one after its last arm too (`match_trailing_comma` in `tests/parse/match/`).
-- The [Rest Position Proposal] says `[.., last,]` is allowed. Today
-  `[a, ..,]` is, and that proposal keeps it.
-- The [Formatter Proposal] said "no list allows one", which is true only for the
-  lists in the lower half of the table.
-
-### What is missing
-
-1. **One rule.** A reader cannot guess whether a list allows the comma. Adding a
-   second item to a one item struct pattern works. Adding a second item to a
-   one item call, with the comma left in, does not.
-2. **A way to make the diff small.** When a list is written one item per line, a
-   new last item changes two lines: the new one and the old last one, which
-   needs a comma.
-3. **A way to print the same layout for every list.** The formatter has to print
-   a comma after the last item of some lists and not others.
-
-## Proposed Changes
-
-### Goals and Non Goals
-
-What this proposal covers:
-
-- A comma after the last item of every comma separated list ([The rule]).
-- What stays an error ([Still an error]).
-- The change to the parser, the tests and the docs ([Implementation Plan]).
-
-The following is intentionally left out of scope for this proposal:
-
-- **Printing the comma.** When the formatter prints one is the
-  [Formatter Proposal]'s rule, and is written in the [Style Guide Proposal].
-  This proposal only lets the parser read it.
-- **A comma after a statement or a declaration.** Statements end with `;`.
-- **Commas that are not in a list.** There is no new use of the comma.
+## What Is Built
 
 ### The rule
 
 <!-- [The rule]: #the-rule -->
 
-A list that is written with commas between its items may also end with one
-comma, directly before the closing `)`, `]` or `}`. The lists are:
+Wherever commas separate items, one comma may also follow the last item,
+directly before the closing `)`, `]` or `}`. The comma changes nothing: the
+code means the same with or without it, and the compiler, the VM and the
+bytecode did not change.
 
-- the arguments of a call: `f(1, 2,)`
-- the parameters of a function, method or lambda, including after `self`:
-  `fun f(self, a: i64,)`
-- the items of an array literal and a tuple literal: `[1, 2,]`, `(1, 2,)`
-- the type arguments in `[ ]` and the type parameters in `[ ]`: `Box[i64,]`,
-  `struct Box[T,]`
-- the parameter types of a function type and the items of a tuple type:
-  `fun (i64,) => i64`, `(i64, i64,)`
-- the items of a tuple pattern: `let (a, b,) = t;`
+The comma in a one item tuple, `(1,)`, `(i64,)` and `let (a,) = t;`, is still
+required, because it is what tells a tuple from a grouping.
 
-The lists that already accept it (struct literals, enum variants, struct
-patterns, array patterns) are unchanged.
-
-```kirby
-fun draw(
-    shape: Shape,
-    color: Color,
-    width: f64,
-): unit {
-    paint(
-        shape,
-        color,
-        width,
-    );
-}
-```
-
-The comma is only allowed. A list with or without it means the same thing and
-compiles to the same code, so nothing changes in the compiler, the VM or the
-bytecode.
+Struct declaration fields end with `;`, so the rule does not apply to them.
+Brackets that hold one thing take no comma: `[i64]`, `[i64; 3]`, `xs[0]` and
+`enum(u8)`.
 
 ### Still an error
 
 <!-- [Still an error]: #still-an-error -->
 
-- **An empty list with a comma:** `f(,)`, `[,]`, `fun f(,)`.
+- **A comma with no item before it:** `f(,)`, `[,]`, `fun f(,)`, `f(, 1)`.
 - **Two commas in a row:** `f(1,,)`.
-- **A leading comma:** `f(, 1)`.
-- **A comma after `..` in a struct literal:** `Point { x: 1, .., }`. The
-  [Default In Place Proposal] says nothing may follow it, and that stays. This
-  differs from an array pattern, where `[a, ..,]` is accepted today and stays
-  accepted ([Q-rest-comma]).
 
-The comma in a one item tuple, `(1,)`, `(i64,)` and `let (a,) = t;`, is still
-required, because it is what tells a tuple from a grouping. With the rule above,
-`(1,)` is the one item case of the same rule and `(1, 2,)` is the two item case.
+### The parser
 
-### Implementation Plan
+The loops in `src/parser.c` that did not accept the comma now use one helper:
 
-Only the parser changes. Each part is one patch that builds and passes on its
-own, with tests written first.
+```c
+// Matches a `,` and says whether another list item follows it, rather than the
+// closing bracket of a trailing comma
+static bool match_next_item(Parser *parser, TokenType close) {
+  return match(parser, TOKEN_COMMA) && !check(parser, close);
+}
+```
 
-#### Part 1: Calls, arrays and tuples
+It serves call arguments, array and tuple literals, parameters (also after
+`self`), function and tuple types, type arguments, type parameters and tuple
+patterns. The places that already accepted the comma were left as they were.
 
-- Call arguments (`call`), array literals (`arrayLiteral`) and tuple literals
-  (`tuple`) in `src/parser.c` check for the closing bracket after a comma and
-  stop, the way `struct_` does.
-- Tests in `tests/run/` for each, with the comma on one line and with one item
-  per line, and a `parse` test for each. Error tests for `f(,)`, `[,]` and
-  `f(1,,)`.
+### Docs and editor support
 
-#### Part 2: Parameters and function types
-
-- Function and method parameters (including after `self`), lambda parameters and
-  the parameter list of a function type.
-- Tests as in Part 1, including `fun f(self,)` and a lambda over several lines.
-
-#### Part 3: Type lists
-
-- Type arguments, type parameters, tuple types.
-- Error tests for `Box[,]`.
-
-#### Part 4: Tuple patterns
-
-- A tuple pattern with two or more items may end with a comma. The comment
-  `A , may only end a tuple pattern that has one item` in `tuplePattern` is
-  replaced. The existing test `pattern_tuple_two_items_trailing_comma_errors`
-  becomes a test that passes, and is renamed.
-
-#### Part 5: Docs and editor support
-
-- `book/src/basics.md`, `docs/TYPES.md` and `docs/CHANGELOG.md` say a list may
-  end with a comma, and the lines about the one item tuple stay.
-- The VS Code grammar is checked: the fields of a struct literal are already
-  highlighted when the last one has no comma, and the same must hold when it
-  has one ([Q-editor]).
-- Parts 1 to 4 each add a line to `docs/CHANGELOG.md`.
+`book/src/basics.md` and `docs/TYPES.md` each have a Trailing Commas section,
+and the changelog has an entry. The VS Code grammar needed no change
+([Q-editor]).
 
 ## Impacts
 
 ### Existing Syntax Or Behavior
 
-- **No program that runs today stops running.** The change only turns errors into
-  accepted code. A test that expects `Expect expression.` for `[1, 2,]` would
-  change, and a search of `tests/` finds one such test:
-  `pattern_tuple_two_items_trailing_comma_errors`.
-- **Error messages shift.** `[1, 2,]` no longer reports an error, but `[1,, 2]`
-  still does, with the message it has now.
-- **No bytecode or VM change.** The AST has no field for the comma, so the two
-  spellings are equal. The formatter's check ([Formatter Proposal], Part 5)
-  therefore needs no rule for it.
+No program that ran before stops running. The change only turns errors into
+accepted code.
 
 ### Related Proposals
 
-- [Style Guide Proposal] — the rule that a list written over several lines ends
-  with a comma depends on this proposal.
-- [Formatter Proposal] — [Q-trailing] is answered by it. The formatter prints the
-  comma when a list is broken, and keeps `(1,)`.
-- [Enums Proposal] — its trailing comma after the last variant is already
-  accepted. Its text is updated to say that it is the general rule.
-- [Pattern Matching Proposal] — a trailing comma after the last arm follows the
-  same rule. Its text is updated to say that it is the general rule, not a
-  special case.
-- [Tuples Proposal] — the comma in `(1,)` is the one item case of the rule.
-  Its text is updated to say so.
-- [List Literals Proposal] — an array literal that ends with `; _` has a comma
-  question: `[1, 2,; _]` ([Q-marker]).
-- [Default In Place Proposal] — `..` stays the last thing in a struct literal.
-- [Rest Position Proposal] — `[.., last,]` is covered by the rule.
-- [Destructuring Proposal] — tuple patterns with two or more items may end with
-  a comma, as array and struct patterns do.
+- [Style Guide Proposal] — items written one per line end with a comma.
+- [Formatter Proposal] — prints that comma, and keeps `(1,)` ([Q-trailing]).
+- [Enums Proposal], [Pattern Matching Proposal] and [Tuples Proposal] — their
+  commas after the last variant, the last arm and a tuple's last item are this
+  rule.
+- [Default In Place Proposal] — a comma will be allowed after `..` in a struct
+  literal ([Q-rest-comma]).
+- [Linter Proposal] — will warn about a comma after `..`, which compiles and
+  runs.
+- [List Literals Proposal] — decides where a comma goes before `; _`
+  ([Q-marker]).
+- [Rest Position Proposal] — `[.., last,]` follows the rule.
+- [Destructuring Proposal] — tuple patterns of two or more items may end with a
+  comma, as struct and array patterns do.
 
 ### Testing Plan
 
-Each part lists its tests. All use the snapshot format in `tests/README.md`:
+How do we know the implemented proposal works?
 
-- `tests/run/` — a call, an array, a tuple, a function, a lambda and a type each
-  written with a trailing comma, and with one item per line, print the same as
-  without the comma.
-- `tests/parse/` — the AST for a list with and without the comma is the same.
-- Error tests (one rule each): the empty list, the double comma, the leading
-  comma, and the comma after `..` in a struct literal.
+#### E2E Tests
+
+The tests are in the language repository:
+
+- `tests/run/trailing_commas/` has programs that use the comma, and one for each
+  error in [Still an error].
+- `tests/parse/trailing_commas/` has the tree for each form that was added, such
+  as `(let (pattern-tuple guest_name room_number) booking)`.
+- `pattern_tuple_two_items_trailing_comma_errors` expected the old error and was
+  removed.
+
+## Outcome
+
+**Status:** Accepted
+
+Built in [PR #261] (`9b59cd33`). The first plan made a comma after `..` in a
+struct literal an error. It will be allowed instead ([Q-rest-comma]), and is
+built with that `..` by the [Default In Place Proposal].
 
 ## Questions
 
@@ -279,11 +197,11 @@ Each part lists its tests. All use the snapshot format in `tests/README.md`:
 
 <!-- [Q-rest-comma]: #q-rest-comma-should-a-comma-after--be-allowed-anywhere -->
 
-**Status:** Open
+**Status:** Answered
 
 Array patterns accept `[a, ..,]` today and the [Rest Position Proposal] keeps it.
 The [Default In Place Proposal] makes `Point { x: 1, .., }` an error. A formatter
-that breaks a list over lines would print the comma after every item except a
+that writes one item per line would print the comma after every item except a
 `..` in a struct literal.
 
 - **(a) Keep the difference.** Nothing changes for `[a, ..,]`. The struct literal
@@ -293,11 +211,21 @@ that breaks a list over lines would print the comma after every item except a
 - **(c) Reject it in both.** One rule too, but it breaks `[a, ..,]`, which works
   today and has tests.
 
+#### Answer
+
+**(b).** A comma is allowed after `..` in both. `[a, ..,]` still works, and the
+[Default In Place Proposal] allows `Point { x: 1, .., }`. The comma is not
+needed, so the [Linter Proposal] will warn about it. The program still compiles
+and runs.
+
+Rust 1.97.0 was checked for comparison. It allows the comma in `[a, ..,]` and
+`(a, ..,)`, and rejects it in struct patterns and struct literals.
+
 ### **Q-marker:** Where does a comma go before the `; _` marker?
 
 <!-- [Q-marker]: #q-marker-where-does-a-comma-go-before-the-_-marker -->
 
-**Status:** Open, depends on the [List Literals Proposal]
+**Status:** Moved to the [List Literals Proposal]
 
 If an array literal ends with `; _` inside the brackets, a broken literal needs
 a place for the comma:
@@ -314,32 +242,36 @@ let names = [
 - **(b) A comma is allowed:** `"grace",; _`. Looks odd.
 - **(c) The marker goes on the same line as the last item:** `"grace"; _`.
 
-Either way nothing in this proposal depends on the answer, because it is only
-about a form that does not parse yet.
+`; _` does not parse yet, so this was not decided here. It is part of
+[Q-layout] in the [List Literals Proposal].
 
 ### **Q-editor:** Does the VS Code grammar need a change?
 
 <!-- [Q-editor]: #q-editor-does-the-vs-code-grammar-need-a-change -->
 
-**Status:** Open, to check in Part 5
+**Status:** Answered
 
 The changelog says the fields of a struct literal that spans several lines are
 highlighted "including the last field ... that has no trailing comma". Struct
 literals already accept the comma, so the grammar may already handle it. It has
 not been checked for calls, parameters or types.
 
+#### Answer
+
+No. The grammar was run over calls, literals, parameters, types and patterns,
+on one line and over several, with and without the comma. Everything other than
+the added comma was highlighted the same.
+
 ## Glossary
 
 These are both technical and non-technical terms used throughout the proposal.
 
 - **Changes**: Changes refer to the proposed changes in this document
-- **Trailing comma**: A comma after the last item of a list, just before the
-  closing bracket.
-- **List**: Items separated by commas inside `( )`, `[ ]` or `{ }`.
+- **Trailing comma**: A comma after the last item, just before the closing
+  bracket.
 - **One item tuple**: A tuple with a single item, written `(1,)`. The comma tells
   it apart from `(1)`, which is a grouping.
 - **Grouping**: Parentheses around one expression to set the order of operations.
-- **AST**: The tree the parser builds from the source. See `book/src/reference/ast.md`.
 
 ## Link References
 
@@ -348,11 +280,8 @@ These are both technical and non-technical terms used throughout the proposal.
 [Links]: #link-references
 [Glossary]: #glossary
 [Questions]: #questions
-[The rule]: #the-rule
+[Problem Statement]: #problem-statement
 [Still an error]: #still-an-error
-[Implementation Plan]: #implementation-plan
-[Goals and Non Goals]: #goals-and-non-goals
-[Appendix A]: #appendix-a--reproducing-the-claims
 
 <!-- Questions -->
 
@@ -360,6 +289,7 @@ These are both technical and non-technical terms used throughout the proposal.
 [Q-marker]: #q-marker-where-does-a-comma-go-before-the-_-marker
 [Q-editor]: #q-editor-does-the-vs-code-grammar-need-a-change
 [Q-trailing]: ../formatter/PROPOSAL.md#q-should-lists-broken-over-lines-end-with-a-comma
+[Q-layout]: ../list-literals/PROPOSAL.md#q-layout-how-is-an-array-literal-laid-out-over-several-lines
 
 <!-- Proposals -->
 
@@ -372,35 +302,8 @@ These are both technical and non-technical terms used throughout the proposal.
 [Default In Place Proposal]: ../default-in-place/PROPOSAL.md
 [Rest Position Proposal]: ../rest-position/PROPOSAL.md
 [Destructuring Proposal]: ../destructuring/PROPOSAL.md
+[Linter Proposal]: ../linter/PROPOSAL.md
 
-## Appendix A — Reproducing the claims
+<!-- Implementation -->
 
-Run in `kirbylang` at `from_commit` with `just build`. Each case is a `main`
-that uses the form, run with `./build/debug/kirby-test run FILE`.
-
-```shell
-run() { printf '%s\n' "$1" > /tmp/t.krb; ./build/debug/kirby-test run /tmp/t.krb 2>&1 | grep -E '^\[line|^[0-9a-z]+$' | head -1; }
-M='fun main(): unit {'
-
-# Accepted today
-run "struct P { pub var x: i64; pub var y: i64; }
-$M let p = P { x: 1, y: 2, }; @println(p.x); }"                 # 1
-run "enum E { A, B, }
-$M @println(E::A == E::B); }"                                   # false
-run "$M let [a, b,] = [1, 2]; @println(a); }"                   # 1
-run "$M let [a, ..,] = [1, 2]; @println(a); }"                  # 1
-run "$M let (a,) = (1,); @println(a); }"                        # 1
-
-# Rejected today
-run "fun f(a: i64, b: i64): i64 { a + b }
-$M @println(f(1, 2,)); }"                                       # Expect expression.
-run "$M let xs = [1, 2,]; @println(xs.len()); }"                # Expect expression.
-run "$M let t = (1, 2,); @println(t.1); }"                      # Expect expression.
-run "fun f(a: i64,): i64 { a }
-$M @println(f(1)); }"                                           # Expect parameter name.
-run "$M let (a, b,) = (1, 2); @println(a); }"                   # Expect a pattern.
-```
-
-The parser's loops are listed by `grep -n TOKEN_COMMA src/parser.c`. Only the
-struct literal, struct pattern and array pattern loops check for the closing
-bracket before reading the next item.
+[PR #261]: https://github.com/kirbylang/kirbylang/pull/261

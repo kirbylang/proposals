@@ -121,7 +121,7 @@ match (value) {
 - The value is worked out once. The arms are tried from the top. The first arm whose pattern fits gives the value of the `match`.
 - It is an expression, so it can be a function's last expression or the initializer of a `let`.
 - Every arm's expression must have the same type, and that is the type of the `match`.
-- Arms are separated by commas and a trailing comma is allowed, as in the sketch. This is the general rule for lists in the [Trailing Commas Proposal].
+- Arms are separated by commas and a trailing comma is allowed, as in the sketch. Kirby allows one wherever commas separate items ([Trailing Commas Proposal]).
 - The value is written in parentheses, like the condition of `if`, `while` and `for` ([Q-scrutinee]). More about arm syntax is [Q-arm-syntax].
 
 ```kirby
@@ -265,7 +265,7 @@ Limits that stay for now:
 - [Ranges Proposal] — `a..b` and `a..=b` in expressions. A range of values in an arm would reuse the operators, and is part of [Q-first-version].
 - [For-Each Proposal] — a pattern in a loop head (`for ((key, value) in map)`) uses the patterns from the [Destructuring Proposal]. `in` has the same reserved word question as `match` ([Q-keyword-in]).
 - [Trait Types Proposal] — getting a struct back out of a trait typed value would need a type pattern ([Q-downcast]).
-- [Trailing Commas Proposal] — a trailing comma after the last arm follows the rule that every list may end with one.
+- [Trailing Commas Proposal] — a comma after the last arm follows its rule.
 - [Formatter Proposal] — prints a comma after the last arm when it breaks the `match` over lines ([Q-trailing-format] there). A `match` also needs its own formatting rule when it lands.
 - [Mut Proposal] — a name bound in a `match` arm follows the same rule as in a `let` pattern ([Mut Proposal Q-patterns]).
 - [Match Guards Proposal], [Match Alternatives Proposal], [Range Patterns Proposal] and [Binding Patterns Proposal] — the patterns that the first version leaves out ([Q-first-version]). Each builds on this proposal.

@@ -218,7 +218,7 @@ fun main(): unit {
 
 Rules:
 
-- `..` is the last item in the braces. Only `Default.default()` may follow it, and nothing comes after that (not even a comma). `Point { .., x: 1 }` is a parse error.
+- `..` is the last item in the braces. Only `Default.default()` may follow it. A comma may come after that, as in `Point { x: 1, .., }`, and nothing else: `Point { .., x: 1 }` is a parse error. The comma is not needed, and the [Linter Proposal] warns about it.
 - `..Default.default()` is the explicit spelling of `..`, for a reader who wants the source of the fields written down. The two compile to the same code, and every rule below holds for both. The call has no arguments, and it is read by Part 1 with the struct as its expected type, so it needs no extra rule for finding `Point.default()`.
 - Any other expression after `..` (`..other`, `..Point.default()`, `..Default.default(1)`) is a compile error: `After '..' only 'Default.default()' is allowed.` ([Q-base-value]).
 - With a field list, a comma goes between the last field and `..`: `Point { x: 1, .. }`.
@@ -231,7 +231,7 @@ Rules:
 
 ##### How it is built
 
-- **Parser.** In the struct literal loop (`src/parser.c`, the `do { ... } while (match(p, TOKEN_COMMA))` that reads `field: value` pairs, before `NODE_STRUCT_INIT` is made), a `TOKEN_DOT_DOT` where a field name is expected sets `fillFromDefault` on the node and ends the list. If an expression follows, it is parsed and kept on the node, and the checker decides whether it is allowed. `StructInitNode` in `src/ast.h` gets that flag.
+- **Parser.** In the struct literal loop (`src/parser.c`, the `do { ... } while (match(p, TOKEN_COMMA))` that reads `field: value` pairs, before `NODE_STRUCT_INIT` is made), a `TOKEN_DOT_DOT` where a field name is expected sets `fillFromDefault` on the node and ends the list. If an expression follows, it is parsed and kept on the node, and the checker decides whether it is allowed. One comma may come next, before the `}`. `StructInitNode` in `src/ast.h` gets that flag.
 - **Type checker.** The struct is found as today. If the flag is set, the checker asks whether the struct implements `Default` (the same question Part 1 asks), and reports the errors above. If an expression follows `..`, it must be the call `Default.default()` with no arguments, and it is checked with the struct as its expected type (Part 1), so it can only be the struct's own `default()`. Anything else is the error above. The named fields are checked as today. The missing-field check stays a run time check ([Q-compile-missing]).
 - **Compiler.** The named fields are pushed as pairs, as for `OP_STRUCT_INIT` today. With the flag, the default value is pushed after them, by the same call Part 1 compiles (`Point.Default.default`). `..` and `..Default.default()` give the same bytecode.
 - **VM.** The loop at the end of `OP_STRUCT_INIT` that raises `Missing required field` takes the field from the default value instead, when the flag is set. A flag operand on `OP_STRUCT_INIT` or a second instruction next to it both do this. Reading the field directly, without `canAccess`, is what makes a private field work.
@@ -262,8 +262,8 @@ Both forms are documented in `book/` next to struct literals and traits. The VS 
 - [Set Proposal] — [Q-empty-set] there offers `Set.default()`. With this proposal a program can also write `let s: Set[i64] = Default.default();`, and `Set { .. }` would work if `Set` is a struct with a `Default` impl. Neither needs a change there.
 - [Ranges Proposal] — `..` there is an operator between two values (`0..10`), and neither end can be left out. In a struct literal `..` stands alone where a field name goes, so the two can't be confused, and `{ x: 1.. }` stays a parse error.
 - [Tuple Structs Proposal] and [Enums Proposal] — a literal like `Pair(1, 2)` and a variant have no field names, so `..` is not defined for them. This proposal leaves them alone.
-- [Formatter Proposal] — `{ .. }` and `{ x: 1, .. }` need a layout rule: `..` is the last item and is never followed by a comma. That proposal is updated to say so.
-- [Trailing Commas Proposal] — every other list may end with a comma, but `..` in a struct literal stays last, with nothing after it ([Q-rest-comma] there).
+- [Formatter Proposal] — `{ .. }` and `{ x: 1, .. }` need a layout rule: `..` is the last item, and the formatter does not write a comma after it.
+- [Trailing Commas Proposal] — a comma may follow the last item wherever commas separate items, and `..` in a struct literal is no exception ([Q-rest-comma] there).
 - [Lua Transpiler Proposal] — its first example is the `StringBuilder` of this proposal, with `StringBuilder.default()`. The writer sees `Default.default()` as an ordinary call to a known function once the checker has resolved it, and `..` as a call followed by field reads. Nothing changes there.
 - [Mut Proposal] — `Default.default()` and `Point { .. }` make new values, which can start a `mut` name with no marker. The examples here that call `push` on a `let` list need `mut`.
 
@@ -542,9 +542,33 @@ fun main(): unit {
 
 Does not compile. The error is `After '..' only 'Default.default()' is allowed.` Exit code 65. A second test with `..Default.default(1)` gives the same error ([Q-base-value]).
 
+##### NEW: tests/run/structs/struct_literal_rest_trailing_comma.krb
+
+```kirby
+struct Config {
+    pub retries: i64;
+    pub verbose: bool;
+}
+
+impl Default for Config {
+    fun default(): Self = Self { retries: 3, verbose: false };
+}
+
+fun main(): unit {
+    let a = Config { retries: 5, .., };
+    let b = Config { ..Default.default(), };
+    @println(a.retries);
+    @println(b.retries);
+}
+```
+
+###### Expected Outcome
+
+Prints `5` and `3`. Exit code 0.
+
 ##### NEW: tests/run/structs/struct_literal_rest_parse_errors.krb
 
-A parse error stops the file, so each case is its own test: `P { .., a: 1 }` (a field after `..`), `P { .., }` (a comma after `..`), `P { a: 1 .. }` (no comma before `..`) and `P { a: 1, ..Default.default(), b: 2 }` (a field after the call). `P { a: 1, ..p }` and `P { ..P.default() }` parse, and are the type error `After '..' only 'Default.default()' is allowed.` ([Q-base-value]).
+A parse error stops the file, so each case is its own test: `P { .., a: 1 }` (a field after `..`), `P { .., , }` (two commas after `..`), `P { a: 1 .. }` (no comma before `..`) and `P { a: 1, ..Default.default(), b: 2 }` (a field after the call). `P { a: 1, ..p }` and `P { ..P.default() }` parse, and are the type error `After '..' only 'Default.default()' is allowed.` ([Q-base-value]).
 
 ###### Expected Outcome
 
@@ -754,6 +778,7 @@ These are both technical and non-technical terms used throughout the proposal.
 [Tuple Structs Proposal]: ../tuple-structs/PROPOSAL.md
 [Enums Proposal]: ../enums/PROPOSAL.md
 [Formatter Proposal]: ../formatter/PROPOSAL.md
+[Linter Proposal]: ../linter/PROPOSAL.md
 [Trailing Commas Proposal]: ../trailing-commas/PROPOSAL.md
 [Q-rest-comma]: ../trailing-commas/PROPOSAL.md#q-rest-comma-should-a-comma-after--be-allowed-anywhere
 [Lua Transpiler Proposal]: ../lua-transpiler/PROPOSAL.md

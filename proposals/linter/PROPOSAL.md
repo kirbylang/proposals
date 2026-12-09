@@ -9,7 +9,7 @@ from_commit: ee4518c2
 
 A tool that reports code that is legal but probably not what the writer wanted.
 The first check is a `var` that is never given a new value. It should be a
-`let`.
+`let`. The second is a comma after `..`, which is not needed.
 
 A linter is not the formatter. The formatter changes how code looks and never
 changes what it means. A linter points at code and says why, and leaves the
@@ -92,7 +92,8 @@ fun main(): unit {
 
 - A `krb lint` command that reads files and prints rules that were broken, with
   the file, line and the rule's name ([The command]).
-- One rule to start: `var-never-reassigned` ([The first rule]).
+- Two rules to start: `var-never-reassigned` ([The first rule]) and
+  `comma-after-rest` ([The second rule]).
 - A way to turn a rule off ([Q-off]).
 
 The following is intentionally left out of scope for this proposal:
@@ -148,6 +149,25 @@ reported when nothing in its scope gives it a new value.
 - **Loop heads:** `for (var i = 0; ...; i = i + 1)` is assigned in the head, so
   it is not reported.
 
+### The second rule
+
+<!-- [The second rule]: #the-second-rule -->
+
+**`comma-after-rest`.** A comma after a final `..` is reported. Nothing can
+follow `..`, so the comma does nothing. The program still compiles and runs
+([Trailing Commas Proposal]).
+
+```kirby
+let [first, ..,] = names;      // reported
+let [first, ..] = names;       // not reported
+let [.., last,] = names;       // not reported: the comma follows `last`
+```
+
+The finding reads `file.krb:1: A comma after '..' is not needed.
+[comma-after-rest]`. The first line above runs today. The third needs the
+[Rest Position Proposal]. Once the [Default In Place Proposal] is built, the rule
+also covers `Point { x: 1, .., }` and `Point { ..Default.default(), }`.
+
 ### Implementation Plan
 
 #### Part 1: A pass that finds assignments
@@ -169,6 +189,13 @@ Snapshot tests, one idea each: reported, assigned once, assigned in a closure,
 assigned only in one branch, set a field, push to a list, no initial value, a
 loop counter, a top level `var`.
 
+#### Part 4: The comma after `..`
+
+The AST does not record a trailing comma. The array pattern node, and the struct
+literal node once it can hold `..`, need a flag that says a comma followed `..`.
+Only the linter reads it, and the formatter's tree comparison ignores it. Tests:
+an array pattern with the comma, and without it.
+
 ## Impacts
 
 ### Existing Syntax Or Behavior
@@ -181,6 +208,10 @@ None. The compiler and the language do not change. `krb lint` is a new command.
   `let`, because that is not a layout change.
 - [Style Guide Proposal] — says when to prefer `let`. This proposal is how the
   guide is checked.
+- [Trailing Commas Proposal] — Closed. It lets a comma follow `..`, which the
+  second rule reports.
+- [Default In Place Proposal] and [Rest Position Proposal] — their forms of `..`
+  are covered by the second rule.
 - [Mut Proposal] — a `mut` argument can change the value behind a name but does
   not give the name a new value, so it does not count as an assignment.
 - [Language Server Proposal] — its diagnostics could show findings in the
@@ -189,7 +220,7 @@ None. The compiler and the language do not change. `krb lint` is a new command.
 
 ### Testing Plan
 
-Part 3 lists the tests. They are `krb lint` snapshots under `tests/lint/`.
+Parts 3 and 4 list the tests. They are `krb lint` snapshots under `tests/lint/`.
 
 ## Questions
 
@@ -264,6 +295,7 @@ These are both technical and non-technical terms used throughout the proposal.
 [Questions]: #questions
 [The command]: #the-command
 [The first rule]: #the-first-rule
+[The second rule]: #the-second-rule
 
 <!-- Questions -->
 
@@ -282,3 +314,6 @@ These are both technical and non-technical terms used throughout the proposal.
 [Mut Proposal]: ../mut/PROPOSAL.md
 [Language Server Proposal]: ../language-server/PROPOSAL.md
 [Projects Proposal]: ../projects/PROPOSAL.md
+[Trailing Commas Proposal]: ../trailing-commas/PROPOSAL.md
+[Default In Place Proposal]: ../default-in-place/PROPOSAL.md
+[Rest Position Proposal]: ../rest-position/PROPOSAL.md

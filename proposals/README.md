@@ -13,6 +13,7 @@
 - ✅ [destructuring](/proposals/destructuring/PROPOSAL.md)
 - ✅ [pattern-matching](/proposals/pattern-matching/PROPOSAL.md)
 - ✅ [never-type](/proposals/never-type/PROPOSAL.md)
+- ✅ [trailing-commas](/proposals/trailing-commas/PROPOSAL.md)
 
 ## Draft
 
@@ -49,7 +50,6 @@ Grouped by category. See the [roadmap](/ROADMAP.md) for what each category means
 - [set](/proposals/set/PROPOSAL.md)
 - [string-encoding](/proposals/string-encoding/PROPOSAL.md)
 - [strings](/proposals/strings/PROPOSAL.md)
-- [trailing-commas](/proposals/trailing-commas/PROPOSAL.md)
 - [trait-types](/proposals/trait-types/PROPOSAL.md)
 - [tuple-structs](/proposals/tuple-structs/PROPOSAL.md)
 - [unimplemented](/proposals/unimplemented/PROPOSAL.md)

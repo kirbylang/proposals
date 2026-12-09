@@ -118,8 +118,8 @@ The following is intentionally left out of scope for this proposal:
 - **Line width.** Not decided. [Q-width] stays open and the formatter cannot
   decide when to break a list until it is answered.
 - **Short blocks on one line.** Not decided. [Q-one-line] stays open.
-- **Trailing commas.** The owner wants them, and they need a language change
-  first. That is the [Trailing Commas Proposal].
+- **Trailing commas.** The owner wants them. They needed a language change,
+  which is built ([Trailing Commas Proposal]).
 - **Names of C code.** This is a guide to Kirby code and to native function
   names only.
 - **Words inside names.** Whether a getter is `get_year` or `year`, and which
@@ -235,9 +235,8 @@ an array or tuple, the fields of a struct literal, or the type arguments in
 - When a list is written over several lines, each item goes on its own line, one
   level deeper, and the closing bracket goes on its own line at the opening
   line's indent. A list is never aligned to its opening bracket.
-- A list that is written over several lines ends with a comma, once the
-  [Trailing Commas Proposal] lands. Until it does, no comma follows the last
-  item, because the parser does not accept one.
+- A list that is written over several lines ends with a comma
+  ([Trailing Commas Proposal]). No comma is written after a final `..`.
 - The comma in a one item tuple, `(1,)`, always stays, on one line or many.
 - When a list is broken, and what is done with a line that is still too long,
   depend on the width ([Q-width]). They are not decided.
@@ -248,8 +247,6 @@ print_all(
     another_function_with_a_long_name(third, fourth),
 );
 ```
-
-The example shows the trailing comma, which does not run yet.
 
 ### Number suffixes
 

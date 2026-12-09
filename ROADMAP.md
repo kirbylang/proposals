@@ -31,6 +31,7 @@ This is a high level view of the proposals and how they relate to each other.
 | 1     | [Trait Types]                                                             |                                                                                                          | Ready       |                                                                                                                                                      |
 | 1     | [Unimplemented]                                                           |                                                                                                          | Ready       | Typed `never` ([Never Type] is built), so it fits any type and ends a path |
 | 1     | [Never Type]                                                              |                                                                                                          | Done        | [PR #253]. `???` gets the type when [Unimplemented] is built. A `match` on a generic enum of `never` waits for [Enums] Part C ([Q-never-match]) |
+| 1     | [Trailing Commas]                                                         |                                                                                                          | Done        | [PR #261]                                                                                                                                       |
 | 1     | [Pipeline]                                                                |                                                                                                          | Not started | `a \|> f(_)`. Parser, type check and compiler only, no new opcodes. Design [questions are open][Q-pipe-precedence]                                    |
 | 1     | [List Literals]                                                           |                                                                                                          | Ready       | A bare `[1, 2, 3]` is a list. `[1, 2, 3; _]` is a fixed size array. Breaks programs that use array natives on a bare literal                         |
 | 1     | [Default In Place]                                                        |                                                                                                          | Ready       | `Default.default()` takes its type from where it is used. `Point { .. }` fills the rest of a struct from its `Default` impl. `[T]` gets a `Default`  |
@@ -83,7 +84,6 @@ during T1, before T4 and T7.
 
 | Step | Proposal                                                                                            | Needs                |
 | ---- | --------------------------------------------------------------------------------------------------- | -------------------- |
-| T0   | [Trailing Commas]: Parts 1 to 5                                                                     |                      |
 | T1   | [Tooling Data]: [Part 1: the span][td-1], [Part 2: a span on every node][td-2]                      |                      |
 | T2   | [Language Server]: [Part 1: messages][ls-1] to [Part 3: diagnostics][ls-3], [Part 5: VS Code][ls-5] | T1, for exact ranges |
 | T3   | [Formatter]: [Part 1: comments][fm-1], [Part 5: the check][fm-5]                                    |                      |
@@ -91,7 +91,7 @@ during T1, before T4 and T7.
 | T5   | [Type Info]                                                                                         | T1                   |
 | T6   | [Language Server]: [Part 4: hover and go to definition][ls-4]                                       | T5                   |
 | T7   | [Macros], with [Tooling Data]: [Part 3: spans that survive generation][td-3]                        | T1                   |
-| T8   | [Linter]: the `var-never-reassigned` rule                                                           |                      |
+| T8   | [Linter]: the `var-never-reassigned` and `comma-after-rest` rules                                   |                      |
 
 **Modules.** Monomorphization comes before Collection Methods. A method on a
 number or string is a direct call to a function the compiler knows. Generic code
@@ -168,7 +168,7 @@ Not in a track, and can be built any time their needs are done:
 | [Set]                    | feature  | Not started |
 | [String Encoding]        | feature  | Not started |
 | [Strings]                | feature  | Not started |
-| [Trailing Commas]        | feature  | Not started |
+| [Trailing Commas]        | feature  | Done        |
 | [Trait Types]            | feature  | Not started |
 | [Tuple Structs]          | feature  | Not started |
 | [Tuples]                 | feature  | Done        |
@@ -337,6 +337,7 @@ proposal, and generic types doesn't reopen.
 [PR #251]: https://github.com/kirbylang/kirbylang/pull/251
 [PR #253]: https://github.com/kirbylang/kirbylang/pull/253
 [PR #254]: https://github.com/kirbylang/kirbylang/pull/254
+[PR #261]: https://github.com/kirbylang/kirbylang/pull/261
 [gt-4]: ./proposals/generic-types/PROPOSAL.md#part-4--trait-bounds
 [gt-5]: ./proposals/generic-types/PROPOSAL.md#part-5--monomorphization
 [td-1]: ./proposals/tooling-support-data/PROPOSAL.md#part-1--the-span
