@@ -176,7 +176,7 @@ This plan is preliminary. It names the parts of the code that are expected to ch
 - [Enums Proposal] — enums can implement traits (Part 2 there), so an enum value converts to a trait type by the same rule. For a closed set of cases an enum is the better tool.
 - [Tuple Structs Proposal] — a tuple struct is a struct, so it converts the same way.
 - [Default In Place Proposal] — `Default.default()` writes the trait name where a type would go, but it is a call that takes `Self` from the expected type, and not a use of `Default` as a type. It does not conflict with Part B or [Q-self-traits].
-- [Primitive Impls Proposal] — the standard library implements traits for primitives, and calls to them are resolved at compile time. A primitive has no object to find a method table through. See [Q-primitives].
+- [Primitive Impls Proposal] — the standard library implements traits for primitives, and a call on a value of a known type is resolved at compile time. A primitive has no object to find a method table through, but generic code finds its methods by the kind of the value ([Generic Types Proposal] 4.7). See [Q-primitives].
 - [Pattern Matching Proposal] — a trait typed value can not be taken apart with a pattern unless type patterns exist ([Q-downcast]).
 - [Result Proposal] — an error type that any struct can implement (`Result[T, Error]`) is a candidate use ([Q-error-trait] there).
 - [Collection Methods Proposal] — methods on collection types dispatch through the receiver; a `[Shape]` array is an ordinary array.
@@ -333,9 +333,11 @@ Options: (a) No. `[Circle]` and `[Shape]` are different types, and the conversio
 
 A struct instance is an object, and the VM finds its methods through the object. A number is a bare value with no object (`src/value.h`), and `string` and `bool` have no method table either. The [Primitive Impls Proposal] resolves primitive method calls at compile time from the static type, which a trait typed value has lost.
 
-Options: (a) Only structs, enums and tuple structs convert. Primitives are left out until they can be answered. This costs the most for the built-in traits, which the primitives implement: a `[Display]` could not hold a number. (b) Wrap a primitive in an object when it converts, so the method table can be found. A real cost, and a new kind of hidden allocation.
+A value does carry its kind: a number holds its number kind, and `bool`, `unit` and `string` are told apart too. Generic code already uses that to call a primitive's method by name ([Generic Types Proposal] 4.7, built and not merged yet), with no wrapper.
 
-(a) is the recommendation. (b) can be added later.
+Options: (a) Only structs, enums and tuple structs convert. Primitives are left out. This costs the most for the built-in traits, which the primitives implement: a `[Display]` could not hold a number. (b) Wrap a primitive in an object when it converts, so the method table can be found. A real cost, and a new kind of hidden allocation. (c) A primitive converts as it is, and a call through the trait type finds its method by the value's kind, as generic code does. No wrapper. It has not been tried with a trait type, and a call through one pays a lookup each time.
+
+(a) was recommended when (b) was the only other way. (c) removes the cost that made (b) unattractive, so the recommendation is open again, and `[Display]` holding a number would work.
 
 ### **Q:** Can the original type be recovered from a trait typed value?
 

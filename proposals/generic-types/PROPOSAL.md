@@ -27,6 +27,9 @@ and 4 describe it as it is on `main`, and say where the build differs from the
 design that was first written here. Traits with their own type parameters
 are the [Generic Traits Proposal]. Parts 5 onward are still proposals.
 
+**Section 4.7 (a primitive fills a bound) is built, and not merged yet.** It is
+being tried, and is described in 4.7 as it works in that build.
+
 ---
 
 ## How to read this document
@@ -863,7 +866,8 @@ Unary AST node as `traitDispatch`, and the compiler reads it. The traits are
 `Add`, `Sub`, `Mul`, `Div`, `Mod`, `Neg`, `Eq` and `Ord`. Numbers have the
 methods built in (`typchkNumberImplementsTrait` in the checker and
 `invokeNumber` in the VM), so a bounded generic can call `add` on a number. They
-stay until monomorphization (Part 5) removes them. The standard library also
+stay until monomorphization (Part 5) removes them. A method that is not one of
+these goes to the lookup in [4.7][gt-4.7]. The standard library also
 implements these traits for the primitives ([PR #178]), which is what a call on
 a value of a known type uses.
 
@@ -910,14 +914,63 @@ sort[T: Ord](items: [T]): unit;` is a parse error in a trait body), though the
 same method is fine in an `impl`. The [Generic Trait Methods Proposal] adds it, and
 Part 5 must copy such a method per type arguments ([Q-generic-trait-methods-mono]).
 
+### 4.7 A primitive fills a bound
+
+A number, `string`, `bool`, `unit`, list or array that implements a trait can
+fill a type parameter bounded by it. This used to be left for Part 5:
+
+```kirby
+fun announce[T: Display](value: T): string = "Score: " + value.to_string();
+
+fun main(): unit {
+    @println(announce(42));
+}
+```
+
+It was the error `i64 implements Display, but a primitive can't be used with a
+bound yet, required by T.` It prints `Score: 42` now. A trait the program
+declares and implements for `i64` or `string` works the same way. A primitive
+with no impl is still refused (`string doesn't implement Ord, required by T.`).
+
+How it works, without monomorphization:
+
+- **The checker** accepts a primitive for a bound when the standard library or
+  the program wrote `impl Trait for` that primitive. This is the same list of
+  impls the checker already keeps for calls on a value of a known type.
+- **The VM** finds the method when the call runs. A struct's method is found by
+  name in the struct. A primitive has no such table, so `invoke` in `src/vm.c`
+  builds the name of the global the impl was compiled to, `i64.Display.to_string`,
+  from the kind of the value in hand, and calls it with the value as the first
+  argument. The number kinds already had a lookup like this for the operator
+  traits. It now covers every method, and `string`, `bool`, `unit`, lists and
+  arrays.
+- Nothing is added to the instruction set or to the compiled file format.
+
+What it costs and what it leaves for Part 5:
+
+- A call in generic code looks the method up each time it runs. A call where
+  the type is known where it is written is still a direct call. Part 5 turns
+  the lookup into a direct call too. The cost has not been measured.
+- The lookup starts from a value, so a call that has no value to start from
+  still needs Part 5: `T.default()` ([Default In Place Proposal]).
+- The ordering operators on numbers in generic code still go through `cmp`, so
+  `NaN` still sorts below every number there.
+- The built-in number methods for the operator traits stay. They are the fast
+  path, and the new lookup is the fallback after them.
+- The standard library has no trait impls for lists or arrays yet, so none can
+  fill a bound until one is written. A unit test in kirbylang writes one and
+  passes a list and an array through a bound.
+
+The [Trait Types Proposal] can use the same lookup for a primitive that is
+stored as a trait type ([Q-primitives]).
+
 ## Part 5 — Monomorphization
 
 Building this part also removes these limits that earlier parts leave in place:
 
-- A primitive, list or array that implements a trait can fill a bounded type
-  parameter. The impls are built ([Primitive Impls Proposal]), but today the
-  checker rejects such a call: `string implements Display, but a primitive can't
-  be used with a bound yet, required by T.`
+- A call on a value of a primitive type in generic code, such as
+  `value.to_string()`, is found by name when it runs ([4.7][gt-4.7]). Each copy
+  knows its type, so the call is direct.
 - The built-in number methods for the operator traits
   (`typchkNumberImplementsTrait` in the checker, `invokeNumber` in the VM) are
   deleted, and numbers get those traits from impls.
@@ -1617,6 +1670,7 @@ just build                 # produces build/debug/krb
 [PR #205]: https://github.com/kirbylang/kirbylang/pull/205
 [PR #170]: https://github.com/kirbylang/kirbylang/pull/170
 [PR #176]: https://github.com/kirbylang/kirbylang/pull/176
+[gt-4.7]: #47-a-primitive-fills-a-bound
 [box.krb]: ./examples/box.krb
 [point.krb]: ./examples/point.krb
 [Debugger Proposal]: ../debugger/PROPOSAL.md
@@ -1627,6 +1681,7 @@ just build                 # produces build/debug/krb
 [PR #253]: https://github.com/kirbylang/kirbylang/pull/253
 [Default In Place Proposal]: ../default-in-place/PROPOSAL.md
 [Primitive Impls Proposal]: ../primitive-impls/PROPOSAL.md
+[Q-primitives]: ../trait-types/PROPOSAL.md#q-can-a-number-string-or-bool-convert-to-a-trait-type
 [Q-float-order]: ../primitive-impls/PROPOSAL.md#q-how-are-floats-ordered-when-a-value-is-nan
 [Generic Traits Proposal]: ../generic-traits/PROPOSAL.md
 [Generic Trait Methods Proposal]: ../generic-trait-methods/PROPOSAL.md

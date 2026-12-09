@@ -267,7 +267,7 @@ Options: (a) `\u{XXXX}` with one to six hex digits, as in Rust. Reaches every co
 
 **Status:** Open
 
-Options: (a) The type checker and VM accept `<` on two strings directly, as they do for two numbers. Small, and works at once. (b) `impl Ord for string`, so `<` is `a.cmp(b) < 0`. This is how `Ord` already orders a struct and it would work with generic code that asks for `Ord`. The standard library can write it ([Primitive Impls Proposal]), but its `cmp` needs another way to compare two strings, and a `string` can not fill a bounded type parameter before monomorphization.
+Options: (a) The type checker and VM accept `<` on two strings directly, as they do for two numbers. Small, and works at once. (b) `impl Ord for string`, so `<` is `a.cmp(b) < 0`. This is how `Ord` already orders a struct and it would work with generic code that asks for `Ord`. The standard library can write it ([Primitive Impls Proposal]), but its `cmp` needs another way to compare two strings, and a `string` fills a bounded type parameter once it has the impl ([Generic Types Proposal] 4.7).
 
 (a) first, and (b) later makes both true: the operator keeps working, and `string` also satisfies `Ord`.
 

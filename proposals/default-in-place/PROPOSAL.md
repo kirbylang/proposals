@@ -246,7 +246,7 @@ Both forms are documented in `book/` next to struct literals and traits. The VS 
 
 - No program that compiles today changes meaning. `Default.default()` and `Struct { .. }` are errors today, and the three errors listed in the Problem Statement are the ones that go away.
 - `Default.default()` with no expected type is still an error, with a new message.
-- `[T]` implementing `Default` makes a list satisfy a `Default` bound. Bounds do not accept lists yet (`a primitive can't be used with a bound yet`), so nothing changes there until the [Generic Types Proposal] allows it.
+- `[T]` implementing `Default` makes a list satisfy a `Default` bound, and a list can fill one ([Generic Types Proposal] 4.7). Calling `T.default()` through the bound still waits for monomorphization, since there is no value to look the method up from.
 - A struct literal that names every field has no `..` and is unchanged.
 - `Missing required field` stays the answer for a literal without `..`.
 

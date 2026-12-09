@@ -67,7 +67,7 @@ It says the syntax "is not set in stone" and raises two questions: the parser ca
 
 The [Collection Methods Proposal] mentions `Map`/`Dict` but states that it "does not design tuples, `Set`, or `Map`/`Dict` themselves." No other proposal does.
 
-A hash map written in Kirby, with buckets of entries and a `Hash` trait, was tried against `from_commit` and printed the right count for struct keys (`Id { n: 1 }` set twice and `Id { n: 5 }` once gave `2`). Two limits showed up. A primitive key fails: `i64 implements Hash, but a primitive can't be used with a bound yet, required by Map.` The [Generic Types Proposal] removes that limit in Part 5 (monomorphization). And an `impl` on a generic struct takes its parameters from the struct (`impl Map[K, V]`, not `impl[K: Hash, V] Map[K, V]`).
+A hash map written in Kirby, with buckets of entries and a `Hash` trait, was tried against `from_commit` and printed the right count for struct keys (`Id { n: 1 }` set twice and `Id { n: 5 }` once gave `2`). Two limits showed up. A primitive key failed: `i64 implements Hash, but a primitive can't be used with a bound yet, required by Map.` The [Generic Types Proposal] 4.7 removes that limit, with an impl of `Hash` for the primitive. And an `impl` on a generic struct takes its parameters from the struct (`impl Map[K, V]`, not `impl[K: Hash, V] Map[K, V]`).
 
 Four things about the current implementation shape the design. Each was verified against a build of `from_commit`:
 
@@ -149,7 +149,7 @@ trait Hash: Eq {
 }
 ```
 
-`Hash: Eq` uses the same supertrait form as `trait Ord: Eq` in `stdlib/stdlib.krb`, so a type that is hashable is also comparable, and a map can call `equals` on two keys with the same hash. The standard library would add `impl Hash for` each of `string`, `bool` and the number kinds, as it does for `Eq`. A bound on a primitive is not accepted by the checker yet, so those impls can not be used as a map's key bound until monomorphization lands.
+`Hash: Eq` uses the same supertrait form as `trait Ord: Eq` in `stdlib/stdlib.krb`, so a type that is hashable is also comparable, and a map can call `equals` on two keys with the same hash. The standard library would add `impl Hash for` each of `string`, `bool` and the number kinds, as it does for `Eq`. A primitive with an impl can be a map's key bound ([Generic Types Proposal] 4.7).
 
 The issue writes `hash` as returning an `f64`. Whole numbers default to `i64` now (CHANGELOG), and a hash is a whole number, so this proposal writes `i64`. Two keys that are `equals` must give the same hash. This is a rule a program must follow, not something the checker can verify.
 
@@ -182,7 +182,7 @@ Way 2, a struct in the standard library:
 
 - `struct Map[K: Hash, V]` and `impl Map[K, V]` in `stdlib/stdlib.krb`, with a list of buckets and entries, as in the trial described in the Problem Statement. It needs no new object kind, no GC code and no natives. Struct keys, ordering and `Eq` on keys all come from Kirby code.
 - It is slower than a table in C, because every step is a bytecode instruction.
-- It can not take a `string` or number key until a bound on a primitive is accepted (monomorphization), so it waits for that.
+- A `string` or number key works once the `Hash` impls for them are written ([Generic Types Proposal] 4.7).
 - Printing a `Map` and the map literal still need the compiler's help (Parts 3 and 4).
 
 #### Part 2: Struct keys
@@ -216,7 +216,7 @@ Way 2, a struct in the standard library:
 ### Related Proposals
 
 - [Lists Proposal] — closed. The list natives this proposal copies the style of are `@list_push` and `@list_len`, renamed from `@arrPush` and `@arrLen`. The `@map*` names do not change.
-- [Generic Types Proposal] — `Map[K, V]` needs generic arguments on a built-in type, or a struct in the standard library (Way 2 of Part 1). Type parameters (Part 3) and trait bounds (Part 4) are built ([PR #169], [PR #176]). A string or number key waits for monomorphization (Part 5), which lifts the limit on bounds with primitives.
+- [Generic Types Proposal] — `Map[K, V]` needs generic arguments on a built-in type, or a struct in the standard library (Way 2 of Part 1). Type parameters (Part 3) and trait bounds (Part 4) are built ([PR #169], [PR #176]). A string or number key needs only a `Hash` impl for it ([4.7][gt-4.7]).
 - [Generic Traits Proposal] — `Hash` is a plain trait and needs nothing from it. A generic `Hash` impl on a generic type (a hashable `(K, V)` pair) would.
 - [Enums Proposal] — `get` and `remove` return an `Option[V]`, which is Part C there.
 - [Primitive Impls Proposal] — closed. It is why `impl[T] [T]` can hold methods for a built-in collection, and the model for `Hash` impls on `string`, `bool` and numbers.
@@ -414,6 +414,7 @@ These are both technical and non-technical terms used throughout the proposal.
 <!-- Related proposals -->
 
 [Generic Types Proposal]: ../generic-types/PROPOSAL.md
+[gt-4.7]: ../generic-types/PROPOSAL.md#47-a-primitive-fills-a-bound
 [Generic Traits Proposal]: ../generic-traits/PROPOSAL.md
 [Iterator Trait Proposal]: ../iterator-trait/PROPOSAL.md
 [Primitive Impls Proposal]: ../primitive-impls/PROPOSAL.md

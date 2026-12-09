@@ -50,8 +50,9 @@ was no way to call `x.toString()` or `x.equals(y)` on a number or a string, and
 the standard library could not offer `"abc".len()`.
 
 That is solved for calls on a value whose type is known where the call is
-written. Generic code calling a primitive's method needs monomorphization
-([Generic Types Proposal] Part 5).
+written. Generic code calling a primitive's method finds the method by name when
+it runs ([Generic Types Proposal] 4.7). Monomorphization ([Part 5]) makes that
+call direct.
 
 ## What Is Built
 
@@ -227,7 +228,7 @@ number and level with `NaN` ([PR #190]).
 
 | Item | Today | Now in |
 | --- | --- | --- |
-| A primitive, list or array filling a bounded type parameter | `string implements Display, but a primitive can't be used with a bound yet, required by T.` | [Generic Types Proposal] Part 5 |
+| A primitive, list or array filling a bounded type parameter | Works ([Generic Types Proposal] [4.7][gt-4.7]). A list or array can fill one only once the standard library has an impl for it | Built, not merged |
 | Ordering operators with `NaN` in generic code | numbers can not be used there yet. Generic code compares through `cmp`, where `NaN` is below every number | [Generic Types Proposal] Part 5 |
 | Calling a hidden static trait method | no way to call it | [Generic Types Proposal] [10.10][Q-hidden-static] |
 | Bounds on list and array impls | not allowed | [Collection Methods Proposal] ([Q-list-bounds]) |
@@ -246,8 +247,8 @@ Two smaller limits have no proposal:
 
 ### Related Proposals
 
-- [Generic Types Proposal] — monomorphization lets primitives fill bounds and
-  removes the built-in number methods for the operator traits.
+- [Generic Types Proposal] — a primitive with an impl fills a bound ([4.7][gt-4.7]), and
+  monomorphization removes the built-in number methods for the operator traits.
 - [Collection Methods Proposal] — builds on the list and array impls.
 - [Generic Traits Proposal] — `impl Iterator[T] for [T]` puts a generic trait on
   a list.
@@ -304,7 +305,7 @@ Numbers and `bool` are values with no object, and a string object has no method 
 
 #### Answer
 
-No table is needed. A call on a value whose type is known where the call is written is a direct call of a global function (section 6). Generic code calls a primitive's method only after monomorphization ([Generic Types Proposal] Part 5), which makes those calls direct too. What stays open is a trait type that holds a primitive ([Q-primitives]), the one case where the type is not known at compile time.
+No table is needed. A call on a value whose type is known where the call is written is a direct call of a global function (section 6). Generic code finds a primitive's method by name from the value's kind when the call runs ([Generic Types Proposal] 4.7), and monomorphization ([Generic Types Proposal] Part 5) makes those calls direct. Before 4.7 this said generic code could only call them after monomorphization. What stays open is a trait type that holds a primitive ([Q-primitives]), the one case where the type is not known at compile time.
 
 ### **Q:** What is the receiver syntax for calling a static trait method on a primitive kind?
 
@@ -459,6 +460,8 @@ static methods of one name are still an error ([Q-hidden-static]).
 [Collection Methods Proposal]: ../collection-methods/PROPOSAL.md
 [Enums Proposal]: ../enums/PROPOSAL.md
 [Generic Traits Proposal]: ../generic-traits/PROPOSAL.md
+[gt-4.7]: ../generic-types/PROPOSAL.md#47-a-primitive-fills-a-bound
+[Part 5]: ../generic-types/PROPOSAL.md#part-5--monomorphization
 [Generic Types Proposal]: ../generic-types/PROPOSAL.md
 [Modules Proposal]: ../modules/PROPOSAL.md
 [String Interpolation Proposal]: ../string-interpolation/PROPOSAL.md

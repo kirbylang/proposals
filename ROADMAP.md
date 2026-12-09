@@ -14,7 +14,8 @@ This is a high level view of the proposals and how they relate to each other.
 | 2     | [Generic Types]: [Part 4: trait bounds][gt-4]                                              | generic-types: type parameters                                    | Done        | [PR #176]                                                                                                            |
 | 2     | [Macros], with [Tooling Data]: [Part 3: spans that survive generation][td-3]               | tooling-data: spans                                               | Not started | Built together: macros need origins on spans. Builds on the comptime values of top-level-declarations ([Q-comptime]) |
 | 2     | [Type Info]                                                                                | tooling-data: spans                                               | Not started | Types, declarations and uses for tools. Its first step needs nothing                                                 |
-| 3     | [Generic Types]: [Part 5: monomorphization][gt-5]                                          | generic-types: type parameters, trait bounds; tooling-data: spans | Not started | Lets a number, string, list or array fill a bound. Each specialized copy keeps its source spans                                                                         |
+| 3     | [Generic Types]: [4.7: a primitive fills a bound][gt-4.7]                                  | generic-types: trait bounds; primitive-impls                      | In progress | Built, being tried. A number, string, bool, unit, list or array with an impl fills a bound. Generic code finds the method by name when it runs                                          |
+| 3     | [Generic Types]: [Part 5: monomorphization][gt-5]                                          | generic-types: type parameters, trait bounds; tooling-data: spans | Not started | Each specialized copy keeps its source spans. Calls on primitives in generic code become direct ([4.7][gt-4.7])                                                                         |
 | 4     | [Modules]                                                                                  | generic-types: monomorphization; top-level-declarations           | Not started | Must ship generic bodies ([body form][Q-bodyform])                                                                   |
 
 ## Features
@@ -37,7 +38,7 @@ This is a high level view of the proposals and how they relate to each other.
 | 1     | [Default In Place]                                                        |                                                                                                          | Ready       | `Default.default()` takes its type from where it is used. `Point { .. }` fills the rest of a struct from its `Default` impl. `[T]` gets a `Default`  |
 | 1     | [Rest Binding]                                                            | destructuring: array patterns                                                                            | Not started | `let [a, ..rest] = xs;`. A list gives a list, an array `[T; n]` gives `[T; n - k]`. [Open question][Q-rest-type]                                     |
 | 1     | [Rest Position]                                                           | destructuring: array patterns                                                                            | Not started | `let [first, .., last] = xs;`. One new instruction, counted from the end. Tuples: [open][Q-tuple-rest]                                               |
-| 2     | [Generic Traits]                                                          | generic-types: type parameters, trait bounds                                                             | Ready       | Traits with their own type parameters, and impls on generic types. Draft. A number or string can't fill a bound until [monomorphization][gt-5]                                                                             |
+| 2     | [Generic Traits]                                                          | generic-types: type parameters, trait bounds                                                             | Ready       | Traits with their own type parameters, and impls on generic types. Draft                                                                             |
 | 2     | [Generic Trait Methods]                                                   | generic-types: type parameters, trait bounds                                                             | Not started | Trait method signatures with type parameters, such as `fun sort[T: Ord](items: [T]): unit;`. Works in an `impl` today                                |
 | 2     | [Tuple Structs]                                                           | tuples                                                                                                   | Ready       | Includes its patterns, `let Value(v) = x;`                                                                                                           |
 | 2     | [Pattern Matching]                                                        | destructuring: struct and array patterns; enums: plain variants                                          | Done        | [PR #251]. Patterns for the values in a variant came with Enums Part B ([PR #254])                       |
@@ -49,10 +50,10 @@ This is a high level view of the proposals and how they relate to each other.
 | 3     | [Match Alternatives]                                                      | pattern-matching                                                                                         | Not started | `1 | 2 => ...`. Needs a token for a single `|`                                                                                                       |
 | 3     | [Binding Patterns]                                                        | pattern-matching                                                                                         | Not started | A name for the whole value. Syntax is [open][Q-binding-syntax]: `@` clashes with natives                                                             |
 | 4     | [Enums]: [Part C: type parameters][en-c]                                  | enums: variants that carry values; **generic-types: type parameters**                                    | Not started | `Option[T]`, `Result[T, E]`, removing `nil`. Methods on them need [generic-traits][Generic Traits]. A `match` on `Maybe[never]`: [open][Q-never-match] |
-| 4     | [Collection Methods]                                                      | primitive-impls; generic-types: monomorphization                                                         | Not started | `Map`/`Set` methods [wait for generics][Q-generics-order]. Generic methods such as `join` call methods on numbers and strings, so they wait for monomorphization |
+| 4     | [Collection Methods]                                                      | primitive-impls; generic-types: monomorphization                                                         | Not started | `Map`/`Set` methods [wait for generics][Q-generics-order]. Generic methods such as `join` call methods on numbers and strings. That works without monomorphization now ([4.7][gt-4.7]), so the wait is [open][Q-generics-order] |
 | 4     | [Range Patterns]                                                          | pattern-matching; ranges                                                                                 | Not started | `0..13 => ...`. Whole numbers only, with the ends written                                                                                            |
 | 5     | [Result]                                                                  | enums: type parameters; pattern-matching                                                                 | Not started |                                                                                                                                                      |
-| 5     | [Map]                                                                     | enums: type parameters                                                                                   | Not started | `get` and `remove` return `Option[V]`. Written in Kirby ([where][Q-map-where]), string and number keys also wait for monomorphization                |
+| 5     | [Map]                                                                     | enums: type parameters                                                                                   | Not started | `get` and `remove` return `Option[V]`. Written in Kirby ([where][Q-map-where]). String and number keys need only `Hash` impls ([4.7][gt-4.7])                |
 | 5     | [Iterator Trait] (was [For-Each]: [Part C][fe-c])                         | for-each: arrays; ranges; enums: type parameters; **generic-types: type parameters**; **generic-traits** | Not started | `Iterator[T]`, `Iterable[T]`                                                                                                                         |
 | 6     | [Set]                                                                     | map                                                                                                      | Not started | A map with no values. Uses no `Option`, so it could follow Map's storage ([Q-set-order]). Literal: [open][Q-set-literal]                             |
 
@@ -97,8 +98,9 @@ during T1, before T4 and T7.
 number or string is a direct call to a function the compiler knows. Generic code
 can only make that call once each copy knows its type, so the standard library
 methods are written after monomorphization instead of through a run-time lookup
-that monomorphization would then make redundant. It is also when a number, string,
-list or array can first fill a bound such as `T: Display`. Modules need monomorphization
+that monomorphization would then make redundant. That lookup now exists for
+primitives ([4.7][gt-4.7]), so the reason is weaker, and whether Collection
+Methods still wait is [open][Q-generics-order]. Modules need monomorphization
 because they must ship generic bodies ([body form][Q-bodyform]).
 
 | Step | Proposal                                          | Needs                                                         |
@@ -189,8 +191,10 @@ Not in a track, and can be built any time their needs are done:
 - **Epics:** generic-types: type parameters → trait bounds → monomorphization
   → modules. Four stages.
 - **Standard library methods:** primitive-impls (built) and monomorphization
-  (M1) → collection-methods. A generic method that calls `toString` on an
-  item works for numbers and strings only after monomorphization.
+  (M1) → collection-methods. A generic method that calls `to_string` on an
+  item works for numbers and strings now ([4.7][gt-4.7]) by a run-time lookup,
+  and monomorphization makes it direct. Whether collection-methods wait for M1
+  is [open][Q-generics-order].
 - **Generic traits:** generic-types: type parameters, trait bounds →
   generic-traits → iterator-trait (`Iterator[T]`). It is a
   third path. It does not wait on monomorphization or modules.
@@ -205,6 +209,7 @@ Answering these can move a row between stages.
 
 - [Collection Methods: lists alone, or after a `Map`/`Set` sketch?][Q-scope-order]
 - [Set: after all of Map, or after Map's storage part?][Q-set-order]
+- [Collection Methods: still after monomorphization, now that primitives fill bounds?][Q-generics-order]
 - [Iterator Trait: what does `iter` return?][Q-iter-type] A trait type would make it need [Trait Types].
 - Debugger and testing: `krb test` support goes in whichever lands second.
 
@@ -341,6 +346,7 @@ proposal, and generic types doesn't reopen.
 [PR #254]: https://github.com/kirbylang/kirbylang/pull/254
 [PR #261]: https://github.com/kirbylang/kirbylang/pull/261
 [gt-4]: ./proposals/generic-types/PROPOSAL.md#part-4--trait-bounds
+[gt-4.7]: ./proposals/generic-types/PROPOSAL.md#47-a-primitive-fills-a-bound
 [gt-5]: ./proposals/generic-types/PROPOSAL.md#part-5--monomorphization
 [td-1]: ./proposals/tooling-support-data/PROPOSAL.md#part-1--the-span
 [td-2]: ./proposals/tooling-support-data/PROPOSAL.md#part-2--a-span-on-every-ast-node

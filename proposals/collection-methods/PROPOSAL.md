@@ -77,8 +77,9 @@ What is missing:
 - Traits. The impl parameters can not have bounds, so there is no `Eq`,
   `Display` or `Ord` that uses the items' impls ([Q-list-bounds]). `==` on two
   lists compares identity ([Q-list-equality]). Both are answered below.
-- Filling a bounded type parameter with a list or array. This waits for
-  monomorphization.
+- Trait impls for lists and arrays in the standard library. None exist yet. A list
+  or array that has one can fill a bounded type parameter ([Generic Types
+  Proposal] 4.7).
 - Methods for tuples, which have none, and for `Set` and `Map`, which do not
   exist. Tuples are built ([Tuples Proposal]). `Map` is designed in the
   [Map Proposal] and `Set` in the [Set Proposal].
@@ -124,8 +125,9 @@ against the receiver, so `[i64]` and `[string]` share one method body. Tuples,
 
 A method written in Kirby that needs something of the items, such as `join`
 calling `to_string`, is generic code calling a method on a value that may be a
-number or a string. That works after monomorphization ([Generic Types Proposal]
-Part 5). See [Q-generics-order].
+number or a string. That works now, by a lookup when the call runs ([Generic Types
+Proposal] 4.7), and monomorphization ([Generic Types Proposal] Part 5) makes the call
+direct. See [Q-generics-order].
 
 ### Part 4 — Explicitly out of scope
 
@@ -204,9 +206,9 @@ which is what a typed `filter` or `map` needs. So a native such as `@arr_map`
 could be typed as `fun ([T], fun (T) => U) => [U]` today. User code can
 declare generic functions and methods ([PR #169]), and a type parameter can
 have trait bounds ([PR #176]), so a generic body can compare, add or call
-the methods of its bound. A number or string cannot yet fill a bounded
-parameter, even though the standard library implements traits for them
-([PR #178]).
+the methods of its bound. A number or string could not fill a bounded
+parameter when this was written, even though the standard library implements
+traits for them ([PR #178]). It can now ([Generic Types Proposal] 4.7).
 
 Options: (a) wait for trait bounds ([Generic Types Proposal], Part 4), so
 collection methods can be written in Kirby and typed from the start; (b) ship them as
@@ -223,6 +225,14 @@ generic code. Primitives have their impls ([Primitive Impls Proposal]).
 Generic code can call them once each copy of it knows its type, which is
 monomorphization ([Generic Types Proposal] Part 5). The order is in the
 [roadmap](../../ROADMAP.md): monomorphization is built before this proposal.
+
+#### Update (2026-12-08)
+
+The reason for waiting has gone. A call on a number or string in generic code now
+works without monomorphization, by a lookup when the call runs ([Generic Types
+Proposal] 4.7). The answer above chose (a) to avoid that lookup. Whether to keep
+the order, or build the methods first and let monomorphization make their calls
+direct later, is not decided.
 
 ### **Q:** Should this start from arrays alone, or wait until tuples/`Set`/`Map` are at least sketched?
 
@@ -251,11 +261,13 @@ collection type that uses it.
 
 `impl[T: Eq] Eq for [T]` is the error `A list or array impl's parameters can't have bounds.`, and `impl Eq for [i64]` is rejected too. One impl covers every list, so `Eq`, `Ord` and `Display` for lists can not use the items' methods. Rust writes `impl<T: PartialEq> PartialEq for Vec<T>`, and Swift calls this [conditional conformance].
 
-Options: (a) allow bounds on these parameters. (b) leave lists without these traits. (a) is of little use for `[i64]` or `[string]` until primitives can fill bounds.
+Options: (a) allow bounds on these parameters. (b) leave lists without these traits. (a) was of little use for `[i64]` or `[string]` while primitives could not fill bounds. They can now ([Generic Types Proposal] 4.7).
 
 #### Answer
 
 (a). Bounds will be allowed, built after monomorphization ([Generic Types Proposal] Part 5).
+
+Update (2026-12-08): the reason given for the timing was that a list of numbers could not meet a bound. It can now, so the timing is open again, together with [Q-generics-order].
 
 ### **Q:** Should `==` and `contains` on lists use the item type's `Eq`?
 

@@ -206,7 +206,7 @@ Way 1, a runtime object in C (the [Map Proposal]'s Way 1):
 Way 2, a struct in the standard library (the [Map Proposal]'s Way 2):
 
 - `struct Set[T: Hash]` and `impl Set[T]` in `stdlib/stdlib.krb`. If `Map` is written in Kirby it can hold the values as keys of a `Map[T, unit]`, so there are no natives and no GC code. Struct values come free, because the code calls `value.hash()` and `value.equals(other)` itself.
-- It can not hold a `string` or number until a bound on a primitive is accepted (monomorphization), as for `Map`.
+- A `string` or number works once `Hash` impls for them are written, as for `Map` ([Generic Types Proposal] 4.7).
 - Printing a `Set` and a set literal still need the compiler's help (Parts 2 and 3).
 
 #### Part 2: Scanner and parser
@@ -245,7 +245,7 @@ This part is only needed if [Q-literal-syntax] keeps a literal.
 
 - [Map Proposal] — the parent of this one. Its [Q-where], [Q-api-shape], [Q-key-types] and [Q-order] decide most of what a set does, and its `Hash` trait is the element bound. The Map proposal's out of scope line "`Set`. It is a map with no values and can follow once `Map` exists" is now this proposal. Its literal ([Q-map-literal]) starts with `{` and this one with `|`, so the parser can tell them apart on the first token.
 - [Collection Methods Proposal] — `Set` was one of the types it left undesigned, and its [Q-scope-order] option (b) asks for a sketch of `Set` and `Map`. This proposal and the Map proposal are those sketches. Its [Q-list-equality] answer (contents, with `Eq`) is the rule [Q-equality] copies.
-- [Generic Types Proposal] — `Set[T]` needs a type argument on a built-in type, or a struct in the standard library. A string or number element waits for monomorphization (Part 5), which lifts the limit on bounds with primitives.
+- [Generic Types Proposal] — `Set[T]` needs a type argument on a built-in type, or a struct in the standard library. A string or number element needs only a `Hash` impl for it ([4.7][gt-4.7]).
 - [Default In Place Proposal] — `Default.default()` takes its type from the expected type, so a set with a `Default` impl can be made without writing `Set` ([Q-empty-set]).
 - [Iterator Trait Proposal] — the table of what each type gives gets a row: a `Set[T]` gives each value.
 - [For-Each Proposal] — the loop is how a program visits every value of a set.
@@ -513,6 +513,7 @@ These are both technical and non-technical terms used throughout the proposal.
 [Map Proposal]: ../map/PROPOSAL.md
 [Collection Methods Proposal]: ../collection-methods/PROPOSAL.md
 [Generic Types Proposal]: ../generic-types/PROPOSAL.md
+[gt-4.7]: ../generic-types/PROPOSAL.md#47-a-primitive-fills-a-bound
 [Default In Place Proposal]: ../default-in-place/PROPOSAL.md
 [Iterator Trait Proposal]: ../iterator-trait/PROPOSAL.md
 [For-Each Proposal]: ../for-each/PROPOSAL.md
