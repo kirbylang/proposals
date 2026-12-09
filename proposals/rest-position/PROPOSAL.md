@@ -540,6 +540,8 @@ A struct is a different case. `Point { x, .. }`, meaning "ignore the other field
 
 Options: (a) No. Tuples and structs stay as they are. (b) Tuples, but not structs. (c) Both.
 
+A variant pattern, `Shape::Color(red, ..)` or `Shape::Rect { width, .. }`, was built with every value listed, as a tuple or struct pattern is, so whatever answers this question for those answers it for a variant too ([PR #254]).
+
 The lean is (a) for this proposal, and (b) as a small proposal later if tuples with many items turn up. The answer changes one sentence in the [Tuple Structs Proposal], whose patterns would follow tuple patterns.
 
 ## Glossary
@@ -584,3 +586,7 @@ These are both technical and non-technical terms used throughout the proposal.
 <!-- Questions -->
 
 [Q-tuple-rest]: #q-tuple-rest-can--go-in-a-tuple-pattern
+
+<!-- External -->
+
+[PR #254]: https://github.com/kirbylang/kirbylang/pull/254

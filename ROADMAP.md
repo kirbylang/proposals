@@ -39,11 +39,11 @@ This is a high level view of the proposals and how they relate to each other.
 | 2     | [Generic Traits]                                                          | generic-types: type parameters, trait bounds                                                             | Ready       | Traits with their own type parameters, and impls on generic types. Draft                                                                             |
 | 2     | [Generic Trait Methods]                                                   | generic-types: type parameters, trait bounds                                                             | Not started | Trait method signatures with type parameters, such as `fun sort[T: Ord](items: [T]): unit;`. Works in an `impl` today                                |
 | 2     | [Tuple Structs]                                                           | tuples                                                                                                   | Ready       | Includes its patterns, `let Value(v) = x;`                                                                                                           |
-| 2     | [Pattern Matching]                                                        | destructuring: struct and array patterns; enums: plain variants                                          | Done        | [PR #251]. Variants that carry values wait for Enums Part B.                                              |
+| 2     | [Pattern Matching]                                                        | destructuring: struct and array patterns; enums: plain variants                                          | Done        | [PR #251]. Patterns for the values in a variant came with Enums Part B ([PR #254])                       |
 | 2     | [Strings]                                                                 | string-encoding                                                                                          | Not started |                                                                                                                                                      |
 | 2     | [Destructuring]: [tuple patterns][de-tuple]                               | tuples                                                                                                   | Done        | [PR #219]                                                                                                                                            |
 | 3     | [Ranges]                                                                  | for-each: arrays; generic-types: type parameters, trait bounds                                           | Not started | `a..b`, `a..=b`, `Range[T]`. `Display` and `Eq` for it wait for [generic-traits][Generic Traits]                                                     |
-| 3     | [Enums]: [Part B: variants that carry values][en-b]                       | pattern-matching                                                                                         | Not started | Unusable without `match`                                                                                                                             |
+| 3     | [Enums]: [Part B: variants that carry values][en-b]                       | pattern-matching                                                                                         | Done        | [PR #254]                                                                                                                                            |
 | 3     | [Match Guards]                                                            | pattern-matching                                                                                         | Not started | `n if (n < 0) => ...`. No new token. A guarded arm does not count toward handling every case                                                         |
 | 3     | [Match Alternatives]                                                      | pattern-matching                                                                                         | Not started | `1 | 2 => ...`. Needs a token for a single `|`                                                                                                       |
 | 3     | [Binding Patterns]                                                        | pattern-matching                                                                                         | Not started | A name for the whole value. Syntax is [open][Q-binding-syntax]: `@` clashes with natives                                                             |
@@ -64,14 +64,13 @@ its own patches. A step moves to Done in the tables above when its last patch
 lands. The tracks are independent apart from the needs shown, so work can go on
 in any of them.
 
-**Language.** Enums that carry values and take type
-parameters, which gives `Option[T]` and `Result[T, E]`.
+**Language.** Enums that take type parameters, which gives
+`Option[T]` and `Result[T, E]`.
 
 | Step | Proposal                                            | Needs      |
 | ---- | --------------------------------------------------- | ---------- |
-| L2   | [Enums]: [Part B: variants that carry values][en-b] |            |
 | L3   | [Generic Traits]                                    |            |
-| L4   | [Enums]: [Part C: type parameters][en-c]            | L2, L3     |
+| L4   | [Enums]: [Part C: type parameters][en-c]            | L3         |
 | L5   | [Result]                                            | L4         |
 | L6   | [For-Each]: [Part A: arrays][fe-a], [Ranges]        |            |
 | L7   | [Map], [Iterator Trait]                             | L3, L4, L6 |
@@ -337,6 +336,7 @@ proposal, and generic types doesn't reopen.
 [PR #222]: https://github.com/kirbylang/kirbylang/pull/222
 [PR #251]: https://github.com/kirbylang/kirbylang/pull/251
 [PR #253]: https://github.com/kirbylang/kirbylang/pull/253
+[PR #254]: https://github.com/kirbylang/kirbylang/pull/254
 [gt-4]: ./proposals/generic-types/PROPOSAL.md#part-4--trait-bounds
 [gt-5]: ./proposals/generic-types/PROPOSAL.md#part-5--monomorphization
 [td-1]: ./proposals/tooling-support-data/PROPOSAL.md#part-1--the-span

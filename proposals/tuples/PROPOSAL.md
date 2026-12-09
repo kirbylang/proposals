@@ -156,7 +156,8 @@ compile error `Tuples are too large to compare.`
 
 `@print` and `@println` write a tuple as its items in parentheses, `(1, a)`, with
 `(1,)` for one item. A tuple with any item types can be printed. Items are written
-the way printing a list writes them, so a struct's `toString` is not called.
+the way printing a list writes them: an item whose type has an `impl Display` is
+written with it, at any depth, and the rest are printed as they were.
 `@typeof` gives `"tuple"`.
 
 A tuple can't be interpolated into a string, because it doesn't implement

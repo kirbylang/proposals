@@ -199,9 +199,10 @@ enum Shape {
 - The values in a variant are always public, as in Rust, so a pattern can read them from anywhere. They cannot be assigned. This holds for both shapes ([Q-variant-fields]).
 - An enum can refer to itself, as `body: AstNode` does. Structs can already do this.
 - A value is built with the enum and variant names: `Shape::Circle(1)`, `Shape::Rect { width: 1, height: 2 }` ([Q-variant-fields]).
-- How `==` works on variants with values is [Q-equality-payload]. Whether such an enum can have numbers is [Q-payload-numbers].
+- Two values are equal when they are the same variant and every value is equal. This works with no `impl Eq` when every value can be compared ([Q-equality-payload]). An enum with values can't have numbers ([Q-payload-numbers]).
 - The values inside a variant can only be read with a pattern, because the value might be a different variant. This is why Part B depends on the [Pattern Matching Proposal]: without it a value can be built and can never be taken apart.
 - `Array[AstNode]` in the sketch is written `[AstNode]`, which needs no generics and checks the items.
+- Built in [PR #254]. Not built: a variant's name used as a function (`let make = Shape::Circle;` is `Variant 'Circle' holds values. Build it as 'Shape::Circle(f64)'.`), and `..` in a variant pattern, which is an error as it is in a tuple or struct pattern ([Q-tuple-rest]).
 
 ### Part C: Enums with type parameters
 
@@ -258,7 +259,7 @@ This plan is preliminary. It names the parts of the code that are expected to ch
 
 - An enum type reuses the struct type in `src/types.h`, marked as an enum and holding its variants and their numbers. `impl`, `impl Trait for`, and comparing by name then share the struct code.
 - `Colors::Red` is checked as a value of type `Colors`, and an unknown variant is a compile error.
-- `==` and `!=` are allowed between two values of one enum type, and every enum implements `Eq` ([Q-equality]).
+- `==` and `!=` are allowed between two values of one enum type. An enum implements `Eq` when it has no values, or when every value it holds can be compared ([Q-equality], [Q-equality-payload]).
 - Printing an enum without `Display` is an error ([Q-print]).
 - The numbers are checked, and so are casts.
 
@@ -272,8 +273,8 @@ This plan is preliminary. It names the parts of the code that are expected to ch
 
 - The parser accepts the tuple-like and struct-like shapes in a declaration.
 - Building a value. The `{` after an expression currently only accepts a struct name (`Only a struct name can be initialized with '{'.`), so building a struct-like variant needs it to accept the enum and variant names.
-- Each variant with values is checked like a function of those values that returns the enum type.
-- Values are stored in the heap object, and read by the instructions the [Pattern Matching Proposal] adds.
+- A call to a variant with values is checked like a call to a function of those values that returns the enum type. The bare name is not a function value.
+- A variant with values is one heap object that holds its enum, its position in the declaration and its values. `OP_NEW_VARIANT` builds one, `OP_TEST_VARIANT` tests which variant a value is, and `OP_GET_VARIANT_VALUE` reads a value. The variant instructions take the variant's position, so the virtual machine looks up no name. Each also has a name operand that the virtual machine skips, so a bytecode listing shows the name.
 
 #### Part 5: Enums with type parameters (C)
 
@@ -301,7 +302,7 @@ This plan is preliminary. It names the parts of the code that are expected to ch
 
 ### Related Proposals
 
-- [Pattern Matching Proposal] — Part B depends on it. Part A is useful without it, using `==` and `if`. A pattern names a variant as `Colors::Red`, and the enum name is always written ([Q-bare-variants]). Plain variants can be matched now: a `match` has to cover every variant, and a variant pattern is `NODE_PATTERN_VARIANT`. Patterns for the values a variant carries are Part B.
+- [Pattern Matching Proposal] — Part B depends on it. Part A is useful without it, using `==` and `if`. A pattern names a variant as `Colors::Red`, and the enum name is always written ([Q-bare-variants]). A `match` has to cover every variant, and a variant pattern is `NODE_PATTERN_VARIANT`. Patterns for the values a variant carries came with Part B, and a `match` has to cover those values too.
 - [Destructuring Proposal] — `let` can not take an enum apart, because the value might be a different variant. That is done with `match`.
 - [Tuple Structs Proposal] — a variant like `Circle(f64)` is a close relative of a tuple struct. Both need positional values, so how they are built ([Q-constructor]) and stored should agree.
 - [Generic Types Proposal] — Part C depends on it. The type substitution helper in 3.6 needs to handle enum types, and 10.4 (`==` on objects) affects [Q-equality].
@@ -777,9 +778,9 @@ Options: (a) `==` works on any two values of one enum type with no `impl Eq`. Pl
 
 #### Answer
 
-For plain variants, (a): `==` works with no `impl Eq`. Every enum counts as
-implementing `Eq`, and a written `impl Eq` replaces how it compares. Variants with
-values are asked about in [Q-equality-payload].
+For plain variants, (a): `==` works with no `impl Eq`. An enum with no values counts
+as implementing `Eq`, and a written `impl Eq` replaces how it compares. Variants
+with values are answered in [Q-equality-payload].
 
 ### **Q:** Can a program see or set the number of a variant?
 
@@ -800,7 +801,7 @@ in its variants can have numbers is [Q-payload-numbers].
 
 <!-- [Q-variant-fields]: #q-how-are-the-values-inside-a-variant-declared-built-and-read -->
 
-**Status:** Open
+**Status:** Answered
 
 The sketch has two shapes, and each raises questions:
 
@@ -809,6 +810,16 @@ The sketch has two shapes, and each raises questions:
 - **Reading.** Only with a pattern. A `.0` is not offered, because the value might be a different variant.
 
 The two proposals should agree on how a call builds a value.
+
+#### Answer
+
+Built in [PR #254].
+
+- **Declaring.** Values are separated by commas, in both shapes, with a trailing comma allowed. A variant holds up to 255 values. A semicolon is `Expect ',' or '}' after variant.` They are always public and can't be assigned.
+- **Building.** A tuple-like variant is built with a call, `Shape::Circle(2.0)`, and a struct-like variant with braces that name every value, `Shape::Rect { width: 3.0, height: 4.0 }`. Named values can be written in any order and are worked out in the order written.
+- **Reading.** Only with a pattern. `shape.0` is `Can't access '.0' on a Shape.`
+
+The call is the syntax that [Q-constructor] asks about for tuple structs, which is still open there. The two should agree.
 
 ### **Q:** Where do `Option` and `Result` live?
 
@@ -889,7 +900,7 @@ Options: (a) No, it is a compile error. (b) Yes, as a type that has no values.
 
 <!-- [Q-equality-payload]: #q-how-does-equality-work-on-variants-with-values -->
 
-**Status:** Open
+**Status:** Answered
 
 Each use of a variant with values creates a new object ([Q-representation]), so
 comparing the objects themselves would make `Shape::Circle(1) == Shape::Circle(1)`
@@ -898,11 +909,19 @@ variant is the same and each value is equal, as for tuples
 ([Q-equality-tuples]). It needs every value to implement `Eq`. (b) An enum with
 values needs a written `impl Eq`, which compares with patterns.
 
+#### Answer
+
+(a), built in [PR #254]. `==` and `!=` work with no `impl Eq` when every value can be compared: a number, `bool`, `string` or `unit`, a tuple of those, or a struct or enum that implements `Eq`. That includes an enum that holds itself. Two values are equal when they are the same variant and every value is equal, using a value's own `impl Eq` when it has one. Such an enum satisfies a `T: Eq` bound. A written `impl Eq` for the enum replaces the generated comparison.
+
+A value that can't be compared, such as a list or a struct with no `impl Eq`, stops the generated comparison. The error names the variant and the type: `Shape needs 'impl Eq for Shape' to support '==', because variant 'Owned' holds a Handle, which doesn't implement Eq.`
+
+Whether an enum gets the generated comparison is decided where it is declared. In a file the order of declarations doesn't matter. In the REPL an `impl Eq` for a value's type has to be entered before the enum that holds it.
+
 ### **Q:** Can an enum with values in its variants have numbers?
 
 <!-- [Q-payload-numbers]: #q-can-an-enum-with-values-in-its-variants-have-numbers -->
 
-**Status:** Open
+**Status:** Answered
 
 Swift does not allow it: an [enum with a number type cannot have variants with
 values][Swift raw value tests]. Rust allows [numbers on such an enum][Rust enum
@@ -911,6 +930,10 @@ reference] when the number type is written, but its reference describes a plain
 
 Options: (a) No. An enum has numbers or values, not both. (b) Yes, and `as` reads
 the number. (c) Yes, but such an enum cannot be cast.
+
+#### Answer
+
+(a), built in [PR #254]. An enum has numbers or values, not both. `enum E { A = 1, B(i64) }` is `Enums with values can't have explicit numbers.`, and so is writing a number type after `enum`, as in `enum(u8) E { A, B(i64) }`. An enum with values can't be cast: `Can't cast Shape to i64, as 'Shape' has no numbers.`
 
 ### **Q:** How is a `match` on an enum of `never` covered?
 
@@ -987,6 +1010,7 @@ These are both technical and non-technical terms used throughout the proposal.
 [Q-bare-variants]: ../pattern-matching/PROPOSAL.md#q-are-variant-names-written-in-full-in-patterns
 [Q-keyword-match]: ../pattern-matching/PROPOSAL.md#q-is-match-a-reserved-word
 [Q-constructor]: ../tuple-structs/PROPOSAL.md#q-how-is-a-tuple-struct-constructed
+[Q-tuple-rest]: ../rest-position/PROPOSAL.md#q-tuple-rest-can--go-in-a-tuple-pattern
 [Q-equality-tuples]: ../tuples/PROPOSAL.md#q-how-does-tuple-equality-compare-items
 [Q-syntax]: ../macros/PROPOSAL.md#q-what-form-of-syntax-value-do-macros-receive-and-return
 [Q-keyword-in]: ../for-each/PROPOSAL.md#q-is-in-a-reserved-word
@@ -1015,3 +1039,4 @@ These are both technical and non-technical terms used throughout the proposal.
 [Q-payload-numbers]: #q-can-an-enum-with-values-in-its-variants-have-numbers
 [Q-never-match]: #q-how-is-a-match-on-an-enum-of-never-covered
 [PR #169]: https://github.com/kirbylang/kirbylang/pull/169
+[PR #254]: https://github.com/kirbylang/kirbylang/pull/254

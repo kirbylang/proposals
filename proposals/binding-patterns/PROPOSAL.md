@@ -141,7 +141,7 @@ This plan is preliminary. It names the parts of the code that are expected to ch
 - [Match Guards Proposal] — the name is in scope in the guard.
 - [Match Alternatives Proposal] — how a name binds against `|` is [Q-binding-precedence].
 - [Range Patterns Proposal] — `n as 13..=19` or `n @ 13..=19` names the number that fit the range. This is the most common use of a binding.
-- [Enums Proposal] — a binding names the whole variant, `shape as Shape::Circle(radius)`, once variants carry values.
+- [Enums Proposal] — a binding names the whole variant, `shape as Shape::Circle(radius)`. Variants carry values now ([PR #254]).
 - [Mut Proposal] — a name from a binding follows the same rule as other names in a pattern ([Mut Proposal Q-patterns]).
 - [Formatter Proposal] — needs a rule for the spaces around the marker.
 
@@ -387,3 +387,7 @@ These are both technical and non-technical terms used throughout the proposal.
 [Q-binding-precedence]: #q-binding-precedence-how-does-a-name-bind-against-alternatives
 [Q-binding-let]: #q-binding-let-is-a-binding-allowed-after-let-and-var
 [Q-binding-nested]: #q-binding-nested-can-a-binding-be-inside-another-pattern
+
+<!-- External -->
+
+[PR #254]: https://github.com/kirbylang/kirbylang/pull/254

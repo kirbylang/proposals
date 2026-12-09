@@ -642,8 +642,8 @@ the same way. The docs to update are `docs/CLI.md` and `book/src/cli.md`
 - [Enums Proposal] — `enum` would join the declarations a top level may hold.
   A plain variant, written `Colors::Red` ([Q-variant-access]), only builds
   data, so it is a comptime value. A variant with values would be one when its
-  contents are, once [Q-variant-fields] settles how it is built. That proposal
-  is updated to say so.
+  contents are. [Q-variant-fields] settled how it is built: a call or braces,
+  as in `Shape::Circle(2.0)`. That proposal is updated to say so.
 - [Tuples Proposal], [Tuple Structs Proposal] — a tuple literal and a tuple
   struct value only build data, so they would be comptime values when their
   contents are ([Q-constructor] for the second). A tuple struct declaration is

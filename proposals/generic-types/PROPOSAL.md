@@ -1424,8 +1424,9 @@ equality (Part 1.4). Any of these resolves the split, but they differ in how
 much existing behavior changes and how surprising the result is. Needs tests
 and a changelog note whichever way it goes. The [Tuples Proposal]
 ([Q-equality-tuples]) compares tuple items through `Eq`. The [Enums Proposal]
-answers it for plain variants ([Q-equality-enums]) and asks it for variants with
-values, so the answer here affects both.
+answers it for plain variants ([Q-equality-enums]) and for variants with
+values ([Q-equality-payload]), which are compared through each value's own `Eq`,
+so the answer here affects both.
 
 ### 10.5 Recursive/infinite monomorphization
 
@@ -1640,3 +1641,4 @@ just build                 # produces build/debug/krb
 [Q-nested-types]: ../tuples/PROPOSAL.md#q-can-a-tuple-type-be-used-inside-other-types
 [Q-equality-tuples]: ../tuples/PROPOSAL.md#q-how-does-tuple-equality-compare-items
 [Q-equality-enums]: ../enums/PROPOSAL.md#q-how-does-equality-work-on-enums
+[Q-equality-payload]: ../enums/PROPOSAL.md#q-how-does-equality-work-on-variants-with-values

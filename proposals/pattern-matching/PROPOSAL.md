@@ -37,7 +37,7 @@ fun main(): unit {
 }
 ```
 
-It was built in [PR #251], in six steps: the `match` expression, a check that every value and every arm can be reached, struct and tuple patterns, literals inside patterns, list and array patterns, and enum variant patterns (plain variants only, because enums have no values inside a variant yet). A call to `@panic` also ends a path, which `match` needed. The sections below describe what was built. Work that is left belongs to other proposals ([What Is Left]).
+It was built in [PR #251], in six steps: the `match` expression, a check that every value and every arm can be reached, struct and tuple patterns, literals inside patterns, list and array patterns, and enum variant patterns (plain variants only, because enums had no values inside a variant yet). Patterns for the values in a variant came with Enums Part B ([PR #254]). A call to `@panic` also ends a path, which `match` needed. The sections below describe what was built. Work that is left belongs to other proposals ([What Is Left]).
 
 ---
 
@@ -140,7 +140,7 @@ Patterns are the ones from the [Destructuring Proposal], plus patterns that can 
 
 - **Needs nothing new.** A literal (`1`, `"a"`, `true`), a name that takes whatever value is there, and the placeholder `_`, which the destructuring work built (`NODE_PATTERN_WILDCARD`).
 - **Built by the destructuring work.** Struct patterns, list and array patterns, and tuple patterns, all of which can be nested. Tuple struct patterns follow the [Tuple Structs Proposal].
-- **Needs enums.** A variant, with or without patterns for the values it carries, like `Colors::Red` or `Shape::Circle(radius)`. See the [Enums Proposal]. The enum name is always written in front of the variant ([Q-bare-variants]). Only plain variants exist so far, because enums cannot carry values yet.
+- **Needs enums.** A variant, with or without patterns for the values it carries, like `Colors::Red` or `Shape::Circle(radius)`. See the [Enums Proposal]. The enum name is always written in front of the variant ([Q-bare-variants]). Patterns for the values a variant carries came with Enums Part B ([PR #254]).
 - **Left out.** A condition on an arm (`pattern if (condition)`), several patterns for one arm, a range of values, and a name that also captures the whole value. Each has its own proposal: the [Match Guards Proposal], the [Match Alternatives Proposal], the [Range Patterns Proposal] and the [Binding Patterns Proposal]. See [Q-first-version].
 
 ### Checking that every case is handled
@@ -201,7 +201,7 @@ This is what was built, in the order it was delivered. Names are the ones in the
 #### Part 3: Type checker
 
 - `typchkInferMatch` infers the value, checks each pattern against it with `typchkCheckPattern`, checks each arm's body with the pattern's names in scope, and requires one type across the arms. A literal of a different kind of value than its part is `This pattern is a string, but the value it is matched against is an i64.` A number literal against a number type of another kind, such as `1.5` against an `i64`, still reads `Expected i64, got f64.` It was left that way on purpose in December 2026, because a float literal can still adapt to a float type.
-- `src/match_check.c` checks that every value and every arm can be reached, with Maranget's usefulness algorithm ([Q-exhaustive], [Q-unreachable]). The matched type is described as a shape: `bool` (two values), an enum (one value per variant), a tuple, a struct, or an array of known length of 32 items or fewer (one value built from its parts), or a list (one case for each length up to the longest pattern, and one for all longer lists, each made of its items), or anything else (open: numbers, strings and longer arrays have too many values to list). Each arm becomes a pattern of that shape. A struct whose members are not reliable, or a generic one, is only guarded at run time.
+- `src/match_check.c` checks that every value and every arm can be reached, with Maranget's usefulness algorithm ([Q-exhaustive], [Q-unreachable]). The matched type is described as a shape: `bool` (two values), an enum (one value per variant, made of the values that variant holds), a tuple, a struct, or an array of known length of 32 items or fewer (one value built from its parts), or a list (one case for each length up to the longest pattern, and one for all longer lists, each made of its items), or anything else (open: numbers, strings and longer arrays have too many values to list). Each arm becomes a pattern of that shape. A struct whose members are not reliable, or a generic one, is only guarded at run time.
 - A fixed size array pattern of the wrong length is a compile error, in `match` and in `let`.
 - `typchkIsPanicCall` lets `@panic` end a path in the type checker and in the definite assignment check ([Q-panic]). The [Never Type Proposal] replaced it with `typchkIsNeverCall` ([PR #253]), which any call to a function that returns `never` answers.
 
@@ -209,7 +209,7 @@ This is what was built, in the order it was delivered. Names are the ones in the
 
 - The value is kept in a hidden temporary. Each arm is compiled as tests followed by a jump. `compilePatternTests` reads each part that can fail from the temporary, with the same instructions a `let` uses (`OP_GET_TUPLE_ITEM`, `OP_GET_PROPERTY`, `OP_GET_FIXED_INDEX`), and tests it with `OP_EQUAL`, `OP_TEST_LENGTH` or `OP_TEST_MIN_LENGTH`. Each failed test jumps to the next arm. The names of the pattern are declared only after every test passed, so no hidden local exists at a jump. The result is left on the stack like an `if` expression.
 - If no arm fits, `OP_NO_MATCH` stops the program. The checker makes that impossible for a `match` it understands, so it is only a guard.
-- A variant is compared with `OP_EQUAL`, so a custom `impl Eq` does not change it, and a numbered enum is matched by variant, not by number.
+- A variant with no values is compared with `OP_EQUAL`, so a custom `impl Eq` does not change it, and a numbered enum is matched by variant, not by number. A variant with values is tested with `OP_TEST_VARIANT`, and each value is read with `OP_GET_VARIANT_VALUE` ([PR #254]).
 
 #### Part 5: Docs and tooling
 
@@ -220,7 +220,6 @@ This is what was built, in the order it was delivered. Names are the ones in the
 
 | Work                                                                      | Where it belongs                             |
 | ------------------------------------------------------------------------- | -------------------------------------------- |
-| Variants that carry values, `Shape::Circle(radius)`                       | [Enums Proposal] (Part B)                    |
 | A condition on an arm, `n if (n < 0) => ...`                              | [Match Guards Proposal]                      |
 | Several patterns for one arm, `1 \| 2 => ...`                             | [Match Alternatives Proposal]                |
 | A range of values, `0..13 => ...`                                         | [Range Patterns Proposal]                    |
@@ -467,7 +466,7 @@ The destructuring work lets a list or array pattern end with `..`, as in `[a, b,
 
 - `..` at the start or in the middle, as in `[first, .., last]`, means `last` is at the position `length - 1`. For an array the checker knows the length. For a list it is only known at run time, so reading from the end needs another instruction, such as one that reads at an index counted from the end.
 - A name for the rest, such as `[first, ..rest]` or `rest @ ..`, has to build a new list or array from the leftover items, and the type of the new value has to be decided. For a list it is a list. For an array `[T; n]` it is an array of length `n` minus the items named, which needs the type system to do arithmetic on lengths.
-- `..` in a tuple or struct pattern is not allowed today. For a struct it would mean "ignore the other fields", which [Q-partial] in the [Destructuring Proposal] left as a list of every field for now.
+- `..` in a tuple, struct or variant pattern is not allowed today. For a struct it would mean "ignore the other fields", which [Q-partial] in the [Destructuring Proposal] left as a list of every field for now.
 
 In `match`, an arm like `[first, ..]` needs "at least one item" to fit, so it is the natural way to take a list apart one item at a time, for example `[] => ..., [first, ..rest] => ...`. That is the main reason to want a name for the rest.
 
@@ -606,6 +605,7 @@ These are both technical and non-technical terms used throughout the proposal.
 [Issue #39]: https://github.com/kirbylang/kirbylang/issues/39
 [PR #251]: https://github.com/kirbylang/kirbylang/pull/251
 [PR #253]: https://github.com/kirbylang/kirbylang/pull/253
+[PR #254]: https://github.com/kirbylang/kirbylang/pull/254
 
 <!-- Questions -->
 
