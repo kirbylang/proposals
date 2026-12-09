@@ -7,7 +7,7 @@ from_commit: d9279e4
 
 # Proposal: Traits as Types
 
-This proposal lets a trait name be used as a type. A value of type `Display` is a value of any type that implements `Display`, and the only thing a program can do with it is call the trait's methods. It is what lets one array, one field or one parameter hold values of different structs. The trait name is written bare, with no extra keyword: `[Shape]`, not `[impl Shape]`.
+This proposal lets a trait name be used as a type. A value of type `Display` is a value of any type that implements `Display`, and the only thing a program can do with it is call the trait's methods. It is what lets one array, one field or one parameter hold values of different structs. How it is spelled is open ([Q-spelling]). The examples here write the bare name, `[Shape]`.
 
 ---
 
@@ -86,7 +86,6 @@ What this proposal covers:
 
 The following is intentionally left out of scope for this proposal:
 
-- Any new keyword or marker on the trait name (`impl Trait`, `dyn Trait`). The trait name is written bare.
 - Generic bounds, `fun show[T: Display](x: T)`. That is static and stays in the [Generic Types Proposal] (Part 4).
 - Converting a primitive to a trait type. See [Q-primitives].
 - Reading fields, or getting the original struct back. See [Q-downcast].
@@ -256,6 +255,34 @@ Does not compile. The error says the trait has no such method.
 
 ## Questions
 
+### **Q:** How is a trait written where a type is expected?
+
+<!-- [Q-spelling]: #q-how-is-a-trait-written-where-a-type-is-expected -->
+
+**Status:** Open
+
+Both `arg: impl Trait` and `arg: Trait` are being considered (2026-12-08). In other languages the two spellings tend to mean different things, so the choice is also about which feature is wanted.
+
+```kirby
+// One type for each call, chosen by the caller
+fun describe(shape: impl Shape): string
+
+// Short for what Kirby can already write
+fun describe[S: Shape](shape: S): string
+
+// A value of any type that implements Shape, so a list can mix them
+let shapes: [Shape] = [Circle { radius: 1 }, Square { side: 2 }];
+```
+
+Rust reads `impl Trait` on a parameter as [short for a bound][rust-impl-trait], and needs a different spelling, `dyn Trait`, for a mixed list. Swift does the same with [`some`][se-0341] and `any`. Swift first wrote the mixed form as the bare name and [later added `any`][se-0335], because the bare spelling led people to use it where a bound was meant.
+
+Options:
+
+- The bare name only, meaning a value of any type that implements the trait. This is what Parts A to C describe.
+- `impl Trait` only, meaning short for a bound. It needs no change to how values work at run time, and `Eq` and `Ord` can be used with it. It can't make a mixed list, so the Problem Statement stays unsolved.
+- Both: `impl Trait` for a bound and the bare name for mixed values. Two features, one of which can be built first.
+- `impl Trait` for mixed values. One feature, spelled the way Rust and Swift spell the other one.
+
 ### **Q:** What is done about traits that use `Self`?
 
 <!-- [Q-self-traits]: #q-what-is-done-about-traits-that-use-self -->
@@ -368,6 +395,7 @@ These are both technical and non-technical terms used throughout the proposal.
 
 <!-- Questions -->
 
+[Q-spelling]: #q-how-is-a-trait-written-where-a-type-is-expected
 [Q-self-traits]: #q-what-is-done-about-traits-that-use-self
 [Q-name-clash]: #q-what-happens-when-a-struct-and-a-trait-have-the-same-name
 [Q-array-variance]: #q-can-circle-be-used-as-shape
@@ -376,3 +404,9 @@ These are both technical and non-technical terms used throughout the proposal.
 [Q-downcast]: #q-can-the-original-type-be-recovered-from-a-trait-typed-value
 [PR #169]: https://github.com/kirbylang/kirbylang/pull/169
 [PR #253]: https://github.com/kirbylang/kirbylang/pull/253
+
+<!-- Other languages -->
+
+[rust-impl-trait]: https://github.com/rust-lang/reference/blob/8ae7bb4e14595acba232a957446c440066bafeb3/src/types/impl-trait.md
+[se-0335]: https://github.com/swiftlang/swift-evolution/blob/e5727a8a8f0c8c690f455627afe2cbae13cb0a8f/proposals/0335-existential-any.md
+[se-0341]: https://github.com/swiftlang/swift-evolution/blob/e5727a8a8f0c8c690f455627afe2cbae13cb0a8f/proposals/0341-opaque-parameters.md

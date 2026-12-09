@@ -14,7 +14,7 @@ This is a high level view of the proposals and how they relate to each other.
 | 2     | [Generic Types]: [Part 4: trait bounds][gt-4]                                              | generic-types: type parameters                                    | Done        | [PR #176]                                                                                                            |
 | 2     | [Macros], with [Tooling Data]: [Part 3: spans that survive generation][td-3]               | tooling-data: spans                                               | Not started | Built together: macros need origins on spans. Builds on the comptime values of top-level-declarations ([Q-comptime]) |
 | 2     | [Type Info]                                                                                | tooling-data: spans                                               | Not started | Types, declarations and uses for tools. Its first step needs nothing                                                 |
-| 3     | [Generic Types]: [Part 5: monomorphization][gt-5]                                          | generic-types: type parameters, trait bounds; tooling-data: spans | Not started | Each specialized copy keeps its source spans                                                                         |
+| 3     | [Generic Types]: [Part 5: monomorphization][gt-5]                                          | generic-types: type parameters, trait bounds; tooling-data: spans | Not started | Lets a number, string, list or array fill a bound. Each specialized copy keeps its source spans                                                                         |
 | 4     | [Modules]                                                                                  | generic-types: monomorphization; top-level-declarations           | Not started | Must ship generic bodies ([body form][Q-bodyform])                                                                   |
 
 ## Features
@@ -37,7 +37,7 @@ This is a high level view of the proposals and how they relate to each other.
 | 1     | [Default In Place]                                                        |                                                                                                          | Ready       | `Default.default()` takes its type from where it is used. `Point { .. }` fills the rest of a struct from its `Default` impl. `[T]` gets a `Default`  |
 | 1     | [Rest Binding]                                                            | destructuring: array patterns                                                                            | Not started | `let [a, ..rest] = xs;`. A list gives a list, an array `[T; n]` gives `[T; n - k]`. [Open question][Q-rest-type]                                     |
 | 1     | [Rest Position]                                                           | destructuring: array patterns                                                                            | Not started | `let [first, .., last] = xs;`. One new instruction, counted from the end. Tuples: [open][Q-tuple-rest]                                               |
-| 2     | [Generic Traits]                                                          | generic-types: type parameters, trait bounds                                                             | Ready       | Traits with their own type parameters, and impls on generic types. Draft                                                                             |
+| 2     | [Generic Traits]                                                          | generic-types: type parameters, trait bounds                                                             | Ready       | Traits with their own type parameters, and impls on generic types. Draft. A number or string can't fill a bound until [monomorphization][gt-5]                                                                             |
 | 2     | [Generic Trait Methods]                                                   | generic-types: type parameters, trait bounds                                                             | Not started | Trait method signatures with type parameters, such as `fun sort[T: Ord](items: [T]): unit;`. Works in an `impl` today                                |
 | 2     | [Tuple Structs]                                                           | tuples                                                                                                   | Ready       | Includes its patterns, `let Value(v) = x;`                                                                                                           |
 | 2     | [Pattern Matching]                                                        | destructuring: struct and array patterns; enums: plain variants                                          | Done        | [PR #251]. Patterns for the values in a variant came with Enums Part B ([PR #254])                       |
@@ -97,7 +97,8 @@ during T1, before T4 and T7.
 number or string is a direct call to a function the compiler knows. Generic code
 can only make that call once each copy knows its type, so the standard library
 methods are written after monomorphization instead of through a run-time lookup
-that monomorphization would then make redundant. Modules need monomorphization
+that monomorphization would then make redundant. It is also when a number, string,
+list or array can first fill a bound such as `T: Display`. Modules need monomorphization
 because they must ship generic bodies ([body form][Q-bodyform]).
 
 | Step | Proposal                                          | Needs                                                         |
@@ -204,6 +205,7 @@ Answering these can move a row between stages.
 
 - [Collection Methods: lists alone, or after a `Map`/`Set` sketch?][Q-scope-order]
 - [Set: after all of Map, or after Map's storage part?][Q-set-order]
+- [Iterator Trait: what does `iter` return?][Q-iter-type] A trait type would make it need [Trait Types].
 - Debugger and testing: `krb test` support goes in whichever lands second.
 
 ## Closed
@@ -367,6 +369,7 @@ proposal, and generic types doesn't reopen.
 
 <!-- Questions in proposals -->
 
+[Q-iter-type]: ./proposals/iterator-trait/PROPOSAL.md#q-what-does-iter-return
 [Q-never-match]: ./proposals/enums/PROPOSAL.md#q-how-is-a-match-on-an-enum-of-never-covered
 [Q-generics-order]: ./proposals/collection-methods/PROPOSAL.md#q-does-this-wait-on-generics-or-ship-an-untyped-version-first
 [Q-set-order]: ./proposals/set/PROPOSAL.md#q-is-set-built-on-map-or-is-it-its-own-type

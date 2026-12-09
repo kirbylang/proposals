@@ -105,6 +105,8 @@ trait Iterable[T] {
 - `Iterable[T]` is for a collection that can start a walk. A walk is a separate value, so two walks of one collection do not share a position. `iter` is called once at the start of a loop.
 - Both traits are generic, so they need the [Generic Traits Proposal]. `Iterator[T]` has one parameter and a type implements it for one `T` only ([Q-one-impl]).
 
+The return type of `iter` is a sketch. `Iterator[T]` there is a trait used as a type, which Kirby does not have ([Q-iter-type]).
+
 Whether the two traits are needed or one will do is [Q-two-traits].
 
 ### Part B: How the loop uses them
@@ -194,7 +196,7 @@ This plan is preliminary. It depends on the order in [ROADMAP.md](../../ROADMAP.
 - [Pattern Matching Proposal] — the loop's test for `None` is the same test as a `match` arm.
 - [Collection Methods Proposal] — methods like `map` and `filter` can be written once on `Iterator[T]`. Whether to wait for them is [Q-methods-here].
 - [Primitive Impls Proposal] — the list and string impls are standard library impls of the kind it built.
-- [Trait Types Proposal] — a function that takes any `Iterable[i64]` is a trait type. It needs the generic trait question in the [Generic Traits Proposal] to be answered.
+- [Trait Types Proposal] — a function that takes any `Iterable[i64]` is a trait type, and so is the sketched return type of `iter` ([Q-iter-type]). It needs the generic trait question in the [Generic Traits Proposal] to be answered.
 - [Map Proposal], [Set Proposal] and [String Encoding Proposal] — give the item types for those rows.
 - [Tooling Data Proposal] and [Debugger Proposal] — the iterator is a hidden local, with no name.
 - [Mut Proposal] — a list iterator that reads the length on each `next` call, as [For-Each Proposal Q-mutation] describes, only matters if the list can change during the loop. A read only loop over the list ([Mut Proposal Q-for-each]) removes that case for the common loop.
@@ -311,6 +313,21 @@ Does not compile. The error is the existing one for a trait method whose signatu
 The [For-Each Proposal] sketched two. Options: (a) Two traits, `Iterator[T]` and `Iterable[T]`, as in Part A. A collection and its walk are separate values, so a list can be looped many times at once. More to write: a collection needs a second struct for its position. (b) One trait, `Iterator[T]`, and the loop calls `next` on the value itself. A type can only be walked once at a time, since it holds its own place, and a loop over a list would have to change the list or copy it. Least to write. (c) One trait, `Iterable[T]`, with a `next` method on the type itself. Same limits as (b) under another name, and is what the [For-Each Proposal] listed as its option (b).
 
 (a) is the recommendation. It is the only one where looping over a collection does not change the collection. It is the cost of a small second struct, and [Q-iterator-is-iterable] removes that cost for types that are only a walk.
+
+### **Q:** What does `iter` return?
+
+<!-- [Q-iter-type]: #q-what-does-iter-return -->
+
+**Status:** Open
+
+Each collection has its own iterator struct, and `Iterable[T]` has to name it somehow. Options:
+
+- A trait used as a type, `fun iter(self): Iterator[T];`, as Part A sketches. The shortest to write. It needs the [Trait Types Proposal], with generic traits allowed as types.
+- A second parameter on the trait, `trait Iterable[T, I: Iterator[T]] { fun iter(self): I; }`. It needs only generic traits, with a bound that uses another parameter. Every use of `Iterable` has to name the iterator type too.
+- An associated type, which is a type each impl picks. The [Generic Traits Proposal] would have to add them.
+- `fun iter(self): impl Iterator[T];`, where each impl picks a type and callers don't name it. This is an associated type with another spelling ([Q-spelling]).
+
+No recommendation yet. It depends on the associated types question in the [Generic Traits Proposal]. The `iter` signatures in this document follow the first option until this is answered.
 
 ### **Q:** Is an iterator itself loopable?
 
@@ -431,12 +448,14 @@ These are both technical and non-technical terms used throughout the proposal.
 [For-Each Proposal Q-string-iteration]: ../for-each/PROPOSAL.md#q-what-does-a-for-loop-over-a-string-give
 [Ranges Proposal]: ../ranges/PROPOSAL.md
 [Mut Proposal]: ../mut/PROPOSAL.md
+[Q-spelling]: ../trait-types/PROPOSAL.md#q-how-is-a-trait-written-where-a-type-is-expected
 [Mut Proposal Q-for-each]: ../mut/PROPOSAL.md#q-for-each-does-a-for-loop-take-its-list-mut-or-read-only
 [Ranges Proposal Q-loop]: ../ranges/PROPOSAL.md#q-does-the-loop-need-a-trait
 [Q-string-iteration]: ../for-each/PROPOSAL.md#q-what-does-a-for-loop-over-a-string-give
 
 <!-- Questions -->
 
+[Q-iter-type]: #q-what-does-iter-return
 [Q-two-traits]: #q-one-trait-or-two
 [Q-iterator-is-iterable]: #q-is-an-iterator-itself-loopable
 [Q-after-end]: #q-what-does-next-give-after-the-end

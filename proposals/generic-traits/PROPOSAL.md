@@ -2,7 +2,7 @@
 status: Draft
 category: feature
 created: 2026-11-24
-from_commit: 89a0443
+from_commit: 9b59cd33
 ---
 
 # Proposal: Generic Traits
@@ -159,7 +159,9 @@ The parts below are in the order they can be built. Each is its own patch.
 
 - [Generic Types Proposal] — type parameters and bounds are built. Monomorphization
   ([Part 5]) must copy generic trait impls, and the orphan rule (6.4) must say who
-  may write `impl Iterator[f64] for Counter`.
+  may write `impl Iterator[f64] for Counter`. Until Part 5, a number, string, list
+  or array can't fill a bound, so `Box[i64]` is an error where `Box` declares
+  `T: Display`.
 - [For-Each Proposal] — Part C moved to the [Iterator Trait Proposal], which defines `Iterator[T]` and `Iterable[T]` with this.
 - [Iterator Trait Proposal] — the first user of a generic trait. Its [Q-one-impl] is the same question as "Can one type implement the same trait with different arguments?" here, and its blanket impl question ([Q-iterator-is-iterable]) needs an impl over a bound.
 - [Enums Proposal] — Part C: methods on `Option[T]` and `Result[T, E]` need trait
@@ -204,6 +206,12 @@ Prints `7`.
 ##### NEW: tests/run/generic_traits/trait_impl_on_generic_struct.krb
 
 ```kirby
+struct Name { pub var text: string; }
+
+impl Display for Name {
+  pub fun to_string(self): string = self.text;
+}
+
 struct Box[T: Display] { pub var value: T; }
 
 impl Display for Box[T] {
@@ -211,13 +219,13 @@ impl Display for Box[T] {
 }
 
 fun main(): unit {
-  @println(Box { value: 1 });
+  @println(Box { value: Name { text: "kirby" } });
 }
 ```
 
 ###### Expected Outcome
 
-Prints `Box(1)`. The impl takes `T: Display` from the struct, as a plain impl does today ([Q-impl-bounds]).
+Prints `Box(kirby)`. The impl takes `T: Display` from the struct, as a plain impl does today ([Q-impl-bounds]). The item is a struct because a number can't fill a bound before [monomorphization][Part 5].
 
 ##### NEW: tests/run/errors/generic_trait_wrong_argument_count.krb
 
