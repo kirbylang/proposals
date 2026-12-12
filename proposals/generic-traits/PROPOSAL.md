@@ -2,7 +2,7 @@
 status: Draft
 category: feature
 created: 2026-11-24
-from_commit: 9b59cd33
+from_commit: b00d76a8
 ---
 
 # Proposal: Generic Traits
@@ -168,7 +168,8 @@ The parts below are in the order they can be built. Each is its own patch.
 - [Primitive Impls Proposal] — lists have impls in the standard library, so
   `impl[T] Iterator[T] for [T]` needs only generic traits. Whether such an impl
   can require something of `T` is [Q-list-bounds] in the
-  [Collection Methods Proposal]: it will be able to, after monomorphization.
+  [Collection Methods Proposal]: it can. List and array impls can have bounds
+  ([PR #265]), as in `impl[T: Eq] Eq for [T]`.
 - [Trait Types Proposal] — a function taking any `Iterable[T]`.
 - [Generic Trait Methods Proposal] — a trait method with type parameters of its own, such as `fun map[U](self, f: fun (T) => U)`. A trait's parameters (Part 2 here) and a method's own parameters have to be stored side by side and substituted together.
 
@@ -343,3 +344,4 @@ These are both technical and non-technical terms used throughout the proposal.
 <!-- Pull requests -->
 
 [PR #176]: https://github.com/kirbylang/kirbylang/pull/176
+[PR #265]: https://github.com/kirbylang/kirbylang/pull/265

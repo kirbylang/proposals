@@ -2,7 +2,7 @@
 status: Closed
 category: feature
 created: 2026-09-18
-from_commit: 9726657a
+from_commit: b00d76a8
 ---
 
 # Proposal: `impl` and Trait Implementations for Primitive Types
@@ -165,17 +165,31 @@ impl[T, const N] [T; N] {
 }
 ```
 
-`const N` is an array length. An impl that does not need it writes `_`. Only the
-standard library can declare `const` parameters, and these parameters can not
-have bounds. A trait impl such as `impl[T] Display for [T]` is accepted in the
-standard library and applies to every item type. `Eq.equals(a, b)` and
-`a.equals(b)` would call such an `Eq` impl, but `==` on two lists would not.
-The standard library has no such impl today.
+`const N` is an array length. An impl that does not need it writes `_`. The
+parameters can have bounds ([PR #265]), and the methods of that block can be
+called only when the item type meets them:
+
+```kirby
+impl[T: Display] [T] {
+    pub fun join(self, separator: string): string { ... }
+}
+
+impl[T: Eq] Eq for [T] {
+    fun equals(self, other: Self): bool { ... }
+}
+```
+
+The standard library implements `Display`, `Eq` and `Ord` for lists and arrays
+this way. `==` and `<` on two lists call those impls, and a list fills a bound
+when its items do ([Collection Methods Proposal], [Q-list-bounds],
+[Q-list-equality]). One impl block covers every list, so a trait is implemented
+once for lists, and a block with a different bound can not repeat it:
+`'[T]' already implements 'Display'.`
 
 ### 5. What a program can write
 
 A program can implement a trait it declares for `bool`, `string`, `unit` and
-the number kinds ([PR #192]):
+the number kinds ([PR #192]), and for lists and arrays ([PR #266]):
 
 ```kirby
 trait Squarable { fun squared(self): f64; }
@@ -191,14 +205,38 @@ fun main(): unit {
 }
 ```
 
+A list or array impl names the item type with a type parameter, which can have
+bounds, and an array's length is a `const` parameter. A program can declare
+`const` on such an impl, and nowhere else:
+
+```kirby
+trait Describe { fun describe(self): string; }
+
+impl[T: Display] Describe for [T] {
+    fun describe(self): string = "items: " + self.join(", ");
+}
+
+impl[T: Display, const N] Describe for [T; N] {
+    fun describe(self): string = $"{self.len()} items: " + self.join(", ");
+}
+```
+
 It can not do the following:
 
 | Code | Error |
 | --- | --- |
 | `impl Display for f64 { ... }` | `Only the standard library can implement 'Display' for 'f64'.` |
 | `impl f64 { ... }` | `Only the standard library can add methods to 'f64'.` |
-| `impl[X] T for [X] { ... }` | `You can't write an impl for a list or array in user code.` |
+| `impl[T: Display] Display for [T] { ... }` | `Only the standard library can implement 'Display' for '[T]'.` |
+| `impl[T] [T] { ... }` | `Only the standard library can add methods to '[T]'.` |
+| `impl[T] Describe for [string] { ... }` | `'string' is a type. An impl names the item type with a type parameter, as in 'impl[T] [T]'.` |
+| `impl[T] Describe for [Box[T]] { ... }` | `An impl names the item type with a type parameter, as in 'impl[T] [T]'.` |
+| `fun first[const N](...)` | `A program can declare 'const' parameters only on an impl for a list or array.` |
 
+A list and an array are separate impls. A method of the list itself wins over a
+trait method with the same name, and two traits that give the same method name
+to one list need the trait's name in the call (`First.go(xs)`), as for a struct.
+The length `N` is not a value in the body yet. `self.len()` gives it.
 A struct, trait or type alias can not be named like a primitive: `trait i64 {}`
 is `'i64' is a built-in type and can't be the name of a trait.` ([PR #195]). A
 type parameter can take such a name. An impl can not name a primitive through a
@@ -228,11 +266,9 @@ number and level with `NaN` ([PR #190]).
 
 | Item | Today | Now in |
 | --- | --- | --- |
-| A primitive, list or array filling a bounded type parameter | Works ([Generic Types Proposal] [4.7][gt-4.7]). A list or array can fill one only once the standard library has an impl for it | Built, not merged |
 | Ordering operators with `NaN` in generic code | numbers can not be used there yet. Generic code compares through `cmp`, where `NaN` is below every number | [Generic Types Proposal] Part 5 |
 | Calling a hidden static trait method | no way to call it | [Generic Types Proposal] [10.10][Q-hidden-static] |
-| Bounds on list and array impls | not allowed | [Collection Methods Proposal] ([Q-list-bounds]) |
-| `==` and `contains` using the items' `Eq` | `[1] == [1]` is `false` | [Collection Methods Proposal] ([Q-list-equality]) |
+| `==` and `contains` on a list of tuples | an error: a tuple has no `Eq` | [Collection Methods Proposal] ([Q-tuple-traits]) |
 | `unit`'s `Display` | `().toString()` is `"nil"` | [Enums Proposal] Part C ([Q-unit-methods]) |
 | Reaching a built-in type by a path | no paths | [Modules Proposal] ([Q-builtin-names]) |
 
@@ -383,8 +419,11 @@ Options: (a) a program may implement a trait it declares, but not a built-in tra
 #### Answer
 
 (a), built in [PR #192]. It covers `bool`, `string`, `unit` and the number
-kinds. Impls for lists and arrays stay in the standard library, because their
-parameters can not have bounds yet ([Q-list-bounds]).
+kinds. It covers lists and arrays since [PR #266], now that their parameters can
+have bounds ([Q-list-bounds]). The rules are the same: a trait the program
+declares, and no methods without a trait. The item type has to be a type
+parameter, so `impl Describe for [string]` is not allowed. That limit was
+accepted.
 
 ### **Q:** How are floats ordered when a value is `NaN`?
 
@@ -479,6 +518,7 @@ static methods of one name are still an error ([Q-hidden-static]).
 [Q-unit-methods]: ../enums/PROPOSAL.md#q-what-should-units-trait-methods-return
 [Q-list-bounds]: ../collection-methods/PROPOSAL.md#q-can-a-list-or-array-impl-require-something-of-its-item-type
 [Q-list-equality]: ../collection-methods/PROPOSAL.md#q-should--and-contains-on-lists-use-the-item-types-eq
+[Q-tuple-traits]: ../collection-methods/PROPOSAL.md#q-should-a-tuple-implement-eq-ord-and-display
 [Q-hidden-static]: ../generic-types/PROPOSAL.md#1010-calling-a-static-trait-method-hidden-by-the-types-own
 [Q-builtin-names]: ../modules/PROPOSAL.md#q-can-a-declaration-take-a-built-in-types-name
 
@@ -493,6 +533,8 @@ static methods of one name are still an error ([Q-hidden-static]).
 [PR #192]: https://github.com/kirbylang/kirbylang/pull/192
 [PR #193]: https://github.com/kirbylang/kirbylang/pull/193
 [PR #195]: https://github.com/kirbylang/kirbylang/pull/195
+[PR #265]: https://github.com/kirbylang/kirbylang/pull/265
+[PR #266]: https://github.com/kirbylang/kirbylang/pull/266
 [orphan rules]: https://doc.rust-lang.org/reference/items/implementations.html#orphan-rules
 [methods on primitives]: https://doc.rust-lang.org/error_codes/E0390.html
 [PartialOrd]: https://doc.rust-lang.org/core/cmp/trait.PartialOrd.html

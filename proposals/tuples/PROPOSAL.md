@@ -2,7 +2,7 @@
 status: Closed
 category: feature
 created: 2026-09-20
-from_commit: a3c1dd01
+from_commit: b00d76a8
 ---
 
 # Proposal: Tuples
@@ -140,7 +140,9 @@ fun main(): unit {
 `==` and `!=` compare two tuples of the same type item by item. Each side is
 evaluated once, and comparing stops at the first pair that differs. Every item's
 type must implement `Eq`, or the comparison is a compile error. A nested tuple is
-allowed when its own items are.
+allowed when its own items are. A list or an array is allowed when its items
+implement `Eq` ([PR #265]), so `(a, 1) == (b, 1)` compares the lists `a` and `b`
+by their items.
 
 ```kirby
 fun main(): unit {
@@ -180,12 +182,11 @@ A tuple can't be interpolated into a string, because it doesn't implement
 | ----------------------------------------------------------- | ------------------------------------------------------ |
 | Matching on a tuple                                         | [Pattern Matching Proposal]                            |
 | Methods on tuples                                           | [Collection Methods Proposal]                          |
-| `contains` finding an equal tuple in a list                 | [Collection Methods Proposal] ([Q-list-equality])      |
-| Comparing tuples that hold a list or an array               | [Collection Methods Proposal] ([Q-list-equality])      |
+| `contains`, `index_of` and `==` on a list of tuples         | [Collection Methods Proposal] ([Q-tuple-traits])       |
 | Reading a tuple struct's field by position                  | [Tuple Structs Proposal]                               |
 | Specializing generic code used with tuple types             | [Generic Types Proposal] Part 5                        |
 
-No proposal plans tuples implementing `Eq` or `Display`, named items, assigning
+No proposal plans named items, assigning
 to an item, a length native, joining or splitting tuples, an empty tuple, or
 writing the `unit` type as `()`.
 
@@ -273,6 +274,11 @@ although `==` on two lists on their own compiles and compares identity. The
 [Collection Methods Proposal] will make lists and arrays compare their contents
 and implement `Eq` ([Q-list-equality]), and such tuples can be compared from
 then on. No program that works before that change behaves differently after it.
+
+Update (2026-12-12): lists and arrays compare their contents through `Eq`
+([PR #265]), and a tuple that holds one can be compared. The other way round does
+not work yet: a list of tuples can not use `==`, `contains` or `index_of`,
+because a tuple implements no `Eq` ([Q-tuple-traits]).
 
 ### **Q:** Is `unit` the empty tuple?
 
@@ -365,6 +371,11 @@ do, calling each item's `toString`, so it can be interpolated and fills a
 (a), for now. Tuples implement no traits, so (b) can be added later without
 changing a program that compiles under (a).
 
+Update (2026-12-12): lists and arrays now implement `Display`, `Eq` and `Ord`
+([PR #265]), and that makes the missing tuple traits more noticeable. Whether a
+tuple gets `Display`, `Eq` and `Ord` is [Q-tuple-traits], in the [Collection
+Methods Proposal].
+
 ## Glossary
 
 These are both technical and non-technical terms used throughout the proposal.
@@ -412,6 +423,7 @@ These are both technical and non-technical terms used throughout the proposal.
 [Q-unit]: ../primitive-impls/PROPOSAL.md#q-does-unit-get-impls-too
 [Q-unit-methods]: ../enums/PROPOSAL.md#q-what-should-units-trait-methods-return
 [Q-list-equality]: ../collection-methods/PROPOSAL.md#q-should--and-contains-on-lists-use-the-item-types-eq
+[Q-tuple-traits]: ../collection-methods/PROPOSAL.md#q-should-a-tuple-implement-eq-ord-and-display
 [Q-pattern]: ../for-each/PROPOSAL.md#q-can-a-pattern-replace-the-name
 [Enums Proposal]: ../enums/PROPOSAL.md
 [Mut Proposal]: ../mut/PROPOSAL.md
@@ -420,6 +432,7 @@ These are both technical and non-technical terms used throughout the proposal.
 <!-- External -->
 
 [PR #205]: https://github.com/kirbylang/kirbylang/pull/205
+[PR #265]: https://github.com/kirbylang/kirbylang/pull/265
 
 [cpython-tuple]: https://github.com/python/cpython/blob/21f63a8894668b1e7eb466702d4208e3a5f15c14/Include/cpython/tupleobject.h#L5
 [rune-tuple]: https://github.com/rune-rs/rune/blob/c1fc9bf9d389c8ea78b5f467f1ddfd539ce531b3/crates/rune/src/runtime/tuple.rs#L146-L151

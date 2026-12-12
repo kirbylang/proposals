@@ -2,7 +2,7 @@
 status: Draft
 category: epic
 created: 2026-09-18
-from_commit: b41332d
+from_commit: b00d76a8
 ---
 
 # Proposal: Generic Types, Macros, Tooling Needs
@@ -27,8 +27,10 @@ and 4 describe it as it is on `main`, and say where the build differs from the
 design that was first written here. Traits with their own type parameters
 are the [Generic Traits Proposal]. Parts 5 onward are still proposals.
 
-**Section 4.7 (a primitive fills a bound) is built, and not merged yet.** It is
-being tried, and is described in 4.7 as it works in that build.
+**Section 4.7 (a primitive fills a bound) is built.** It was merged in
+[PR #262]. Lists and arrays got their trait impls in [PR #265], and a program can
+implement its own traits for them ([PR #266]). 4.7 describes it as it is on
+`main`.
 
 ---
 
@@ -950,16 +952,23 @@ What it costs and what it leaves for Part 5:
 
 - A call in generic code looks the method up each time it runs. A call where
   the type is known where it is written is still a direct call. Part 5 turns
-  the lookup into a direct call too. The cost has not been measured.
+  the lookup into a direct call too. A rough test made 2 million calls of a
+  one-line method, once through a `T: Step` bound and once through a function
+  that takes an `i64`. The loop and the wrapper function are in both runs. The
+  run through the bound took about 1.5 times as long in a debug build and about
+  2.5 times as long in a release build. The timings varied from run to run.
 - The lookup starts from a value, so a call that has no value to start from
   still needs Part 5: `T.default()` ([Default In Place Proposal]).
 - The ordering operators on numbers in generic code still go through `cmp`, so
   `NaN` still sorts below every number there.
 - The built-in number methods for the operator traits stay. They are the fast
   path, and the new lookup is the fallback after them.
-- The standard library has no trait impls for lists or arrays yet, so none can
-  fill a bound until one is written. A unit test in kirbylang writes one and
-  passes a list and an array through a bound.
+- The standard library implements `Display`, `Eq` and `Ord` for lists and arrays
+  ([PR #265]). A list or array fills a bound when an impl exists and its item
+  type meets that impl's bounds, however deeply the lists are nested.
+  `[[Cell]]` where `T: Display` is expected is `[[Cell]] doesn't implement
+  Display, required by T.` when Cell has no `Display`. A tuple implements no
+  trait yet ([Collection Methods Proposal], [Q-tuple-traits]).
 
 The [Trait Types Proposal] can use the same lookup for a primitive that is
 stored as a trait type ([Q-primitives]).
@@ -1679,6 +1688,11 @@ just build                 # produces build/debug/krb
 [Tuples Proposal]: ../tuples/PROPOSAL.md
 [PR #178]: https://github.com/kirbylang/kirbylang/pull/178
 [PR #253]: https://github.com/kirbylang/kirbylang/pull/253
+[PR #262]: https://github.com/kirbylang/kirbylang/pull/262
+[PR #265]: https://github.com/kirbylang/kirbylang/pull/265
+[PR #266]: https://github.com/kirbylang/kirbylang/pull/266
+[Collection Methods Proposal]: ../collection-methods/PROPOSAL.md
+[Q-tuple-traits]: ../collection-methods/PROPOSAL.md#q-should-a-tuple-implement-eq-ord-and-display
 [Default In Place Proposal]: ../default-in-place/PROPOSAL.md
 [Primitive Impls Proposal]: ../primitive-impls/PROPOSAL.md
 [Q-primitives]: ../trait-types/PROPOSAL.md#q-can-a-number-string-or-bool-convert-to-a-trait-type

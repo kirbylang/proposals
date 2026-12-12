@@ -14,7 +14,7 @@ This is a high level view of the proposals and how they relate to each other.
 | 2     | [Generic Types]: [Part 4: trait bounds][gt-4]                                              | generic-types: type parameters                                    | Done        | [PR #176]                                                                                                            |
 | 2     | [Macros], with [Tooling Data]: [Part 3: spans that survive generation][td-3]               | tooling-data: spans                                               | Not started | Built together: macros need origins on spans. Builds on the comptime values of top-level-declarations ([Q-comptime]) |
 | 2     | [Type Info]                                                                                | tooling-data: spans                                               | Not started | Types, declarations and uses for tools. Its first step needs nothing                                                 |
-| 3     | [Generic Types]: [4.7: a primitive fills a bound][gt-4.7]                                  | generic-types: trait bounds; primitive-impls                      | In progress | Built, being tried. A number, string, bool, unit, list or array with an impl fills a bound. Generic code finds the method by name when it runs                                          |
+| 3     | [Generic Types]: [4.7: a primitive fills a bound][gt-4.7]                                  | generic-types: trait bounds; primitive-impls                      | Done        | [PR #262]. A number, string, bool, unit, list or array with an impl fills a bound. Generic code finds the method by name when it runs. [PR #265] gives lists and arrays `Display`, `Eq` and `Ord` |
 | 3     | [Generic Types]: [Part 5: monomorphization][gt-5]                                          | generic-types: type parameters, trait bounds; tooling-data: spans | Not started | Each specialized copy keeps its source spans. Calls on primitives in generic code become direct ([4.7][gt-4.7])                                                                         |
 | 4     | [Modules]                                                                                  | generic-types: monomorphization; top-level-declarations           | Not started | Must ship generic bodies ([body form][Q-bodyform])                                                                   |
 
@@ -28,7 +28,7 @@ This is a high level view of the proposals and how they relate to each other.
 | 1     | [For-Each]: [Part A: arrays][fe-a]                                        |                                                                                                          | Ready       |                                                                                                                                                      |
 | 1     | [String Encoding]                                                         |                                                                                                          | Ready       |                                                                                                                                                      |
 | 1     | [Primitive Impls]: calls on values whose type is known                    |                                                                                                          | Done        | [PR #178]. Standard library impls only                                                                                                               |
-| 1     | [Primitive Impls]: impls written by programs                              |                                                                                                          | Done        | [PR #192]. A program's own traits, not on lists or arrays                                                                                            |
+| 1     | [Primitive Impls]: impls written by programs                              |                                                                                                          | Done        | [PR #192]. A program's own traits. [PR #266] adds lists and arrays                                                                                   |
 | 1     | [Trait Types]                                                             |                                                                                                          | Ready       |                                                                                                                                                      |
 | 1     | [Unimplemented]                                                           |                                                                                                          | Ready       | Typed `never` ([Never Type] is built), so it fits any type and ends a path |
 | 1     | [Never Type]                                                              |                                                                                                          | Done        | [PR #253]. `???` gets the type when [Unimplemented] is built. A `match` on a generic enum of `never` waits for [Enums] Part C ([Q-never-match]) |
@@ -50,7 +50,7 @@ This is a high level view of the proposals and how they relate to each other.
 | 3     | [Match Alternatives]                                                      | pattern-matching                                                                                         | Not started | `1 | 2 => ...`. Needs a token for a single `|`                                                                                                       |
 | 3     | [Binding Patterns]                                                        | pattern-matching                                                                                         | Not started | A name for the whole value. Syntax is [open][Q-binding-syntax]: `@` clashes with natives                                                             |
 | 4     | [Enums]: [Part C: type parameters][en-c]                                  | enums: variants that carry values; **generic-types: type parameters**                                    | Not started | `Option[T]`, `Result[T, E]`, removing `nil`. Methods on them need [generic-traits][Generic Traits]. A `match` on `Maybe[never]`: [open][Q-never-match] |
-| 4     | [Collection Methods]                                                      | primitive-impls; generic-types: monomorphization                                                         | Not started | `Map`/`Set` methods [wait for generics][Q-generics-order]. Generic methods such as `join` call methods on numbers and strings. That works without monomorphization now ([4.7][gt-4.7]), so the wait is [open][Q-generics-order] |
+| 4     | [Collection Methods]                                                      | primitive-impls; generic-types: monomorphization                                                         | In progress | [PR #265]: `join`, `contains` and `index_of`, `Display`, `Eq` and `Ord` on lists and arrays, built before monomorphization ([Q-generics-order]). Left: `sort`, array `map` and `filter`, tuples ([Q-tuple-traits]), `Map` and `Set` methods |
 | 4     | [Range Patterns]                                                          | pattern-matching; ranges                                                                                 | Not started | `0..13 => ...`. Whole numbers only, with the ends written                                                                                            |
 | 5     | [Result]                                                                  | enums: type parameters; pattern-matching                                                                 | Not started |                                                                                                                                                      |
 | 5     | [Map]                                                                     | enums: type parameters                                                                                   | Not started | `get` and `remove` return `Option[V]`. Written in Kirby ([where][Q-map-where]). String and number keys need only `Hash` impls ([4.7][gt-4.7])                |
@@ -94,14 +94,11 @@ during T1, before T4 and T7.
 | T7   | [Macros], with [Tooling Data]: [Part 3: spans that survive generation][td-3]                        | T1                   |
 | T8   | [Linter]: the `var-never-reassigned` and `comma-after-rest` rules                                   |                      |
 
-**Modules.** Monomorphization comes before Collection Methods. A method on a
-number or string is a direct call to a function the compiler knows. Generic code
-can only make that call once each copy knows its type, so the standard library
-methods are written after monomorphization instead of through a run-time lookup
-that monomorphization would then make redundant. That lookup now exists for
-primitives ([4.7][gt-4.7]), so the reason is weaker, and whether Collection
-Methods still wait is [open][Q-generics-order]. Modules need monomorphization
-because they must ship generic bodies ([body form][Q-bodyform]).
+**Modules.** Modules need monomorphization because they must ship generic
+bodies ([body form][Q-bodyform]). Collection Methods do not wait for it. The
+standard library writes list and array methods in Kirby and the VM finds them by
+name at run time ([4.7][gt-4.7], [PR #265], [Q-generics-order]).
+Monomorphization will make those calls direct.
 
 | Step | Proposal                                          | Needs                                                         |
 | ---- | ------------------------------------------------- | ------------------------------------------------------------- |
@@ -147,7 +144,7 @@ Not in a track, and can be built any time their needs are done:
 | [Top-Level Declarations] | epic     | Done        |
 | [Type Info]              | epic     | Not started |
 | [Binding Patterns]       | feature  | Not started |
-| [Collection Methods]     | feature  | Not started |
+| [Collection Methods]     | feature  | In progress |
 | [Default In Place]       | feature  | Not started |
 | [Destructuring]          | feature  | Done        |
 | [Enums]                  | feature  | Partial     |
@@ -192,9 +189,9 @@ Not in a track, and can be built any time their needs are done:
   → modules. Four stages.
 - **Standard library methods:** primitive-impls (built) and monomorphization
   (M1) → collection-methods. A generic method that calls `to_string` on an
-  item works for numbers and strings now ([4.7][gt-4.7]) by a run-time lookup,
-  and monomorphization makes it direct. Whether collection-methods wait for M1
-  is [open][Q-generics-order].
+  item works for numbers and strings ([4.7][gt-4.7]) by a run-time lookup, and
+  collection-methods did not wait for M1 ([PR #265], [Q-generics-order]).
+  Monomorphization makes the calls direct.
 - **Generic traits:** generic-types: type parameters, trait bounds →
   generic-traits → iterator-trait (`Iterator[T]`). It is a
   third path. It does not wait on monomorphization or modules.
@@ -209,7 +206,6 @@ Answering these can move a row between stages.
 
 - [Collection Methods: lists alone, or after a `Map`/`Set` sketch?][Q-scope-order]
 - [Set: after all of Map, or after Map's storage part?][Q-set-order]
-- [Collection Methods: still after monomorphization, now that primitives fill bounds?][Q-generics-order]
 - [Iterator Trait: what does `iter` return?][Q-iter-type] A trait type would make it need [Trait Types].
 - Debugger and testing: `krb test` support goes in whichever lands second.
 
@@ -345,6 +341,9 @@ proposal, and generic types doesn't reopen.
 [PR #253]: https://github.com/kirbylang/kirbylang/pull/253
 [PR #254]: https://github.com/kirbylang/kirbylang/pull/254
 [PR #261]: https://github.com/kirbylang/kirbylang/pull/261
+[PR #262]: https://github.com/kirbylang/kirbylang/pull/262
+[PR #265]: https://github.com/kirbylang/kirbylang/pull/265
+[PR #266]: https://github.com/kirbylang/kirbylang/pull/266
 [gt-4]: ./proposals/generic-types/PROPOSAL.md#part-4--trait-bounds
 [gt-4.7]: ./proposals/generic-types/PROPOSAL.md#47-a-primitive-fills-a-bound
 [gt-5]: ./proposals/generic-types/PROPOSAL.md#part-5--monomorphization
@@ -378,6 +377,7 @@ proposal, and generic types doesn't reopen.
 [Q-iter-type]: ./proposals/iterator-trait/PROPOSAL.md#q-what-does-iter-return
 [Q-never-match]: ./proposals/enums/PROPOSAL.md#q-how-is-a-match-on-an-enum-of-never-covered
 [Q-generics-order]: ./proposals/collection-methods/PROPOSAL.md#q-does-this-wait-on-generics-or-ship-an-untyped-version-first
+[Q-tuple-traits]: ./proposals/collection-methods/PROPOSAL.md#q-should-a-tuple-implement-eq-ord-and-display
 [Q-set-order]: ./proposals/set/PROPOSAL.md#q-is-set-built-on-map-or-is-it-its-own-type
 [Q-set-literal]: ./proposals/set/PROPOSAL.md#q-is-there-a-literal-and-what-does-it-look-like
 [Q-scope-order]: ./proposals/collection-methods/PROPOSAL.md#q-should-this-start-from-arrays-alone-or-wait-until-tuplessetmap-are-at-least-sketched

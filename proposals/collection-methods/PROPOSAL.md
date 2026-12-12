@@ -2,7 +2,7 @@
 status: Draft
 category: feature
 created: 2026-09-18
-from_commit: 90ca32cd
+from_commit: b00d76a8
 ---
 
 # Proposal: Methods on Built-in Collection Types
@@ -52,39 +52,78 @@ defined in the [Glossary] below.
 ## Problem Statement
 
 Lists `[T]` and fixed size arrays `[T; N]` have methods ([PR #178], [PR #184]).
-The standard library writes them in Kirby, and each one calls a native:
+The standard library writes them in Kirby. Most call a native. A method that
+needs something of the items is written in Kirby, in an impl block that puts a
+bound on the item type ([PR #265]):
 
 ```kirby
 impl[T] [T] {
     pub fun len(self): i64 = @list_len(self);
-    pub fun contains(self, item: T): bool = @list_contains(self, item);
+}
+
+impl[T: Display] Display for [T] {
+    fun to_string(self): string = "[" + self.join(", ") + "]";
+}
+
+impl[T: Eq] [T] {
+    // Whether an item equals `item`
+    pub fun contains(self, item: T): bool = self.index_of(item) >= 0;
+
+    // The index of the first item equal to `item`, or -1
+    pub fun index_of(self, item: T): i64 {
+        for (var i = 0; i < self.len(); i = i + 1) {
+            if (self[i] == item) {
+                return i;
+            }
+        }
+
+        return -1;
+    }
 }
 ```
 
 A call such as `xs.push(2)` is resolved at compile time from the static type of
 `xs`, into a direct call of a function ([Primitive Impls Proposal]). The
-virtual machine's `invoke()` is not involved.
+virtual machine's `invoke()` is not involved. A call on a list whose item type
+does not meet the block's bound is an error:
+`Can't call 'join' on [Cell]: Cell doesn't implement Display, required by T.`
 
-| Type     | Methods                                                                                                         |
-| -------- | --------------------------------------------------------------------------------------------------------------- |
-| `[T]`    | `len`, `is_empty`, `push`, `pop`, `insert`, `remove`, `clear`, `contains`, `copy`, `reverse`, `slice`, `concat` |
-| `[T; N]` | `len`, `contains`, `copy`, `reverse`, `slice`, `concat`, `to_list`                                              |
+| Type     | Methods                                                                                                                                              |
+| -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `[T]`    | `len`, `is_empty`, `push`, `pop`, `insert`, `remove`, `clear`, `copy`, `reverse`, `slice`, `concat`, `filter`, `find`, `map`, `reduce`; `join` (needs `Display`), `contains` and `index_of` (need `Eq`) |
+| `[T; N]` | `len`, `copy`, `reverse`, `slice`, `concat`, `to_list`; `join` (needs `Display`) and `contains` (needs `Eq`)                                          |
 
-What is missing:
+Both types implement `Display`, `Eq` and `Ord` when their items do:
 
-- Methods that take a function or need something of the items, such as `map`,
-  `filter`, `sort` or `join`.
-- Traits. The impl parameters can not have bounds, so there is no `Eq`,
-  `Display` or `Ord` that uses the items' impls ([Q-list-bounds]). `==` on two
-  lists compares identity ([Q-list-equality]). Both are answered below.
-- Trait impls for lists and arrays in the standard library. None exist yet. A list
-  or array that has one can fill a bounded type parameter ([Generic Types
-  Proposal] 4.7).
-- Methods for tuples, which have none, and for `Set` and `Map`, which do not
-  exist. Tuples are built ([Tuples Proposal]). `Map` is designed in the
+- `Display` writes `[90, 85, 70]`, the same text `@println` writes, so a list
+  can be interpolated and can fill a `T: Display` bound.
+- `==` and `!=` compare the items in order with their `Eq`. `[1, 2] == [1, 2]`
+  is `true`. An item type without `Eq` is `Can't use '==' on [Cell]: Cell doesn't
+  implement Eq.`. A list and an array are never compared with each other.
+- `<`, `>`, `<=`, `>=` and `cmp` compare the first items that differ, and a list
+  that is the start of another is the lesser.
+- A list fills a bound when its items do, however deeply nested, so `[[Cell]]`
+  without `Display` is refused.
+
+A program can implement a trait it declares for a list or an array, with bounds
+on the item type, as in `impl[T: Display] Describe for [T]` ([PR #266]). It can
+not add methods without a trait, and it can not implement a built-in trait. See
+the [Primitive Impls Proposal].
+
+What is left:
+
+- `sort`, which needs `Ord`. Arrays also lack `map`, `filter`, `find`, `reduce`
+  and `index_of`, which lists have.
+- Tuples have no methods and implement no traits ([Q-tuple-traits]).
+- `Default` for lists and arrays. A static method in a list impl can not be
+  called yet ([Default In Place Proposal]).
+- The print functions write a list themselves and call each item's `Display`.
+  They do not call the list's own `Display`, because that would change the
+  bytecode of every program that prints a list.
+- A variant of an enum that holds a list or an array is compared by identity,
+  because the compiler generates the enum's equality ([Enums Proposal]).
+- Methods for `Set` and `Map`, which do not exist. `Map` is designed in the
   [Map Proposal] and `Set` in the [Set Proposal].
-
-User code can not write these impls.
 
 ### Relationship to other proposals
 
@@ -125,8 +164,9 @@ against the receiver, so `[i64]` and `[string]` share one method body. Tuples,
 
 A method written in Kirby that needs something of the items, such as `join`
 calling `to_string`, is generic code calling a method on a value that may be a
-number or a string. That works now, by a lookup when the call runs ([Generic Types
-Proposal] 4.7), and monomorphization ([Generic Types Proposal] Part 5) makes the call
+number or a string. That works, by a lookup when the call runs ([Generic Types
+Proposal] 4.7), and `join`, `contains` and `index_of` are written this way
+([PR #265]). Monomorphization ([Generic Types Proposal] Part 5) makes the call
 direct. See [Q-generics-order].
 
 ### Part 4 — Explicitly out of scope
@@ -234,6 +274,15 @@ Proposal] 4.7). The answer above chose (a) to avoid that lookup. Whether to keep
 the order, or build the methods first and let monomorphization make their calls
 direct later, is not decided.
 
+#### Update (2026-12-12)
+
+The methods were built first. `join`, `contains` and `index_of` on lists and arrays
+are written in Kirby and find the items' methods by the lookup when they run
+([PR #265]). Monomorphization will make those calls direct. It is no longer a
+reason to hold back the other methods on lists and arrays. The answer above, to
+wait, is replaced by this for them. `Map` and `Set` need generic built-in types
+first, so what they wait for is not decided here.
+
 ### **Q:** Should this start from arrays alone, or wait until tuples/`Set`/`Map` are at least sketched?
 
 <!-- [Q-scope-order]: #q-should-this-start-from-arrays-alone-or-wait-until-tuplessetmap-are-at-least-sketched -->
@@ -269,6 +318,16 @@ Options: (a) allow bounds on these parameters. (b) leave lists without these tra
 
 Update (2026-12-08): the reason given for the timing was that a list of numbers could not meet a bound. It can now, so the timing is open again, together with [Q-generics-order].
 
+Update (2026-12-12): built in [PR #265], before monomorphization. The parameters of a
+list or array impl, and of a trait impl for one, can have bounds
+(`impl[T: Display] [T]`, `impl[T: Eq] Eq for [T]`). The impl records its
+parameters. A list fills a bound when an impl exists and its item type meets
+that impl's own bounds, checked through every level of nesting. A trait with a
+supertrait needs the supertrait's impl for the same lists, so
+`impl[T: Ord] Ord for [T]` is met by `impl[T: Eq] Eq for [T]`. A program can write
+such impls for its own traits ([PR #266]), and an array impl may declare
+`const N` there.
+
 ### **Q:** Should `==` and `contains` on lists use the item type's `Eq`?
 
 [Q-list-equality]: #q-should--and-contains-on-lists-use-the-item-types-eq
@@ -283,6 +342,55 @@ Options: (a) write `contains` and `equals` in Kirby under `impl[T: Eq]`, which n
 
 `==` and `contains` will compare contents, as in Rust, and item types without
 `Eq` will be rejected. This is option (a), built after [Q-list-bounds].
+
+Update (2026-12-12): built in [PR #265], and it changed what a program does:
+
+- `[1, 2] == [1, 2]` is `true`. It was `false`.
+- `contains` and `index_of` use the item's `Eq`, so a list of structs with
+  `impl Eq` finds an equal struct.
+- A list of items without `Eq` is an error in both: `Can't use '==' on [Cell]:
+  Cell doesn't implement Eq.` and `Can't call 'contains' on [Cell]: Cell doesn't
+  implement Eq, required by T.`
+- `<`, `>`, `<=`, `>=` and `cmp` work the same way with `Ord`.
+- A tuple that holds a list or an array can be compared.
+- A list of tuples can not use `==`, `contains` or `index_of` yet, because a
+  tuple implements no `Eq` ([Q-tuple-traits]).
+
+### **Q:** Should a tuple implement `Eq`, `Ord` and `Display`?
+
+[Q-tuple-traits]: #q-should-a-tuple-implement-eq-ord-and-display
+
+**Status:** Open
+
+A tuple implements no trait ([Tuples Proposal] [Q-printing]). `==` on two tuples
+compares the items, and the compiler checks each item's `Eq` itself. Since lists
+compare their items through `Eq` ([PR #265]), a list of tuples has no
+`contains`, `index_of` or `==`:
+
+```kirby
+fun main(): unit {
+    let points: [(i64, i64)] = [(1, 2), (3, 4)];
+    @println(points.contains((3, 4)));
+}
+```
+
+```
+[line 3] Error at 'contains': Can't call 'contains' on [(i64, i64)]: (i64, i64) doesn't implement Eq, required by T.
+```
+
+Before [PR #265] this printed `false`, because two tuples that were written
+separately are two objects. A tuple also can not fill a bound such as `T: Eq`,
+and can not be interpolated.
+
+Rust implements `Eq`, `Ord` and `Default` for tuples of up to 12 items, and no
+`Display`. A tuple can not be the target of an `impl` in Kirby today
+(`Expect struct or primitive type name after 'for'`).
+
+Options: (a) the standard library writes the impls, one per size up to a limit.
+That needs an impl target for a tuple, an owner name for each size, and a branch
+in the VM, as for lists. (b) the compiler gives every tuple the trait when all
+its items have it, as it does for `==` on a tuple and for the equality of an
+enum. (c) keep tuples without traits and compare the items by hand.
 
 ## Glossary
 
@@ -326,9 +434,14 @@ proposal.
 [Q-list-equality]: #q-should--and-contains-on-lists-use-the-item-types-eq
 [PR #178]: https://github.com/kirbylang/kirbylang/pull/178
 [PR #184]: https://github.com/kirbylang/kirbylang/pull/184
+[PR #265]: https://github.com/kirbylang/kirbylang/pull/265
+[PR #266]: https://github.com/kirbylang/kirbylang/pull/266
 [conditional conformance]: https://swift.org/blog/conditional-conformance/
 [Generic Types Proposal]: ../generic-types/PROPOSAL.md
 [Tuples Proposal]: ../tuples/PROPOSAL.md
+[Q-printing]: ../tuples/PROPOSAL.md#q-how-does-a-tuple-become-text
+[Default In Place Proposal]: ../default-in-place/PROPOSAL.md
+[Enums Proposal]: ../enums/PROPOSAL.md
 [Map Proposal]: ../map/PROPOSAL.md
 [Set Proposal]: ../set/PROPOSAL.md
 [For-Each Proposal]: ../for-each/PROPOSAL.md
