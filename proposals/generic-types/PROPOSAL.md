@@ -197,7 +197,8 @@ Facts about the trait system, each checked:
 
 - **Coherence is enforced.** A given trait can be implemented for a given
   struct only once. A second `impl` of the same trait for the same struct is a
-  compile error. (`typeStructImplementsTrait`, checked in `typchkRegisterTraitImpl`,
+  compile error. (The [Generic Traits Proposal] allows a trait with type
+  parameters to be implemented again with different arguments.) (`typeStructImplementsTrait`, checked in `typchkRegisterTraitImpl`,
   `src/typecheck.c`.)
 - **Methods in a trait-impl block are forced public.** In an `impl Trait for
 Type` block, the parser sets every method's visibility to public regardless

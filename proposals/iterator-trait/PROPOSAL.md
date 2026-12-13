@@ -103,7 +103,7 @@ trait Iterable[T] {
 - `next` gives the next item as `Some(item)`, or `None` when there are no more. After it has given `None`, calling it again is allowed and should keep giving `None` ([Q-after-end]).
 - `next` changes the value it is called on, since the iterator has to remember where it is. In Kirby a struct's fields can be assigned in a method (see `tests/run/set_property_struct.krb`), so a struct with a position field works.
 - `Iterable[T]` is for a collection that can start a walk. A walk is a separate value, so two walks of one collection do not share a position. `iter` is called once at the start of a loop.
-- Both traits are generic, so they need the [Generic Traits Proposal]. `Iterator[T]` has one parameter and a type implements it for one `T` only ([Q-one-impl]).
+- Both traits are generic, so they need the [Generic Traits Proposal]. `Iterator[T]` has one parameter. A type may implement it for more than one `T` ([Q-one-impl]).
 
 The return type of `iter` is a sketch. `Iterator[T]` there is a trait used as a type, which Kirby does not have ([Q-iter-type]).
 
@@ -353,9 +353,9 @@ Options: (a) `None` every time. Easy to rely on, and the type has to remember it
 
 <!-- [Q-one-impl]: #q-can-one-type-implement-iterator-for-more-than-one-item-type -->
 
-**Status:** Open
+**Status:** Open. The [Generic Traits Proposal] allows it, so the loop needs a rule.
 
-`impl Iterator[i64] for X` and `impl Iterator[string] for X` together would make `for (x in X)` ambiguous. This is the same question as "Can one type implement the same trait with different arguments?" in the [Generic Traits Proposal]. If that proposal allows it, the loop needs a rule or an error.
+`impl Iterator[i64] for X` and `impl Iterator[string] for X` together make `for (x in X)` ambiguous. "Can one type implement the same trait with different arguments?" in the [Generic Traits Proposal] is answered: yes, when the arguments differ. A call such as `x.next()` is then an error unless the expected type picks the impl, so the loop needs a rule or an error.
 
 The recommendation is to follow that answer, and to make a loop over such a type an error that asks for a type annotation on the binding.
 

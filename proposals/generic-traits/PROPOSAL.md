@@ -108,7 +108,10 @@ What this proposal covers:
 - Declaring a trait with type parameters: `trait Iterator[T] { ... }`
 - Implementing a trait for a type, with the trait's arguments:
   `impl Iterator[f64] for Counter`
-- Implementing a trait for a generic type: `impl Display for Box[T]`
+- Implementing a trait for a generic type, with the type's parameters and bounds
+  written after `impl`: `impl[T: Display] Display for Box[T]`
+- Implementing the same trait for one type more than once, with different
+  arguments: `impl Source[i64] for Counter` and `impl Source[string] for Counter`
 - Naming such a trait in a bound: `I: Iterator[f64]`
 - Method signatures inside the trait that use the trait's parameters
 
@@ -126,9 +129,9 @@ The parts below are in the order they can be built. Each is its own patch.
 #### Part 1: Parse the parameters
 
 - `trait Name[T, U] { ... }` and a target with arguments in a trait impl, as
-  `impl Trait for Box[T]` and `impl Trait[A] for Type`. Whether the impl also
-  takes a header, as `impl[T] Trait for Box[T]` does on a list, is
-  [Q-bound-syntax].
+  `impl Trait[A] for Type`. A trait impl on a generic struct takes the header
+  that lists, arrays and tuples already take, as `impl[T: Display] Display for
+  Box[T]`.
 - A bound with arguments: `T: Iterator[f64]` ([Q-bound-syntax]).
 
 #### Part 2: A trait keeps its parameters
@@ -145,6 +148,9 @@ The parts below are in the order they can be built. Each is its own patch.
   impl today.
 - `typeStructImplementsTrait` has to answer for `Box[f64]` as well as `Box`
   ([Q-impl-match]).
+- A type may have several impls of one generic trait when their arguments
+  differ. Two impls with the same arguments are an error, as two impls of a
+  plain trait are today ([Q-same-trait-twice]).
 
 #### Part 4: Bounds and calls
 
@@ -153,6 +159,10 @@ The parts below are in the order they can be built. Each is its own patch.
 - A method called through such a bound has the trait's parameters replaced by
   the arguments, using the substitution helper from the [Generic Types Proposal]
   3.6.
+- A call on a value whose type has several impls of the trait picks the impl
+  from the argument types or from the type the result is used as. If neither
+  decides, the call is an error that names the impls, and
+  `Source[i64].next(counter)` always works ([Q-same-trait-twice]).
 
 ## Impacts
 
@@ -170,7 +180,7 @@ The parts below are in the order they can be built. Each is its own patch.
   ([Part 5]) must copy generic trait impls, and the orphan rule (6.4) must say who
   may write `impl Iterator[f64] for Counter`.
 - [For-Each Proposal] — Part C moved to the [Iterator Trait Proposal], which defines `Iterator[T]` and `Iterable[T]` with this.
-- [Iterator Trait Proposal] — the first user of a generic trait. Its [Q-one-impl] is the same question as "Can one type implement the same trait with different arguments?" here, and its blanket impl question ([Q-iterator-is-iterable]) needs an impl over a bound.
+- [Iterator Trait Proposal] — the first user of a generic trait. Its [Q-one-impl] follows the answer to "Can one type implement the same trait with different arguments?" here, which is yes, and its blanket impl question ([Q-iterator-is-iterable]) needs an impl over a bound.
 - [Enums Proposal] — Part C: methods on `Option[T]` and `Result[T, E]` need trait
   impls on generic types.
 - [Collection Methods Proposal] — methods built from `Iterator[T]`.
@@ -214,9 +224,9 @@ Prints `7`.
 ##### NEW: tests/run/generic_traits/trait_impl_on_generic_struct.krb
 
 ```kirby
-struct Box[T: Display] { pub var value: T; }
+struct Box[T] { pub var value: T; }
 
-impl Display for Box[T] {
+impl[T: Display] Display for Box[T] {
   pub fun to_string(self): string = "Box(" + self.value.to_string() + ")";
 }
 
@@ -229,7 +239,56 @@ fun main(): unit {
 
 Prints `Box(1)`. The test calls `to_string` itself because `@println` does not
 use `Display` yet ([Print Through Display Proposal]); it prints `Box instance`
-for a struct today. The impl takes `T: Display` from the struct, as a plain impl does today ([Q-impl-bounds]). A number fills the bound ([Generic Types Proposal] [4.7][gt-4.7]), and the call to `to_string` is found by name when it runs.
+for a struct today. The struct declares no bound. The impl block does ([Q-impl-bounds]), so a `Box[Point]` with no `Display` for `Point` has no `to_string`. A number fills the bound ([Generic Types Proposal] [4.7][gt-4.7]), and the call to `to_string` is found by name when it runs.
+
+##### NEW: tests/run/generic_traits/trait_implemented_with_two_arguments.krb
+
+```kirby
+trait Source[T] {
+  fun next(self): T;
+}
+
+struct Counter { pub var n: i64; }
+
+impl Source[i64] for Counter {
+  pub fun next(self): i64 = self.n;
+}
+
+impl Source[string] for Counter {
+  pub fun next(self): string = "a";
+}
+
+fun main(): unit {
+  let c = Counter { n: 7 };
+  let n: i64 = c.next();
+  let s: string = c.next();
+  @println(n);
+  @println(s);
+  @println(Source[i64].next(c));
+}
+```
+
+###### Expected Outcome
+
+Prints `7`, `a` and `7`. The expected type of each `let` picks the impl, and
+`Source[i64].next(c)` names it.
+
+##### NEW: tests/run/errors/generic_trait_ambiguous_call.krb
+
+The same two impls, then `let x = c.next();`.
+
+###### Expected Outcome
+
+A compile error that says the call could use `Source[i64]` or `Source[string]`
+and shows the qualified call. The exact text is chosen when the test is written.
+
+##### NEW: tests/run/errors/generic_trait_same_arguments_twice.krb
+
+`impl Source[i64] for Counter` written twice.
+
+###### Expected Outcome
+
+A compile error, as for a plain trait implemented twice.
 
 ##### NEW: tests/run/errors/generic_trait_wrong_argument_count.krb
 
@@ -254,20 +313,17 @@ The exact text is chosen when the test is written.
 
 ### **Q:** How is a trait's argument written in an impl and in a bound?
 
-**Status:** Open
+**Status:** Open. The header of an impl on a generic struct is decided: see [Q-impl-bounds].
 
 `impl Source[i64] for Counter` and `I: Source[i64]` are the obvious forms, as in
 Rust. The existing `impl Box[T]` already puts the parameters after the name.
-Whether the impl has to repeat the struct's parameters (`impl Display for
-Box[T]`) or may leave them out is part of the same choice.
 
-A second form exists for lists, arrays and tuples: the parameters and their
-bounds are written right after `impl`, as in `impl[T: Display] Describe for
-[T]`. A struct's plain impl rejects it (`impl[T: Display] Box[T]` reports
-`A struct's impl takes its type parameters from the struct, as in 'impl
-Box[T]'.`). So a trait impl on a generic struct could be `impl Display for
-Box[T]` (labels for the struct's parameters) or `impl[T: Display] Display for
-Box[T]` (the form lists use).
+Lists, arrays and tuples write the parameters and their bounds right after
+`impl`, as in `impl[T: Display] Describe for [T]`. A struct's plain impl
+rejects that form (`impl[T: Display] Box[T]` reports `A struct's impl takes its
+type parameters from the struct, as in 'impl Box[T]'.`). A trait impl on a
+generic struct uses the header form, so the question left is how a trait's
+arguments are written in the impl and in a bound.
 
 ### **Q:** Does `Box[f64]` implement a trait when `Box[T]` does?
 
@@ -281,15 +337,51 @@ arguments too. (b) needs a rule for two impls that both match.
 
 ### **Q:** Can one type implement the same trait with different arguments?
 
-**Status:** Open
+**Status:** Answered
 
-`impl From[f64] for X` together with `impl From[string] for X`. Allowing it
-means a method call needs the argument types to choose. Not allowing it means a
-method name always finds one impl. `Iterator[T]` needs only one.
+Yes, when the arguments differ. `impl From[f64] for X` together with `impl
+From[string] for X` is allowed, and so are `impl Source[i64] for Counter` and
+`impl Source[string] for Counter`. Two impls with the same arguments are an
+error.
+
+A call such as `c.next()` is resolved like this:
+
+- If the argument types or the type the result is used as pick one impl, that
+  impl runs: `let n: i64 = c.next();` and `X.from(1.0)`.
+- If they do not, the call is an error that names the impls, as a call to a
+  method that two traits both give a type already is (`Named.label(value)`).
+- A call that names the trait and its arguments always works:
+  `Source[i64].next(c)`.
+
+Rust does the same (checked with rustc 1.97.0): `let n: i64 = c.next();`
+compiles when `C` implements both `Source<i64>` and `Source<String>`, a bare
+`let x = c.next();` is error E0283 ("type annotations needed"), and
+`<C as Source<i64>>::next(&c)` compiles. Swift has no protocol parameters, and
+bans a type conforming to one protocol twice
+([SE-0143](https://github.com/apple/swift-evolution/blob/master/proposals/0143-conditional-conformances.md)).
+
+What counts as two impls that overlap, such as `impl[T] Source[T] for Box[T]`
+with `impl Source[i64] for Box[i64]`, is part of [Q-impl-match].
+
+Today a trait is implemented once per type, and the methods are stored under the
+trait's name, so the impl for each set of arguments needs its own name in the
+compiled code.
 
 ### **Q:** Does a trait impl on a generic struct keep taking its bounds from the struct?
 
-**Status:** Open
+**Status:** Answered
+
+The bounds are written on the impl block, as `impl[T: Display] Display for
+Box[T]`. The struct needs no bound. This is the form lists, arrays and tuples
+use, and Rust puts bounds there too: the Comprehensive Rust page on
+[conditional methods](https://google.github.io/comprehensive-rust/idiomatic/polymorphism/generics/conditional-methods.html)
+writes `pub struct Value<T>(T);` and then `impl<T: std::fmt::Display> Value<T>`,
+and the [Rust reference](https://doc.rust-lang.org/reference/items/implementations.html)
+writes impl parameters "directly after the `impl` keyword". Rust also accepts
+the bound on the struct. A plain impl such as `impl Box[T]` keeps taking its
+bounds from the struct. Whether it should follow later is not decided.
+
+The options considered were:
 
 `impl Display for Box[T]` needs `T: Display` to call `self.value.to_string()`.
 A plain impl already takes its bounds from the struct, and writing them on the
@@ -299,15 +391,14 @@ impl is an error (`tests/run/errors/generic_bound_on_impl.krb`):
 [line 5] Error at ':': An impl's type parameters take their bounds from the struct.
 ```
 
-Options: (a) the same rule for trait impls, so the struct has to declare the
-bound; (b) a trait impl may add bounds the struct does not have, so
-`Box[string]` and `Box[Point]` can implement `Display` while `Box[T]` with no
-bound does not. (b) is what Rust does, and it needs the check from [Q-impl-match].
+- The same rule for trait impls, so the struct has to declare the bound. Not chosen.
+- A trait impl may add bounds the struct does not have, so `Box[string]` and
+  `Box[Point]` can implement `Display` while `Box[T]` with no bound does not.
+  Chosen. It needs the check from [Q-impl-match].
 
-Lists, arrays and tuples already follow (b): their bounds are written on the
+Lists, arrays and tuples already work this way: their bounds are written on the
 impl block, as in `impl[T: Eq] Eq for [T]` ([PR #265]), and one block is
-written for each set of bounds. Choosing (a) for structs would make the two
-kinds of type differ.
+written for each set of bounds.
 
 ### **Q:** Do trait types accept a generic trait?
 
@@ -364,6 +455,7 @@ These are both technical and non-technical terms used throughout the proposal.
 
 [Q-bound-syntax]: #q-how-is-a-traits-argument-written-in-an-impl-and-in-a-bound
 [Q-impl-match]: #q-does-boxf64-implement-a-trait-when-boxt-does
+[Q-same-trait-twice]: #q-can-one-type-implement-the-same-trait-with-different-arguments
 [Q-impl-bounds]: #q-does-a-trait-impl-on-a-generic-struct-keep-taking-its-bounds-from-the-struct
 
 <!-- Pull requests -->
