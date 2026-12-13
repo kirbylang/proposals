@@ -2,7 +2,7 @@
 status: Draft
 category: feature
 created: 2026-11-24
-from_commit: b00d76a8
+from_commit: 459ce07d
 ---
 
 # Proposal: Generic Traits
@@ -86,9 +86,15 @@ impl Display for Box[T] { pub fun to_string(self): string = "box"; }
 The first message comes from `typecheck.c`. The second comes from the parser,
 which reads the target of a trait impl as one name.
 
-Until both exist, a method like `join` or `map` on a list of any item type has
-to be a native written in C, and `for (x in v)` over a user type cannot be
-written.
+A trait with a parameter on a list fails at the trait itself, so
+`impl[T] Source[T] for [T]` cannot be written either. Lists, arrays and tuples
+already take trait impls, with the type parameters and bounds written after
+`impl`, as in `impl[T: Display] Describe for [T]`. A generic struct does not.
+
+Until both exist, a method that needs `Iterator[T]`, such as `map` on a list,
+cannot be written in Kirby, and `for (x in v)` over a user type cannot be
+written. Methods that need only a bound on the item, such as `join` and
+`contains`, are already written in Kirby ([PR #265]).
 
 ## Proposed Changes
 
@@ -120,7 +126,9 @@ The parts below are in the order they can be built. Each is its own patch.
 #### Part 1: Parse the parameters
 
 - `trait Name[T, U] { ... }` and a target with arguments in a trait impl, as
-  `impl Trait for Box[T]` and `impl Trait[A] for Type`.
+  `impl Trait for Box[T]` and `impl Trait[A] for Type`. Whether the impl also
+  takes a header, as `impl[T] Trait for Box[T]` does on a list, is
+  [Q-bound-syntax].
 - A bound with arguments: `T: Iterator[f64]` ([Q-bound-syntax]).
 
 #### Part 2: A trait keeps its parameters
@@ -153,7 +161,8 @@ The parts below are in the order they can be built. Each is its own patch.
 - `trait Name[...]` and `impl Trait for Type[...]` are errors today, so no valid
   program changes meaning.
 - The message `Trait implementations on generic structs aren't supported yet.`
-  goes away. `docs/TYPES.md` lists it as a limitation.
+  goes away. `docs/TYPES.md` lists it as a limitation (twice), and
+  `book/src/traits.md` says it too.
 
 ### Related Proposals
 
@@ -212,13 +221,15 @@ impl Display for Box[T] {
 }
 
 fun main(): unit {
-  @println(Box { value: 1 });
+  @println(Box { value: 1 }.to_string());
 }
 ```
 
 ###### Expected Outcome
 
-Prints `Box(1)`. The impl takes `T: Display` from the struct, as a plain impl does today ([Q-impl-bounds]). A number fills the bound ([Generic Types Proposal] [4.7][gt-4.7]), and the call to `to_string` is found by name when it runs.
+Prints `Box(1)`. The test calls `to_string` itself because `@println` does not
+use `Display` yet ([Print Through Display Proposal]); it prints `Box instance`
+for a struct today. The impl takes `T: Display` from the struct, as a plain impl does today ([Q-impl-bounds]). A number fills the bound ([Generic Types Proposal] [4.7][gt-4.7]), and the call to `to_string` is found by name when it runs.
 
 ##### NEW: tests/run/errors/generic_trait_wrong_argument_count.krb
 
@@ -249,6 +260,14 @@ The exact text is chosen when the test is written.
 Rust. The existing `impl Box[T]` already puts the parameters after the name.
 Whether the impl has to repeat the struct's parameters (`impl Display for
 Box[T]`) or may leave them out is part of the same choice.
+
+A second form exists for lists, arrays and tuples: the parameters and their
+bounds are written right after `impl`, as in `impl[T: Display] Describe for
+[T]`. A struct's plain impl rejects it (`impl[T: Display] Box[T]` reports
+`A struct's impl takes its type parameters from the struct, as in 'impl
+Box[T]'.`). So a trait impl on a generic struct could be `impl Display for
+Box[T]` (labels for the struct's parameters) or `impl[T: Display] Display for
+Box[T]` (the form lists use).
 
 ### **Q:** Does `Box[f64]` implement a trait when `Box[T]` does?
 
@@ -284,6 +303,11 @@ Options: (a) the same rule for trait impls, so the struct has to declare the
 bound; (b) a trait impl may add bounds the struct does not have, so
 `Box[string]` and `Box[Point]` can implement `Display` while `Box[T]` with no
 bound does not. (b) is what Rust does, and it needs the check from [Q-impl-match].
+
+Lists, arrays and tuples already follow (b): their bounds are written on the
+impl block, as in `impl[T: Eq] Eq for [T]` ([PR #265]), and one block is
+written for each set of bounds. Choosing (a) for structs would make the two
+kinds of type differ.
 
 ### **Q:** Do trait types accept a generic trait?
 
@@ -334,6 +358,7 @@ These are both technical and non-technical terms used throughout the proposal.
 [Q-iterator-is-iterable]: ../iterator-trait/PROPOSAL.md#q-is-an-iterator-itself-loopable
 [Trait Types Proposal]: ../trait-types/PROPOSAL.md
 [Generic Trait Methods Proposal]: ../generic-trait-methods/PROPOSAL.md
+[Print Through Display Proposal]: ../print-through-display/PROPOSAL.md
 
 <!-- Questions -->
 
