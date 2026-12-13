@@ -265,7 +265,8 @@ This plan is preliminary. It names the parts of the code that are expected to ch
 
 #### Part 3: Compiler and virtual machine (A)
 
-- An enum is a struct object with a table of variants. Each plain variant is one object, created with the enum ([Q-representation]). The garbage collector in `src/gc.c` visits them.
+- An enum declaration is its own kind of object (`ObjEnum`, made by `OP_ENUM`), not a struct. It holds the name, a table of variants and a table of methods. Each plain variant is one object (`ObjVariant`), created with the enum ([Q-representation]). The garbage collector in `src/gc.c` visits them.
+- In the type checker an enum is its own type (`TYPE_ENUM`), not a struct with a flag. Structs and enums share one method table type (`TypeMethods`) and read their type data only through checked helpers, so asking an enum for struct data stops a debug build at once.
 - New instructions create a variant (`OP_VARIANT`), set its number (`OP_VARIANT_NUMBER`), and read it (`OP_GET_VARIANT`).
 - The compiler gives each enum an `Eq` `equals` method, which a written `impl Eq` replaces.
 
@@ -306,7 +307,7 @@ This plan is preliminary. It names the parts of the code that are expected to ch
 - [Destructuring Proposal] — `let` can not take an enum apart, because the value might be a different variant. That is done with `match`.
 - [Tuple Structs Proposal] — a variant like `Circle(f64)` is a close relative of a tuple struct. Both need positional values, so how they are built ([Q-constructor]) and stored should agree.
 - [Generic Types Proposal] — Part C depends on it. The type substitution helper in 3.6 needs to handle enum types, and 10.4 (`==` on objects) affects [Q-equality].
-- [Primitive Impls Proposal] — a variant is an object and not a plain number ([Q-representation]), so its methods are found as a struct's are, and it can fill a bounded type parameter. A variant cast to a number is an ordinary number.
+- [Primitive Impls Proposal] — a variant is an object and not a plain number ([Q-representation]), so its methods are found through the enum's own method table, the same way as for a struct, and it can fill a bounded type parameter. A variant cast to a number is an ordinary number.
 - [Macros Proposal] — the sketch writes `impl Display for Colors` by hand. Derive-style macros (7.7 in the [Generic Types Proposal]) could write it. The macros question about what form syntax takes ([Q-syntax]) could be answered by an enum much like `AstNode`.
 - [Modules Proposal] — how an enum and its variants are made visible outside a file.
 - [Debugger Proposal] — its variables view shows arrays and struct values, so a new kind of object needs a display.
@@ -765,6 +766,8 @@ Options: (a) Plain variants are numbers, and only variants with values are objec
 
 (b). Each plain variant is one object, created once and reused. In Part B, each
 use of a variant with values creates a new object.
+
+As built, December 2026: the enum itself is also its own object and its own type, and is not a struct that carries a flag. A variant points to an `ObjEnum`, and a method is looked up there. The first version reused the struct object. That let enum code reach struct-only code by mistake, and splitting them removed that. The only change a program can see is that `@typeof(Colors)` is `enum` and not `struct`. The bytecode for a declaration is `OP_ENUM` and not `OP_STRUCT`.
 
 ### **Q:** How does equality work on enums?
 
