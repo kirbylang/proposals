@@ -247,13 +247,13 @@ fun main(): unit {
   let b = P { x: 1 };
   @println(a == b);           // prints true -- equals() is called
   @println(a != b);           // prints false
-  @println([1, 2] == [1, 2]); // prints false -- arrays still compare by identity
+  @println([1, 2] == [1, 2]); // prints true -- lists and arrays compare contents ([PR #265])
 }
 ```
 
 Before that change the checker only used `Eq` as a compile-time gate, and `==`
 on two equal-looking structs printed `false`. The change is recorded as
-**Breaking** in `docs/CHANGELOG.md`. Arrays and lists still compare by identity.
+**Breaking** in `docs/CHANGELOG.md`. Arrays and lists compare their contents since [PR #265], which was another breaking change.
 
 ### 1.5 Generics: type parameters work, bounds and a few edges do not
 

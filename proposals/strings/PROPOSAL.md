@@ -271,6 +271,20 @@ Options: (a) The type checker and VM accept `<` on two strings directly, as they
 
 (a) first, and (b) later makes both true: the operator keeps working, and `string` also satisfies `Ord`.
 
+Update (2026-12-12): lists, arrays ([PR #265]) and tuples of up to 8 items ([PR #268]) compare with `<` through their items' `Ord`, so a `string` with no `Ord` now stops more than a bare `<` (all checked on `main`):
+
+```kirby
+@println((1, "a") < (1, "b"));
+// Error at '<': Can't use '<' on (i64, string): string doesn't implement Ord.
+let a: [string] = ["a"];
+@println(a < a);
+// Error at '<': Can't use '<' on [string]: string doesn't implement Ord.
+```
+
+A `T: Ord` bound with a string is the error `string doesn't implement Ord, required by T.`, which is why `sort` ([Collection Methods Proposal]) can't take strings. Option (a) alone fixes none of these, because each asks for an `impl Ord`. So (b) is what lists, tuples, bounds and `sort` need, and (a) is only the operator.
+
+The order itself is the order of the bytes, which for UTF-8 is the order of the code points. Other languages were run on `"\u{FF5E}"` against `"\u{1F600}"`, a character below U+FFFF against one above it. Python, Rust, C++ and Go say the first is less. JavaScript and Java say it is greater, because they compare UTF-16 code units, and the second character is two units that start below `0xFF5E`. A string in Kirby is UTF-8 bytes (`"é".len()` is 2 and `"😀".len()` is 4), so the byte order is the natural one. All six put `"Z"` before `"a"`, and the five that were run on it put `"é"` after `"z"` (Java was not).
+
 ### **Q:** How does `@parse_int` take a base?
 
 <!-- [Q-radix]: #q-how-does-parseint-take-a-base -->
@@ -323,6 +337,8 @@ These are both technical and non-technical terms used throughout the proposal.
 [String Interpolation Proposal]: ../string-interpolation/PROPOSAL.md
 [Additional Native Functions Proposal]: ../additional-native-functions/PROPOSAL.md
 [Collection Methods Proposal]: ../collection-methods/PROPOSAL.md
+[PR #265]: https://github.com/kirbylang/kirbylang/pull/265
+[PR #268]: https://github.com/kirbylang/kirbylang/pull/268
 [Lists Proposal]: ../lists/PROPOSAL.md
 [Generic Types Proposal]: ../generic-types/PROPOSAL.md
 

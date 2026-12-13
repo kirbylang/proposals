@@ -196,8 +196,8 @@ writing the `unit` type as `()`.
 ### Existing Syntax Or Behavior
 
 - Every new form was a compile error before, so no valid program changed meaning.
-- Tuples are the first built-in object type whose `==` looks inside it. `==` on
-  two lists still compares identity.
+- Tuples were the first built-in object type whose `==` looks inside it. Lists
+  and arrays do too since [PR #265].
 
 ### Related Proposals
 

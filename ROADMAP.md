@@ -109,6 +109,7 @@ Monomorphization will make those calls direct.
 Not in a track, and can be built any time their needs are done:
 [Tuple Structs], [Rest Binding], [Rest Position], [List Literals],
 [Default In Place], [Pipeline], [Generic Trait Methods], [String Encoding],
+[Array Length Value], [Print Requires Display], [Print Through Display],
 [Trait Types], [Unimplemented], [Match Guards], [Match Alternatives], [Binding Patterns], [Range Patterns] and [Mut]. The dispatch question for tuples and tuple structs
 ([Q-category]) waited on Primitive Impls, which is done.
 
@@ -143,6 +144,7 @@ Not in a track, and can be built any time their needs are done:
 | [Tooling Data]           | epic     | Not started |
 | [Top-Level Declarations] | epic     | Done        |
 | [Type Info]              | epic     | Not started |
+| [Array Length Value]     | feature  | Not started |
 | [Binding Patterns]       | feature  | Not started |
 | [Collection Methods]     | feature  | In progress |
 | [Default In Place]       | feature  | Not started |
@@ -160,6 +162,8 @@ Not in a track, and can be built any time their needs are done:
 | [Pattern Matching]       | feature  | Done        |
 | [Pipeline]               | feature  | Not started |
 | [Primitive Impls]        | feature  | Done        |
+| [Print Requires Display] | feature  | Not started |
+| [Print Through Display]  | feature  | Not started |
 | [Range Patterns]         | feature  | Not started |
 | [Ranges]                 | feature  | Not started |
 | [Rest Binding]           | feature  | Not started |
@@ -267,6 +271,7 @@ proposal, and generic types doesn't reopen.
 [Additional Native Functions]: ./proposals/additional-native-functions/PROPOSAL.md
 [Collection Methods]: ./proposals/collection-methods/PROPOSAL.md
 [Debugger]: ./proposals/debugger/PROPOSAL.md
+[Array Length Value]: ./proposals/array-length-value/PROPOSAL.md
 [Default In Place]: ./proposals/default-in-place/PROPOSAL.md
 [Destructuring]: ./proposals/destructuring/PROPOSAL.md
 [Embedded Library]: ./proposals/embedded-library/PROPOSAL.md
@@ -300,6 +305,8 @@ proposal, and generic types doesn't reopen.
 [Q-pipe-precedence]: ./proposals/pipeline/PROPOSAL.md#q-where-does--sit-in-the-precedence-table
 [Prefixed Native Functions]: ./proposals/prefixed-native-functions/PROPOSAL.md
 [Primitive Impls]: ./proposals/primitive-impls/PROPOSAL.md
+[Print Requires Display]: ./proposals/print-requires-display/PROPOSAL.md
+[Print Through Display]: ./proposals/print-through-display/PROPOSAL.md
 [Projects]: ./proposals/projects/PROPOSAL.md
 [Ranges]: ./proposals/ranges/PROPOSAL.md
 [Rest Binding]: ./proposals/rest-binding/PROPOSAL.md

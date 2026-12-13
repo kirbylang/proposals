@@ -254,6 +254,7 @@ Both forms are documented in `book/` next to struct literals and traits. The VS 
 
 - [Primitive Impls Proposal] — Closed. It gave the number types, `string`, `bool` and `unit` their `Default` impls, and lets the standard library write impls for lists. Part 2 adds `Default` for `[T]` the same way. That proposal is not changed.
 - [Lists Proposal] — Closed. Its `[T]` is the type that gets a `Default`.
+- [Array Length Value Proposal] — `Default` for an array needs `N` in a method with no `self` ([Q-static-n]).
 - [Destructuring Proposal] — Closed. `..` ends an array pattern and means "any items that are left". Here it ends a struct literal and means "fill what is left". The two stand where a pattern or an expression is expected, so the parser can't confuse them. Patterns for structs and tuples still do not accept `..`.
 - [Rest Binding Proposal] — `..rest` in a pattern takes the items that are left, where `..` in a struct literal fills them. Both put something after `..`, and a pattern is only read where a pattern is expected.
 - [Top-Level Declarations Proposal] — Closed. Its table says a struct literal is a comptime value and "does not run a `Default` impl" (its A.7). That stays true for a literal without `..`. A literal that ends in `..` calls `default()`, which is code, so it is not a comptime value ([Q-comptime]). Nothing in that proposal changes.
@@ -684,6 +685,8 @@ The standard library can hold `impl[T] Default for [T]`, and it loads. Whether t
 
 Out of scope for now: an array `[T; N]` (`N` copies of `T`'s default, so `T` would need `Default`), a tuple whose items all have `Default`, and an enum (Rust needs a marked variant). A list is the one this proposal needs, because it is the common empty field.
 
+Update (2026-12-12): a tuple of up to 8 items can have impls in the standard library ([PR #268]). A `Default` for one is still blocked. Its body would call `A.default()` and `B.default()`, and adding such an impl to the standard library gives `Can't call a static method on type parameter 'A'.` (checked). That is the limit [Q-in-generic] describes, and it waits on the [Generic Types Proposal]. An array `Default` has the same limit, and also needs `N` in a method with no `self`, which is [Q-static-n] in the [Array Length Value Proposal].
+
 ### **Q-base-value:** Should `..` take any value, as in `P { a: 1, ..other }`?
 
 <!-- [Q-base-value]: #q-base-value-should--take-any-value-as-in-p--a-1-other- -->
@@ -785,6 +788,9 @@ These are both technical and non-technical terms used throughout the proposal.
 [Language Server Proposal]: ../language-server/PROPOSAL.md
 [Macros Proposal]: ../macros/PROPOSAL.md
 [Mut Proposal]: ../mut/PROPOSAL.md
+[Array Length Value Proposal]: ../array-length-value/PROPOSAL.md
+[Q-static-n]: ../array-length-value/PROPOSAL.md#q-static-n-does-n-work-in-a-method-with-no-self
+[PR #268]: https://github.com/kirbylang/kirbylang/pull/268
 
 <!-- Questions -->
 

@@ -123,14 +123,17 @@ What is left:
 - Tuples of 9 or more items have no impls, and no tuple has `Default`
   ([Q-tuple-traits]).
 - `string` has no `Ord`, so a tuple or list holding a string can be compared
-  with `==` but not with `<`.
+  with `==` but not with `<` ([Q-compare] in the [Strings Proposal]).
 - `Default` for lists and arrays. A static method in a list impl can not be
   called yet ([Default In Place Proposal]).
 - The print functions write a list themselves and call each item's `Display`.
   They do not call the list's own `Display`, because that would change the
-  bytecode of every program that prints a list.
-- A variant of an enum that holds a list or an array is compared by identity,
-  because the compiler generates the enum's equality ([Enums Proposal]).
+  bytecode of every program that prints a list ([Print Through Display
+  Proposal]).
+- An enum with a variant that holds a list or an array has no `==`. The
+  compiler's generated equality does not cover a list or an array, and the error
+  says the list doesn't implement `Eq`, which has been wrong since [PR #265]
+  ([Q-equality-list] in the [Enums Proposal]).
 - Methods for `Set` and `Map`, which do not exist. `Map` is designed in the
   [Map Proposal] and `Set` in the [Set Proposal].
 
@@ -485,6 +488,10 @@ proposal.
 [Q-printing]: ../tuples/PROPOSAL.md#q-how-does-a-tuple-become-text
 [Default In Place Proposal]: ../default-in-place/PROPOSAL.md
 [Enums Proposal]: ../enums/PROPOSAL.md
+[Strings Proposal]: ../strings/PROPOSAL.md
+[Q-compare]: ../strings/PROPOSAL.md#q-is-string-ordering-an-operator-rule-or-an-ord-impl
+[Print Through Display Proposal]: ../print-through-display/PROPOSAL.md
+[Q-equality-list]: ../enums/PROPOSAL.md#q-should-a-variant-that-holds-a-list-or-an-array-be-comparable
 [Map Proposal]: ../map/PROPOSAL.md
 [Set Proposal]: ../set/PROPOSAL.md
 [For-Each Proposal]: ../for-each/PROPOSAL.md

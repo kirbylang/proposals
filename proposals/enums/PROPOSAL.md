@@ -913,9 +913,42 @@ values needs a written `impl Eq`, which compares with patterns.
 
 (a), built in [PR #254]. `==` and `!=` work with no `impl Eq` when every value can be compared: a number, `bool`, `string` or `unit`, a tuple of those, or a struct or enum that implements `Eq`. That includes an enum that holds itself. Two values are equal when they are the same variant and every value is equal, using a value's own `impl Eq` when it has one. Such an enum satisfies a `T: Eq` bound. A written `impl Eq` for the enum replaces the generated comparison.
 
-A value that can't be compared, such as a list or a struct with no `impl Eq`, stops the generated comparison. The error names the variant and the type: `Shape needs 'impl Eq for Shape' to support '==', because variant 'Owned' holds a Handle, which doesn't implement Eq.`
+A value that can't be compared, such as a struct with no `impl Eq`, stops the generated comparison. A list or an array does too, for now ([Q-equality-list]). The error names the variant and the type: `Shape needs 'impl Eq for Shape' to support '==', because variant 'Owned' holds a Handle, which doesn't implement Eq.`
 
 Whether an enum gets the generated comparison is decided where it is declared. In a file the order of declarations doesn't matter. In the REPL an `impl Eq` for a value's type has to be entered before the enum that holds it.
+
+### **Q:** Should a variant that holds a list or an array be comparable?
+
+<!-- [Q-equality-list]: #q-should-a-variant-that-holds-a-list-or-an-array-be-comparable -->
+
+**Status:** Open
+
+A tuple of comparable values can be held by a variant, and a list or an array can not (checked on `main`):
+
+```kirby
+enum E {
+    T((i64, i64)),
+    L([i64]),
+}
+
+fun main(): unit {
+    @println(E::T((1, 2)) == E::T((1, 2)));   // true
+    let a: [i64] = [1, 2];
+    @println(E::L(a) == E::L(a));
+}
+```
+
+The second comparison is a compile error:
+
+```
+E needs 'impl Eq for E' to support '==', because variant 'L' holds a [i64], which doesn't implement Eq.
+```
+
+A variant that holds `[i64; 2]` gives the same error with `[i64; 2]`. A tuple that holds a list is refused as well. Since [PR #265], a list and an array implement `Eq` when their items do, and `==` on them compares contents, so the message is no longer true. The check is `typchkValueHasEq` in `src/typecheck.c`, which accepts numbers, `bool`, `string`, `unit`, tuples of those, and structs and enums that can be compared. It has no case for a list or an array.
+
+Options: (a) A list or array whose items can be compared counts, and the generated comparison compares its contents the way `==` on a list does. An enum with a list in a variant gets `==` and satisfies `T: Eq` with no written impl. (b) Leave it. The enum author writes `impl Eq`. The error message changes to say that lists are not covered, since it is wrong today.
+
+(a) makes the rule for a variant the same as the rule for `==` on the value held. Nothing in the generated code was checked, so how much work (a) is has not been measured.
 
 ### **Q:** Can an enum with values in its variants have numbers?
 
@@ -1036,7 +1069,9 @@ These are both technical and non-technical terms used throughout the proposal.
 [Q-keyword]: #q-is-enum-a-reserved-word
 [Q-empty]: #q-can-an-enum-have-no-variants
 [Q-equality-payload]: #q-how-does-equality-work-on-variants-with-values
+[Q-equality-list]: #q-should-a-variant-that-holds-a-list-or-an-array-be-comparable
 [Q-payload-numbers]: #q-can-an-enum-with-values-in-its-variants-have-numbers
 [Q-never-match]: #q-how-is-a-match-on-an-enum-of-never-covered
 [PR #169]: https://github.com/kirbylang/kirbylang/pull/169
 [PR #254]: https://github.com/kirbylang/kirbylang/pull/254
+[PR #265]: https://github.com/kirbylang/kirbylang/pull/265

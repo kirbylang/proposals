@@ -30,6 +30,7 @@ Grouped by category. See the [roadmap](/ROADMAP.md) for what each category means
 
 ### Features
 
+- [array-length-value](/proposals/array-length-value/PROPOSAL.md)
 - [binding-patterns](/proposals/binding-patterns/PROPOSAL.md)
 - [collection-methods](/proposals/collection-methods/PROPOSAL.md)
 - [default-in-place](/proposals/default-in-place/PROPOSAL.md)
@@ -44,6 +45,8 @@ Grouped by category. See the [roadmap](/ROADMAP.md) for what each category means
 - [range-patterns](/proposals/range-patterns/PROPOSAL.md)
 - [ranges](/proposals/ranges/PROPOSAL.md)
 - [pipeline](/proposals/pipeline/PROPOSAL.md)
+- [print-requires-display](/proposals/print-requires-display/PROPOSAL.md)
+- [print-through-display](/proposals/print-through-display/PROPOSAL.md)
 - [rest-binding](/proposals/rest-binding/PROPOSAL.md)
 - [rest-position](/proposals/rest-position/PROPOSAL.md)
 - [result](/proposals/result/PROPOSAL.md)
