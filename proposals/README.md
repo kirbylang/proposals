@@ -31,6 +31,7 @@ Grouped by category. See the [roadmap](/ROADMAP.md) for what each category means
 ### Features
 
 - [array-length-value](/proposals/array-length-value/PROPOSAL.md)
+- [associated-types](/proposals/associated-types/PROPOSAL.md)
 - [binding-patterns](/proposals/binding-patterns/PROPOSAL.md)
 - [collection-methods](/proposals/collection-methods/PROPOSAL.md)
 - [default-in-place](/proposals/default-in-place/PROPOSAL.md)

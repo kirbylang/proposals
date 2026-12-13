@@ -324,10 +324,10 @@ Each collection has its own iterator struct, and `Iterable[T]` has to name it so
 
 - A trait used as a type, `fun iter(self): Iterator[T];`, as Part A sketches. The shortest to write. It needs the [Trait Types Proposal], with generic traits allowed as types.
 - A second parameter on the trait, `trait Iterable[T, I: Iterator[T]] { fun iter(self): I; }`. It needs only generic traits, with a bound that uses another parameter. Every use of `Iterable` has to name the iterator type too.
-- An associated type, which is a type each impl picks. The [Generic Traits Proposal] would have to add them.
+- An associated type, which is a type each impl picks. The [Associated Types Proposal] adds them.
 - `fun iter(self): impl Iterator[T];`, where each impl picks a type and callers don't name it. This is an associated type with another spelling ([Q-spelling]).
 
-No recommendation yet. It depends on the associated types question in the [Generic Traits Proposal]. The `iter` signatures in this document follow the first option until this is answered.
+No recommendation yet. It depends on the [Associated Types Proposal]. The `iter` signatures in this document follow the first option until this is answered.
 
 ### **Q:** Is an iterator itself loopable?
 
@@ -429,6 +429,7 @@ These are both technical and non-technical terms used throughout the proposal.
 
 [For-Each Proposal]: ../for-each/PROPOSAL.md
 [Generic Traits Proposal]: ../generic-traits/PROPOSAL.md
+[Associated Types Proposal]: ../associated-types/PROPOSAL.md
 [Generic Trait Methods Proposal]: ../generic-trait-methods/PROPOSAL.md
 [Enums Proposal]: ../enums/PROPOSAL.md
 [Pattern Matching Proposal]: ../pattern-matching/PROPOSAL.md

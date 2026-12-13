@@ -13,8 +13,10 @@ designs these. The [For-Each Proposal] sketches `trait Iterator[T]` and says it
 depends on them, and the [Enums Proposal] and [Collection Methods Proposal] need
 methods on generic types.
 
-Parts 1 to 4 below are built. The problem statement describes the code before
-they were. Two questions stay open: trait types and associated types.
+Parts 1 to 4 below are built ([PR #270], [PR #271], [PR #272] are the last
+three patches). The problem statement describes the code before they were.
+Trait types are decided in the [Trait Types Proposal] and associated types in
+the [Associated Types Proposal].
 
 ---
 
@@ -117,8 +119,7 @@ What this proposal covers:
 The following is intentionally left out of scope for this proposal:
 
 - Making each generic function a separate copy (see [Generic Types Proposal] Part 5)
-- A new kind of trait, such as one with associated types, unless a question below
-  needs it
+- Associated types. See the [Associated Types Proposal]
 - Trait types (a trait name where a type is expected). See the [Trait Types Proposal]
 
 ### Implementation Plan
@@ -421,7 +422,7 @@ written for each set of bounds.
 
 ### **Q:** Do trait types accept a generic trait?
 
-**Status:** Open
+**Status:** Answered elsewhere. The [Trait Types Proposal] decides it.
 
 The [Trait Types Proposal] asks whether `Iterable[f64]` can stand where a type is
 expected. A trait that mentions `Self` outside its receiver cannot be a trait
@@ -429,11 +430,14 @@ type, and a trait with parameters may need a second rule.
 
 ### **Q:** Does a generic trait need something other than parameters?
 
-**Status:** Open
+**Status:** Answered. Yes: associated types, in the [Associated Types Proposal].
+Parameters stay for a trait where one type has several impls, as `From[f64]` and
+`From[string]` do. An associated type is for a trait where each type has one
+answer, as the item of an `Iterator`.
 
 Rust's `Iterator` has an associated type, `Item`, rather than a parameter. With
 a parameter, `I: Iterator[T]` names the item type in every signature that uses it.
-Parameters are enough for the For-Each sketch. This asks whether to stop there.
+Parameters were enough for the For-Each sketch. The [Associated Types Proposal] adds the other kind.
 
 ## Glossary
 
@@ -459,6 +463,10 @@ These are both technical and non-technical terms used throughout the proposal.
 [Part 5]: ../generic-types/PROPOSAL.md#part-5--monomorphization
 [gt-4.7]: ../generic-types/PROPOSAL.md#47-a-primitive-fills-a-bound
 [For-Each Proposal]: ../for-each/PROPOSAL.md
+[Associated Types Proposal]: ../associated-types/PROPOSAL.md
+[PR #270]: https://github.com/kirbylang/kirbylang/pull/270
+[PR #271]: https://github.com/kirbylang/kirbylang/pull/271
+[PR #272]: https://github.com/kirbylang/kirbylang/pull/272
 [Iterator Trait Proposal]: ../iterator-trait/PROPOSAL.md
 [Enums Proposal]: ../enums/PROPOSAL.md
 [Collection Methods Proposal]: ../collection-methods/PROPOSAL.md

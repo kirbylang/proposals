@@ -38,7 +38,8 @@ This is a high level view of the proposals and how they relate to each other.
 | 1     | [Default In Place]                                                        |                                                                                                          | Ready       | `Default.default()` takes its type from where it is used. `Point { .. }` fills the rest of a struct from its `Default` impl. `[T]` gets a `Default`  |
 | 1     | [Rest Binding]                                                            | destructuring: array patterns                                                                            | Not started | `let [a, ..rest] = xs;`. A list gives a list, an array `[T; n]` gives `[T; n - k]`. [Open question][Q-rest-type]                                     |
 | 1     | [Rest Position]                                                           | destructuring: array patterns                                                                            | Not started | `let [first, .., last] = xs;`. One new instruction, counted from the end. Tuples: [open][Q-tuple-rest]                                               |
-| 2     | [Generic Traits]                                                          | generic-types: type parameters, trait bounds                                                             | Ready       | Traits with their own type parameters, and impls on generic types. Draft                                                                             |
+| 2     | [Generic Traits]                                                          | generic-types: type parameters, trait bounds                                                             | Done        | Parts 1 to 4: traits with their own type parameters, impls on generic types and several impls of one trait ([PR #270], [PR #271], [PR #272])              |
+| 2     | [Associated Types]                                                        | generic-traits                                                                                           | Not started | `type Item;` in a trait, `type Item = i64;` in an impl, `I::Item`, and `Source[Item = i64]` in a bound. Draft                                        |
 | 2     | [Generic Trait Methods]                                                   | generic-types: type parameters, trait bounds                                                             | Not started | Trait method signatures with type parameters, such as `fun sort[T: Ord](items: [T]): unit;`. Works in an `impl` today                                |
 | 2     | [Tuple Structs]                                                           | tuples                                                                                                   | Ready       | Includes its patterns, `let Value(v) = x;`                                                                                                           |
 | 2     | [Pattern Matching]                                                        | destructuring: struct and array patterns; enums: plain variants                                          | Done        | [PR #251]. Patterns for the values in a variant came with Enums Part B ([PR #254])                       |
@@ -54,7 +55,7 @@ This is a high level view of the proposals and how they relate to each other.
 | 4     | [Range Patterns]                                                          | pattern-matching; ranges                                                                                 | Not started | `0..13 => ...`. Whole numbers only, with the ends written                                                                                            |
 | 5     | [Result]                                                                  | enums: type parameters; pattern-matching                                                                 | Not started |                                                                                                                                                      |
 | 5     | [Map]                                                                     | enums: type parameters                                                                                   | Not started | `get` and `remove` return `Option[V]`. Written in Kirby ([where][Q-map-where]). String and number keys need only `Hash` impls ([4.7][gt-4.7])                |
-| 5     | [Iterator Trait] (was [For-Each]: [Part C][fe-c])                         | for-each: arrays; ranges; enums: type parameters; **generic-types: type parameters**; **generic-traits** | Not started | `Iterator[T]`, `Iterable[T]`                                                                                                                         |
+| 5     | [Iterator Trait] (was [For-Each]: [Part C][fe-c])                         | for-each: arrays; ranges; enums: type parameters; **generic-types: type parameters**; **generic-traits**; associated-types | Not started | `Iterator`, `Iterable`                                                                                                                         |
 | 6     | [Set]                                                                     | map                                                                                                      | Not started | A map with no values. Uses no `Option`, so it could follow Map's storage ([Q-set-order]). Literal: [open][Q-set-literal]                             |
 
 **Bold** marks an epic.
@@ -72,10 +73,11 @@ in any of them.
 | Step | Proposal                                            | Needs      |
 | ---- | --------------------------------------------------- | ---------- |
 | L3   | [Generic Traits]                                    |            |
+| L3a  | [Associated Types]                                  | L3         |
 | L4   | [Enums]: [Part C: type parameters][en-c]            | L3         |
 | L5   | [Result]                                            | L4         |
 | L6   | [For-Each]: [Part A: arrays][fe-a], [Ranges]        |            |
-| L7   | [Map], [Iterator Trait]                             | L3, L4, L6 |
+| L7   | [Map], [Iterator Trait]                             | L3, L3a, L4, L6 |
 | L8   | [Set]                                               | L7 ([Map]) |
 
 **Tooling.** Spans on every node, then the language server and formatter, then
@@ -152,8 +154,9 @@ Not in a track, and can be built any time their needs are done:
 | [Enums]                  | feature  | Partial     |
 | [For-Each]               | feature  | Not started |
 | [Iterator Trait]         | feature  | Not started |
-| [Generic Traits]         | feature  | Not started |
+| [Generic Traits]         | feature  | Done        |
 | [Generic Trait Methods]  | feature  | Not started |
+| [Associated Types]       | feature  | Not started |
 | [List Literals]          | feature  | Not started |
 | [Map]                    | feature  | Not started |
 | [Match Alternatives]     | feature  | Not started |
@@ -197,7 +200,7 @@ Not in a track, and can be built any time their needs are done:
   collection-methods did not wait for M1 ([PR #265], [Q-generics-order]).
   Monomorphization makes the calls direct.
 - **Generic traits:** generic-types: type parameters, trait bounds →
-  generic-traits → iterator-trait (`Iterator[T]`). It is a
+  generic-traits → associated-types → iterator-trait (`Iterator`). It is a
   third path. It does not wait on monomorphization or modules.
 - **Features:** destructuring: struct and array patterns → pattern-matching →
   enums: variants that carry values → enums: type parameters → result, map,
@@ -269,6 +272,7 @@ proposal, and generic types doesn't reopen.
 <!-- Proposals -->
 
 [Additional Native Functions]: ./proposals/additional-native-functions/PROPOSAL.md
+[Associated Types]: ./proposals/associated-types/PROPOSAL.md
 [Collection Methods]: ./proposals/collection-methods/PROPOSAL.md
 [Debugger]: ./proposals/debugger/PROPOSAL.md
 [Array Length Value]: ./proposals/array-length-value/PROPOSAL.md
@@ -352,6 +356,9 @@ proposal, and generic types doesn't reopen.
 [PR #265]: https://github.com/kirbylang/kirbylang/pull/265
 [PR #266]: https://github.com/kirbylang/kirbylang/pull/266
 [PR #268]: https://github.com/kirbylang/kirbylang/pull/268
+[PR #270]: https://github.com/kirbylang/kirbylang/pull/270
+[PR #271]: https://github.com/kirbylang/kirbylang/pull/271
+[PR #272]: https://github.com/kirbylang/kirbylang/pull/272
 [gt-4]: ./proposals/generic-types/PROPOSAL.md#part-4--trait-bounds
 [gt-4.7]: ./proposals/generic-types/PROPOSAL.md#47-a-primitive-fills-a-bound
 [gt-5]: ./proposals/generic-types/PROPOSAL.md#part-5--monomorphization
