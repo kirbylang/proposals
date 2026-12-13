@@ -2,7 +2,7 @@
 status: Draft
 category: epic
 created: 2026-09-18
-from_commit: b00d76a8
+from_commit: 459ce07d
 ---
 
 # Proposal: Generic Types, Macros, Tooling Needs
@@ -967,8 +967,9 @@ What it costs and what it leaves for Part 5:
   ([PR #265]). A list or array fills a bound when an impl exists and its item
   type meets that impl's bounds, however deeply the lists are nested.
   `[[Cell]]` where `T: Display` is expected is `[[Cell]] doesn't implement
-  Display, required by T.` when Cell has no `Display`. A tuple implements no
-  trait yet ([Collection Methods Proposal], [Q-tuple-traits]).
+  Display, required by T.` when Cell has no `Display`. A tuple of up to 8 items
+  implements `Display`, `Eq` and `Ord` the same way, with one impl per size
+  ([PR #268], [Collection Methods Proposal], [Q-tuple-traits]).
 
 The [Trait Types Proposal] can use the same lookup for a primitive that is
 stored as a trait type ([Q-primitives]).
@@ -1691,6 +1692,7 @@ just build                 # produces build/debug/krb
 [PR #262]: https://github.com/kirbylang/kirbylang/pull/262
 [PR #265]: https://github.com/kirbylang/kirbylang/pull/265
 [PR #266]: https://github.com/kirbylang/kirbylang/pull/266
+[PR #268]: https://github.com/kirbylang/kirbylang/pull/268
 [Collection Methods Proposal]: ../collection-methods/PROPOSAL.md
 [Q-tuple-traits]: ../collection-methods/PROPOSAL.md#q-should-a-tuple-implement-eq-ord-and-display
 [Default In Place Proposal]: ../default-in-place/PROPOSAL.md

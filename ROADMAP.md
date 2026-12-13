@@ -50,7 +50,7 @@ This is a high level view of the proposals and how they relate to each other.
 | 3     | [Match Alternatives]                                                      | pattern-matching                                                                                         | Not started | `1 | 2 => ...`. Needs a token for a single `|`                                                                                                       |
 | 3     | [Binding Patterns]                                                        | pattern-matching                                                                                         | Not started | A name for the whole value. Syntax is [open][Q-binding-syntax]: `@` clashes with natives                                                             |
 | 4     | [Enums]: [Part C: type parameters][en-c]                                  | enums: variants that carry values; **generic-types: type parameters**                                    | Not started | `Option[T]`, `Result[T, E]`, removing `nil`. Methods on them need [generic-traits][Generic Traits]. A `match` on `Maybe[never]`: [open][Q-never-match] |
-| 4     | [Collection Methods]                                                      | primitive-impls; generic-types: monomorphization                                                         | In progress | [PR #265]: `join`, `contains` and `index_of`, `Display`, `Eq` and `Ord` on lists and arrays, built before monomorphization ([Q-generics-order]). Left: `sort`, array `map` and `filter`, tuples ([Q-tuple-traits]), `Map` and `Set` methods |
+| 4     | [Collection Methods]                                                      | primitive-impls                                                                                          | In progress | [PR #265]: `join`, `contains` and `index_of`, `Display`, `Eq` and `Ord` on lists and arrays, built before monomorphization ([Q-generics-order]). [PR #268]: `Display`, `Eq` and `Ord` on tuples of up to 8 items ([Q-tuple-traits]). Left: `sort`, array `map` and `filter`, `Map` and `Set` methods |
 | 4     | [Range Patterns]                                                          | pattern-matching; ranges                                                                                 | Not started | `0..13 => ...`. Whole numbers only, with the ends written                                                                                            |
 | 5     | [Result]                                                                  | enums: type parameters; pattern-matching                                                                 | Not started |                                                                                                                                                      |
 | 5     | [Map]                                                                     | enums: type parameters                                                                                   | Not started | `get` and `remove` return `Option[V]`. Written in Kirby ([where][Q-map-where]). String and number keys need only `Hash` impls ([4.7][gt-4.7])                |
@@ -103,7 +103,7 @@ Monomorphization will make those calls direct.
 | Step | Proposal                                          | Needs                                                         |
 | ---- | ------------------------------------------------- | ------------------------------------------------------------- |
 | M1   | [Generic Types]: [Part 5: monomorphization][gt-5] | T1. After L3 so generic traits are specialized from the start |
-| M2   | [Collection Methods]                              | M1 (and L7 if methods go through `Iterator[T]`)               |
+| M2   | [Collection Methods]                              | L7 if methods go through `Iterator[T]`                        |
 | M3   | [Modules], with [Projects]                        | M1                                                            |
 
 Not in a track, and can be built any time their needs are done:
@@ -344,6 +344,7 @@ proposal, and generic types doesn't reopen.
 [PR #262]: https://github.com/kirbylang/kirbylang/pull/262
 [PR #265]: https://github.com/kirbylang/kirbylang/pull/265
 [PR #266]: https://github.com/kirbylang/kirbylang/pull/266
+[PR #268]: https://github.com/kirbylang/kirbylang/pull/268
 [gt-4]: ./proposals/generic-types/PROPOSAL.md#part-4--trait-bounds
 [gt-4.7]: ./proposals/generic-types/PROPOSAL.md#47-a-primitive-fills-a-bound
 [gt-5]: ./proposals/generic-types/PROPOSAL.md#part-5--monomorphization

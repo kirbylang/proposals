@@ -2,7 +2,7 @@
 status: Closed
 category: feature
 created: 2026-09-20
-from_commit: b00d76a8
+from_commit: 459ce07d
 ---
 
 # Proposal: Tuples
@@ -162,8 +162,9 @@ the way printing a list writes them: an item whose type has an `impl Display` is
 written with it, at any depth, and the rest are printed as they were.
 `@typeof` gives `"tuple"`.
 
-A tuple can't be interpolated into a string, because it doesn't implement
-`Display`.
+A tuple of up to 8 items implements `Display` when its items do, so it can be
+interpolated into a string: `$"{pair}"` is `(1, a)`. A tuple with an item that
+has no `Display` can't be interpolated. See [Q-tuple-traits].
 
 ### 7. How it works
 
@@ -181,8 +182,8 @@ A tuple can't be interpolated into a string, because it doesn't implement
 | Work                                                        | Where it belongs                                       |
 | ----------------------------------------------------------- | ------------------------------------------------------ |
 | Matching on a tuple                                         | [Pattern Matching Proposal]                            |
-| Methods on tuples                                           | [Collection Methods Proposal]                          |
-| `contains`, `index_of` and `==` on a list of tuples         | [Collection Methods Proposal] ([Q-tuple-traits])       |
+| Methods on tuples other than `Display`, `Eq` and `Ord`      | [Collection Methods Proposal]                          |
+| `Default`, and traits for 9 or more items                   | [Collection Methods Proposal] ([Q-tuple-traits])       |
 | Reading a tuple struct's field by position                  | [Tuple Structs Proposal]                               |
 | Specializing generic code used with tuple types             | [Generic Types Proposal] Part 5                        |
 
@@ -280,6 +281,11 @@ Update (2026-12-12): lists and arrays compare their contents through `Eq`
 not work yet: a list of tuples can not use `==`, `contains` or `index_of`,
 because a tuple implements no `Eq` ([Q-tuple-traits]).
 
+Update (2026-12-12): a tuple of up to 8 items implements `Eq` and `Ord` when its
+items do ([PR #268], [Q-tuple-traits]), so a list of tuples can use `==`, `contains` and
+`index_of`, and a tuple fills a `T: Eq` bound. `==` on two tuples still compares
+the items in the compiler.
+
 ### **Q:** Is `unit` the empty tuple?
 
 <!-- [Q-unit-empty]: #q-is-unit-the-empty-tuple -->
@@ -372,9 +378,10 @@ do, calling each item's `toString`, so it can be interpolated and fills a
 changing a program that compiles under (a).
 
 Update (2026-12-12): lists and arrays now implement `Display`, `Eq` and `Ord`
-([PR #265]), and that makes the missing tuple traits more noticeable. Whether a
-tuple gets `Display`, `Eq` and `Ord` is [Q-tuple-traits], in the [Collection
-Methods Proposal].
+([PR #265]), and that made the missing tuple traits more noticeable. A tuple of
+up to 8 items now implements them too, so (b) was built ([PR #268], [Q-tuple-traits], in the
+[Collection Methods Proposal]). Printing a tuple is unchanged. The print
+functions write a tuple themselves.
 
 ## Glossary
 
@@ -433,6 +440,7 @@ These are both technical and non-technical terms used throughout the proposal.
 
 [PR #205]: https://github.com/kirbylang/kirbylang/pull/205
 [PR #265]: https://github.com/kirbylang/kirbylang/pull/265
+[PR #268]: https://github.com/kirbylang/kirbylang/pull/268
 
 [cpython-tuple]: https://github.com/python/cpython/blob/21f63a8894668b1e7eb466702d4208e3a5f15c14/Include/cpython/tupleobject.h#L5
 [rune-tuple]: https://github.com/rune-rs/rune/blob/c1fc9bf9d389c8ea78b5f467f1ddfd539ce531b3/crates/rune/src/runtime/tuple.rs#L146-L151

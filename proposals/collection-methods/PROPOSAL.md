@@ -2,7 +2,7 @@
 status: Draft
 category: feature
 created: 2026-09-18
-from_commit: b00d76a8
+from_commit: 459ce07d
 ---
 
 # Proposal: Methods on Built-in Collection Types
@@ -110,11 +110,20 @@ on the item type, as in `impl[T: Display] Describe for [T]` ([PR #266]). It can
 not add methods without a trait, and it can not implement a built-in trait. See
 the [Primitive Impls Proposal].
 
+A tuple of 1 to 8 items implements `Display`, `Eq` and `Ord` when its items do,
+written in `stdlib/stdlib.krb` with one impl per size, as in `impl[A: Eq, B: Eq]
+Eq for (A, B)`. So `[(1, 2), (3, 4)].contains((3, 4))` is `true`, and `(1, 9) <
+(2, 0)` is `true`. A program can implement a trait it declares for a tuple of one
+size, with the same rules as for a list ([PR #268], [Q-tuple-traits]).
+
 What is left:
 
 - `sort`, which needs `Ord`. Arrays also lack `map`, `filter`, `find`, `reduce`
   and `index_of`, which lists have.
-- Tuples have no methods and implement no traits ([Q-tuple-traits]).
+- Tuples of 9 or more items have no impls, and no tuple has `Default`
+  ([Q-tuple-traits]).
+- `string` has no `Ord`, so a tuple or list holding a string can be compared
+  with `==` but not with `<`.
 - `Default` for lists and arrays. A static method in a list impl can not be
   called yet ([Default In Place Proposal]).
 - The print functions write a list themselves and call each item's `Display`.
@@ -156,9 +165,10 @@ even one coherent category, or actually two with different needs, is
 ### Part 2 — The static mechanism (built for lists and arrays)
 
 A list or array impl declares type parameters, and the checker matches them
-against the receiver, so `[i64]` and `[string]` share one method body. Tuples,
-`Set` and `Map` have no subtyping either, so the same mechanism may fit them.
-`Map` and `Set` would need generic built-in types first.
+against the receiver, so `[i64]` and `[string]` share one method body. Tuples
+use the same mechanism with one impl per size ([Q-tuple-traits]). `Set` and
+`Map` have no subtyping either, so it may fit them, but they would need generic
+built-in types first.
 
 ### Part 3 — Generic methods
 
@@ -353,14 +363,14 @@ Update (2026-12-12): built in [PR #265], and it changed what a program does:
   implement Eq, required by T.`
 - `<`, `>`, `<=`, `>=` and `cmp` work the same way with `Ord`.
 - A tuple that holds a list or an array can be compared.
-- A list of tuples can not use `==`, `contains` or `index_of` yet, because a
-  tuple implements no `Eq` ([Q-tuple-traits]).
+- A list of tuples could not use `==`, `contains` or `index_of` until a tuple
+  implemented `Eq` ([Q-tuple-traits]).
 
 ### **Q:** Should a tuple implement `Eq`, `Ord` and `Display`?
 
 [Q-tuple-traits]: #q-should-a-tuple-implement-eq-ord-and-display
 
-**Status:** Open
+**Status:** Answered
 
 A tuple implements no trait ([Tuples Proposal] [Q-printing]). `==` on two tuples
 compares the items, and the compiler checks each item's `Eq` itself. Since lists
@@ -391,6 +401,38 @@ That needs an impl target for a tuple, an owner name for each size, and a branch
 in the VM, as for lists. (b) the compiler gives every tuple the trait when all
 its items have it, as it does for `==` on a tuple and for the equality of an
 enum. (c) keep tuples without traits and compare the items by hand.
+
+#### Answer
+
+The standard library writes the impls, one per size, in `stdlib/stdlib.krb`.
+This is option (a). `Display`, `Eq` and `Ord` come first, and `Default` is left
+out as it is for lists. The limit is 8 items. Rust's 12 has no recorded reason:
+it came from a macro written in 2013 for getter methods, and the trait impls
+were added to the same macro. Another size is one more impl block per trait, so
+the limit can be raised without changing a program that compiles.
+
+Update (2026-12-12): built in [PR #268]. What a program sees:
+
+- An impl for a tuple has one type parameter for each item, in order: `impl[A:
+  Eq, B: Eq] Eq for (A, B)`, and `impl[A: Eq] Eq for (A,)` for one item. The
+  items have to be distinct parameters. A tuple that names a type, such as `(A,
+  i64)`, repeats a parameter, or has more than 8 items is an error.
+- Each size has its own owner name, `tuple1` to `tuple8`, and the VM picks it
+  from the number of items of the tuple a method is called on.
+- `(1, "a").to_string()` and `$"{pair}"` give `(1, a)`. A tuple can fill a
+  `T: Display`, `T: Eq` or `T: Ord` bound, and be an item of a list or array
+  that needs them. It was an error before.
+- A tuple with an item that has no impl is an error that names the item: `Can't
+  use '<' on (i64, Cell): Cell doesn't implement Ord.`
+- `<`, `>`, `<=` and `>=` work on tuples. `==` on a tuple still compares the
+  items in the compiler, and does not call the tuple's `Eq` impl.
+- A program can implement a trait it declares for a tuple, as in `impl[A:
+  Display, B: Display] Describe for (A, B)`, and can not add methods without a
+  trait or implement a built-in trait, as for lists.
+- The print functions write a tuple themselves, as they do a list, so their
+  bytecode is unchanged.
+- A tuple of 9 or more items has no methods. The error is `Can't access
+  '.to_string' on a (...)`.
 
 ## Glossary
 
@@ -436,6 +478,7 @@ proposal.
 [PR #184]: https://github.com/kirbylang/kirbylang/pull/184
 [PR #265]: https://github.com/kirbylang/kirbylang/pull/265
 [PR #266]: https://github.com/kirbylang/kirbylang/pull/266
+[PR #268]: https://github.com/kirbylang/kirbylang/pull/268
 [conditional conformance]: https://swift.org/blog/conditional-conformance/
 [Generic Types Proposal]: ../generic-types/PROPOSAL.md
 [Tuples Proposal]: ../tuples/PROPOSAL.md

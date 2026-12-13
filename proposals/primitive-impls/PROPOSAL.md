@@ -2,7 +2,7 @@
 status: Closed
 category: feature
 created: 2026-09-18
-from_commit: b00d76a8
+from_commit: 459ce07d
 ---
 
 # Proposal: `impl` and Trait Implementations for Primitive Types
@@ -186,7 +186,32 @@ when its items do ([Collection Methods Proposal], [Q-list-bounds],
 once for lists, and a block with a different bound can not repeat it:
 `'[T]' already implements 'Display'.`
 
-### 5. What a program can write
+### 5. Tuples
+
+A tuple of 1 to 8 items takes an impl with one type parameter for each item, in
+order ([PR #268]). Each size is a separate impl, because `(A, B)` and
+`(A, B, C)` are different types:
+
+```kirby
+impl[A: Eq, B: Eq] Eq for (A, B) {
+    fun equals(self, other: Self): bool = self.0 == other.0 && self.1 == other.1;
+}
+
+impl[A: Eq] Eq for (A,) {
+    fun equals(self, other: Self): bool = self.0 == other.0;
+}
+```
+
+The standard library implements `Display`, `Eq` and `Ord` this way, up to 8
+items ([Collection Methods Proposal], [Q-tuple-traits]). The methods of a tuple
+are grouped under the names `tuple1` to `tuple8`, and the VM picks the name from
+the number of items. A tuple fills a bound when its items do. The items have to
+be distinct type parameters, so `impl[A] Describe for (A, A)` and `impl[A]
+Describe for (A, i64)` are errors, as is a tuple of 9 or more items. A program
+can implement a trait it declares for a tuple, with the same rules as for a list
+(section 6).
+
+### 6. What a program can write
 
 A program can implement a trait it declares for `bool`, `string`, `unit` and
 the number kinds ([PR #192]), and for lists and arrays ([PR #266]):
@@ -242,7 +267,7 @@ is `'i64' is a built-in type and can't be the name of a trait.` ([PR #195]). A
 type parameter can take such a name. An impl can not name a primitive through a
 type alias: `type S = string; impl S { }` is `Unknown type 'S'.`
 
-### 6. How it works
+### 7. How it works
 
 - **Type checker.** It keeps a list of primitive methods and a list of (type,
   trait) pairs in its environment (`PrimitiveMethod` and `PrimitiveTraitImpl`
@@ -257,7 +282,7 @@ type alias: `type S = string; impl S { }` is `Unknown type 'S'.`
   `method` when no other method has that name. A primitive's method used as a
   value is one object holding the value and the function (`OP_BIND_METHOD`).
 
-### 7. `NaN`
+### 8. `NaN`
 
 Every direct comparison with `NaN` is `false`. `cmp` sorts `NaN` below every
 number and level with `NaN` ([PR #190]).
@@ -268,7 +293,8 @@ number and level with `NaN` ([PR #190]).
 | --- | --- | --- |
 | Ordering operators with `NaN` in generic code | numbers can not be used there yet. Generic code compares through `cmp`, where `NaN` is below every number | [Generic Types Proposal] Part 5 |
 | Calling a hidden static trait method | no way to call it | [Generic Types Proposal] [10.10][Q-hidden-static] |
-| `==` and `contains` on a list of tuples | an error: a tuple has no `Eq` | [Collection Methods Proposal] ([Q-tuple-traits]) |
+| `Default` for a tuple | not implemented | [Collection Methods Proposal] ([Q-tuple-traits]) |
+| A tuple of 9 or more items | no impls, and no methods | [Collection Methods Proposal] ([Q-tuple-traits]) |
 | `unit`'s `Display` | `().toString()` is `"nil"` | [Enums Proposal] Part C ([Q-unit-methods]) |
 | Reaching a built-in type by a path | no paths | [Modules Proposal] ([Q-builtin-names]) |
 
@@ -329,7 +355,7 @@ Options: (a) a new part of `Type` for primitives. (b) a table outside `Type`. (c
 
 #### Answer
 
-(b). The type checker's environment keeps the lists (section 6).
+(b). The type checker's environment keeps the lists (section 7).
 
 ### **Q:** How should the run-time attach and dispatch methods for kinds with no heap object?
 
@@ -341,7 +367,7 @@ Numbers and `bool` are values with no object, and a string object has no method 
 
 #### Answer
 
-No table is needed. A call on a value whose type is known where the call is written is a direct call of a global function (section 6). Generic code finds a primitive's method by name from the value's kind when the call runs ([Generic Types Proposal] 4.7), and monomorphization ([Generic Types Proposal] Part 5) makes those calls direct. Before 4.7 this said generic code could only call them after monomorphization. What stays open is a trait type that holds a primitive ([Q-primitives]), the one case where the type is not known at compile time.
+No table is needed. A call on a value whose type is known where the call is written is a direct call of a global function (section 7). Generic code finds a primitive's method by name from the value's kind when the call runs ([Generic Types Proposal] 4.7), and monomorphization ([Generic Types Proposal] Part 5) makes those calls direct. Before 4.7 this said generic code could only call them after monomorphization. What stays open is a trait type that holds a primitive ([Q-primitives]), the one case where the type is not known at compile time.
 
 ### **Q:** What is the receiver syntax for calling a static trait method on a primitive kind?
 
@@ -420,10 +446,10 @@ Options: (a) a program may implement a trait it declares, but not a built-in tra
 
 (a), built in [PR #192]. It covers `bool`, `string`, `unit` and the number
 kinds. It covers lists and arrays since [PR #266], now that their parameters can
-have bounds ([Q-list-bounds]). The rules are the same: a trait the program
-declares, and no methods without a trait. The item type has to be a type
-parameter, so `impl Describe for [string]` is not allowed. That limit was
-accepted.
+have bounds ([Q-list-bounds]), and tuples of up to 8 items. The rules are the
+same: a trait the program declares, and no methods without a trait. The item
+type has to be a type parameter, so `impl Describe for [string]` is not allowed.
+That limit was accepted.
 
 ### **Q:** How are floats ordered when a value is `NaN`?
 
@@ -535,6 +561,7 @@ static methods of one name are still an error ([Q-hidden-static]).
 [PR #195]: https://github.com/kirbylang/kirbylang/pull/195
 [PR #265]: https://github.com/kirbylang/kirbylang/pull/265
 [PR #266]: https://github.com/kirbylang/kirbylang/pull/266
+[PR #268]: https://github.com/kirbylang/kirbylang/pull/268
 [orphan rules]: https://doc.rust-lang.org/reference/items/implementations.html#orphan-rules
 [methods on primitives]: https://doc.rust-lang.org/error_codes/E0390.html
 [PartialOrd]: https://doc.rust-lang.org/core/cmp/trait.PartialOrd.html
