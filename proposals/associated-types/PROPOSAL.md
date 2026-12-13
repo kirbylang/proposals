@@ -484,7 +484,8 @@ associated type defaults are unstable`, checked with rustc 1.97.0).
 
 ### **Q:** Should Kirby get a `where` clause?
 
-<!-- [Q-where]: #q-should-kirby-get-a-where-clause -->
+<!-- [Q-where]: #q-should-kirby-get-a-where-clause
+[Where Clauses Proposal]: ../where-clauses/PROPOSAL.md -->
 
 **Status:** Open
 
@@ -495,8 +496,8 @@ on the item itself, `A::Item: Display`, cannot), and a long bound list is easier
 to read after the signature. Rust and Swift both have `where`.
 
 This is a separate feature with its own questions (where it goes, how it reads
-beside type parameter lists, whether it replaces bounds in brackets). It gets
-its own experimental proposal, started when this one is accepted.
+beside type parameter lists, whether it replaces bounds in brackets). It has its
+own experimental proposal, the [Where Clauses Proposal]. Nothing here needs it.
 
 ### **Q:** How does the compiled code hold an associated type?
 

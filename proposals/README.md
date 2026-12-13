@@ -73,3 +73,4 @@ Grouped by category. See the [roadmap](/ROADMAP.md) for what each category means
 ### Experimental
 
 - [mut](/proposals/mut/PROPOSAL.md)
+- [where-clauses](/proposals/where-clauses/PROPOSAL.md)

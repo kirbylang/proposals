@@ -189,6 +189,7 @@ Not in a track, and can be built any time their needs are done:
 | [Style Guide]            | tooling  | Not started |
 | [Testing]                | tooling  | Not started |
 | [Mut]                    | experimental | Not started |
+| [Where Clauses]          | experimental | Not started |
 
 ## Critical paths
 
@@ -296,6 +297,7 @@ proposal, and generic types doesn't reopen.
 [Macros]: ./proposals/macros/PROPOSAL.md
 [Map]: ./proposals/map/PROPOSAL.md
 [Mut]: ./proposals/mut/PROPOSAL.md
+[Where Clauses]: ./proposals/where-clauses/PROPOSAL.md
 [Q-map-where]: ./proposals/map/PROPOSAL.md#q-is-the-map-a-runtime-object-in-c-or-a-struct-in-the-standard-library
 [Modules]: ./proposals/modules/PROPOSAL.md
 [Pattern Matching]: ./proposals/pattern-matching/PROPOSAL.md
