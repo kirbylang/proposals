@@ -215,7 +215,7 @@ At run time nothing changes. The VM finds a method by name on the receiver (`OP_
 ### Related Proposals
 
 - [Generic Types Proposal] — type parameters on functions and methods, and bounds, are built ([PR #169], [PR #176]). This adds the trait side. Part 5 must copy a generic method of a trait impl per type arguments ([Q-mono]).
-- [Generic Traits Proposal] — a trait with its own parameters. A trait could have both `trait Iterator[T]` and `fun map[U](self, f: fun (T) => U)`, so the substitution of the trait's `T` and the method's `U` must work together. Its Part 2 stores the trait's parameters, and a method's own parameters go beside them.
+- [Generic Traits Proposal] — a trait with its own parameters. A trait could have both `trait Source[T]` and `fun map[U](self, f: fun (T) => U)`, so the substitution of the trait's `T` and the method's `U` must work together. The same goes for an associated type, as in `fun map[U](self, f: fun (Self::Item) => U)` ([Associated Types Proposal]). Its Part 2 stores the trait's parameters, and a method's own parameters go beside them.
 - [Trait Types Proposal] — a generic method decides whether a trait can be a type ([Q-trait-types]).
 - [Iterator Trait Proposal] — `map`, `filter` and `fold` on an iterator are generic methods.
 - [Collection Methods Proposal] — generic methods of lists such as `join` are written in an `impl`, which already works. A trait that declares them needs this.
@@ -378,6 +378,7 @@ These are both technical and non-technical terms used throughout the proposal.
 
 [Generic Types Proposal]: ../generic-types/PROPOSAL.md
 [Generic Traits Proposal]: ../generic-traits/PROPOSAL.md
+[Associated Types Proposal]: ../associated-types/PROPOSAL.md
 [Trait Types Proposal]: ../trait-types/PROPOSAL.md
 [Trait Types]: ../trait-types/PROPOSAL.md
 [Iterator Trait Proposal]: ../iterator-trait/PROPOSAL.md

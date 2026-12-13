@@ -312,8 +312,7 @@ Two smaller limits have no proposal:
 - [Generic Types Proposal] — a primitive with an impl fills a bound ([4.7][gt-4.7]), and
   monomorphization removes the built-in number methods for the operator traits.
 - [Collection Methods Proposal] — builds on the list and array impls.
-- [Generic Traits Proposal] — `impl Iterator[T] for [T]` puts a generic trait on
-  a list.
+- [Associated Types Proposal] — `impl[T] Iterable for [T]` with `type Item = T;` puts a trait with an associated type on a list.
 - [Trait Types Proposal] — whether a primitive converts to a trait type
   ([Q-primitives]).
 - [Tuples Proposal] — `unit` is not the empty tuple ([Q-unit-empty]).
@@ -525,6 +524,7 @@ static methods of one name are still an error ([Q-hidden-static]).
 [Collection Methods Proposal]: ../collection-methods/PROPOSAL.md
 [Enums Proposal]: ../enums/PROPOSAL.md
 [Generic Traits Proposal]: ../generic-traits/PROPOSAL.md
+[Associated Types Proposal]: ../associated-types/PROPOSAL.md
 [gt-4.7]: ../generic-types/PROPOSAL.md#47-a-primitive-fills-a-bound
 [Part 5]: ../generic-types/PROPOSAL.md#part-5--monomorphization
 [Generic Types Proposal]: ../generic-types/PROPOSAL.md

@@ -105,7 +105,7 @@ Monomorphization will make those calls direct.
 | Step | Proposal                                          | Needs                                                         |
 | ---- | ------------------------------------------------- | ------------------------------------------------------------- |
 | M1   | [Generic Types]: [Part 5: monomorphization][gt-5] | T1. After L3 so generic traits are specialized from the start |
-| M2   | [Collection Methods]                              | L7 if methods go through `Iterator[T]`                        |
+| M2   | [Collection Methods]                              | L7 if methods go through `Iterator`                          |
 | M3   | [Modules], with [Projects]                        | M1                                                            |
 
 Not in a track, and can be built any time their needs are done:

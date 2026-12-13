@@ -127,7 +127,7 @@ This proposal gives the loop head. The [Ranges Proposal] gives `a..b` and `a..=b
 
 Strings, maps and types written by users should not each get their own special case. The rule: a loop over a value works when the value's type can produce its items one at a time. For an array, the compiler knows how and can use the counter it would otherwise write by hand. For other types, a trait says how.
 
-The [Iterator Trait Proposal] designs that trait: `Iterator[T]` with `next(self): Option[T]`, and `Iterable[T]` to start a walk. It also says what a loop over a string, a map or a user type gives. Parts A and B need neither generics nor `Option[T]`, which is why they come first and why the array loop does not go through the traits.
+The [Iterator Trait Proposal] designs that trait: `Iterator` with `type Item` and `next(self): Option[Self::Item]`, and `Iterable` to start a walk. It also says what a loop over a string, a map or a user type gives. Parts A and B need neither associated types nor `Option[T]`, which is why they come first and why the array loop does not go through the traits.
 
 ### Implementation Plan
 
@@ -180,8 +180,8 @@ This plan is preliminary. It names the parts of the code that are expected to ch
 - [Pattern Matching Proposal] — the same hidden local and keyword question ([Q-keyword-match]).
 - [Enums Proposal] — `Option[T]` is the result of `next()`, and `enum` has the same keyword question ([Q-keyword-enum]).
 - [Ranges Proposal] — Part B of this proposal. Designs `a..b` and `a..=b`, the `Range[T]` type, and the loop over a range. It needs Part A.
-- [Iterator Trait Proposal] — Part C of this proposal. Designs `Iterator[T]` and `Iterable[T]` and how the loop calls them.
-- [Generic Types Proposal] — type parameters and trait bounds, both built. `Iterator[T]` and `Iterable[T]` are generic traits, which the [Generic Traits Proposal] designs.
+- [Iterator Trait Proposal] — Part C of this proposal. Designs `Iterator` and `Iterable` and how the loop calls them.
+- [Generic Types Proposal] — type parameters and trait bounds, both built. `Iterator` and `Iterable` have an associated type, `Item`, which the [Associated Types Proposal] designs.
 - [Collection Methods Proposal] — methods like `map` and `filter` on arrays would be built from the same iteration rule.
 - [Lists Proposal] — the loop works on a list `[T]` and a fixed size array `[T; n]` alike. The natives that change an array while it is read (`@list_push` and the others) are `@list*` natives.
 - [List Literals Proposal] — Draft. It makes a bare literal a list. The tests that loop over a literal (`for (n in [1, 2, 3, 4, 5])`) then loop over a list, and an array needs `; _`. `for_each_push_while_looping` writes `let items = [1, 2];` and then calls `@list_push(items, ...)`. That is a type error today, because the literal is an array, and it type checks once that proposal is built.
@@ -364,7 +364,7 @@ Moved to the [Ranges Proposal]. It has (b) and (c), as GitHub issue #69 asks, an
 
 **Status:** Answered
 
-Part C sketched `Iterator[T]` and `Iterable[T]`. Options: (a) Two generic traits as written. Familiar from Rust, and needs generic traits and `Option`. (b) One trait, `Iterable[T]`, with a `next(self): Option[T]` method on the type itself. The type can only be walked once at a time, since it holds its own place. (c) Nothing: only built-in collections are loopable.
+Part C sketched `Iterator[T]` and `Iterable[T]`. Options: (a) Two traits as written. Familiar from Rust, and needs associated types (the [Iterator Trait Proposal] chose an associated type over the parameter) and `Option`. (b) One trait, `Iterable[T]`, with a `next(self): Option[T]` method on the type itself. The type can only be walked once at a time, since it holds its own place. (c) Nothing: only built-in collections are loopable.
 
 #### Answer
 
@@ -405,6 +405,7 @@ These are both technical and non-technical terms used throughout the proposal.
 [Enums Proposal]: ../enums/PROPOSAL.md
 [Generic Types Proposal]: ../generic-types/PROPOSAL.md
 [Generic Traits Proposal]: ../generic-traits/PROPOSAL.md
+[Associated Types Proposal]: ../associated-types/PROPOSAL.md
 [Collection Methods Proposal]: ../collection-methods/PROPOSAL.md
 [Trait Types Proposal]: ../trait-types/PROPOSAL.md
 [Tooling Data Proposal]: ../tooling-support-data/PROPOSAL.md

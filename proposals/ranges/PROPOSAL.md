@@ -267,7 +267,7 @@ This plan is preliminary. It names the parts of the code that are expected to ch
 ### Related Proposals
 
 - [For-Each Proposal] — Part B of it moves here. This proposal needs its Part A for the loop head, and nothing else.
-- [Iterator Trait Proposal] — gives `for` a rule for any type through `Iterable[T]`. A range is one of the standard library types it lists. This proposal does not need the traits to loop over a range ([Q-loop]).
+- [Iterator Trait Proposal] — gives `for` a rule for any type through `Iterable`. A range is one of the standard library types it lists. This proposal does not need the traits to loop over a range ([Q-loop]).
 - [Generic Types Proposal] — `Range[T]` is a generic struct, and `T: Ord` is a trait bound on it. Both are built.
 - [Generic Traits Proposal] — `impl Display for Range[T]` and `impl Eq for Range[T]` are impls of a trait on a generic struct, which `docs/TYPES.md` says are not supported yet. A range prints as `Range instance` until then ([Q-display]).
 - [Pattern Matching Proposal] — a range of values in an arm, `1..5 => ...`, would reuse the operator and its precedence. It would be a pattern, not a `Range` value, and is the [Range Patterns Proposal] ([Q-first-version] there left it out of the first version).
@@ -593,9 +593,9 @@ Options: (a) Looser than every operator except `=`, as in Part A, so `0..n + 1` 
 
 **Status:** Open
 
-The issue guesses at "some kind of trait like `Iter` that wouldn't be specific to Range". That trait is the [Iterator Trait Proposal]. It needs generic traits and `Option[T]`, which are several steps away in the [ROADMAP](../../ROADMAP.md). Options: (a) The compiler loops over a `Range[T]` as it does over an array, with the shapes in Part C and no trait. The loop is available as soon as the loop head is. The range also implements `Iterable[T]` in the standard library once the traits exist, so a generic function that takes any `Iterable[T]` accepts a range. The two paths give the same numbers. (b) The loop works through `Iterable[T]` only. No special case in the compiler, and ranges wait until generic traits and `Option[T]` are built. (c) Only a range written in the loop head is looped, and a range in a variable is an error until (b).
+The issue guesses at "some kind of trait like `Iter` that wouldn't be specific to Range". That trait is the [Iterator Trait Proposal]. It needs associated types and `Option[T]`, which are several steps away in the [ROADMAP](../../ROADMAP.md). Options: (a) The compiler loops over a `Range[T]` as it does over an array, with the shapes in Part C and no trait. The loop is available as soon as the loop head is. The range also implements `Iterable` in the standard library once the traits exist, so a generic function that takes any `Iterable[Item = T]` accepts a range. The two paths give the same numbers. (b) The loop works through `Iterable` only. No special case in the compiler, and ranges wait until associated types and `Option[T]` are built. (c) Only a range written in the loop head is looped, and a range in a variable is an error until (b).
 
-(a) is the recommendation. A counted loop is the most common loop in the language, and it should not wait for generics, and should not call `next` and build an `Option` on every pass.
+(a) is the recommendation. A counted loop is the most common loop in the language, and it should not wait for associated types, and should not call `next` and build an `Option` on every pass.
 
 ### **Q:** What methods does a range get, and what does `len` return?
 
@@ -658,6 +658,7 @@ These are both technical and non-technical terms used throughout the proposal.
 [Iterator Trait Proposal]: ../iterator-trait/PROPOSAL.md
 [Generic Types Proposal]: ../generic-types/PROPOSAL.md
 [Generic Traits Proposal]: ../generic-traits/PROPOSAL.md
+[Associated Types Proposal]: ../associated-types/PROPOSAL.md
 [Pattern Matching Proposal]: ../pattern-matching/PROPOSAL.md
 [Range Patterns Proposal]: ../range-patterns/PROPOSAL.md
 [Destructuring Proposal]: ../destructuring/PROPOSAL.md

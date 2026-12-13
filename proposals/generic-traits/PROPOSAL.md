@@ -192,17 +192,17 @@ the arguments open fall back to `Source.next`.
 - [Generic Types Proposal] — type parameters and bounds are built. Monomorphization
   ([Part 5]) must copy generic trait impls, and the orphan rule (6.4) must say who
   may write `impl Iterator[f64] for Counter`.
-- [For-Each Proposal] — Part C moved to the [Iterator Trait Proposal], which defines `Iterator[T]` and `Iterable[T]` with this.
-- [Iterator Trait Proposal] — the first user of a generic trait. Its [Q-one-impl] follows the answer to "Can one type implement the same trait with different arguments?" here, which is yes, and its blanket impl question ([Q-iterator-is-iterable]) needs an impl over a bound.
+- [For-Each Proposal] — Part C moved to the [Iterator Trait Proposal], which defines `Iterator` and `Iterable` with the [Associated Types Proposal].
+- [Iterator Trait Proposal] — uses an associated type for `Iterator`, not a parameter ([Q-item-or-parameter]), so its [Q-one-impl] is answered no. Its blanket impl question ([Q-iterator-is-iterable]) needs an impl over a bound.
 - [Enums Proposal] — Part C: methods on `Option[T]` and `Result[T, E]` need trait
   impls on generic types.
-- [Collection Methods Proposal] — methods built from `Iterator[T]`.
+- [Collection Methods Proposal] — methods built from `Iterator`.
 - [Primitive Impls Proposal] — lists have impls in the standard library, so
-  `impl[T] Iterator[T] for [T]` needs only generic traits. Whether such an impl
+  `impl[T] Source[T] for [T]` needs only generic traits. Whether such an impl
   can require something of `T` is [Q-list-bounds] in the
   [Collection Methods Proposal]: it can. List and array impls can have bounds
   ([PR #265]), as in `impl[T: Eq] Eq for [T]`.
-- [Trait Types Proposal] — a function taking any `Iterable[T]`.
+- [Trait Types Proposal] — a function taking any `Iterable[Item = T]`.
 - [Generic Trait Methods Proposal] — a trait method with type parameters of its own, such as `fun map[U](self, f: fun (T) => U)`. A trait's parameters (Part 2 here) and a method's own parameters have to be stored side by side and substituted together.
 
 ### Testing Plan
@@ -424,7 +424,7 @@ written for each set of bounds.
 
 **Status:** Answered elsewhere. The [Trait Types Proposal] decides it.
 
-The [Trait Types Proposal] asks whether `Iterable[f64]` can stand where a type is
+The [Trait Types Proposal] asks whether `Iterable[Item = f64]` can stand where a type is
 expected. A trait that mentions `Self` outside its receiver cannot be a trait
 type, and a trait with parameters may need a second rule.
 
@@ -473,6 +473,7 @@ These are both technical and non-technical terms used throughout the proposal.
 [Primitive Impls Proposal]: ../primitive-impls/PROPOSAL.md
 [Q-list-bounds]: ../collection-methods/PROPOSAL.md#q-can-a-list-or-array-impl-require-something-of-its-item-type
 [Q-one-impl]: ../iterator-trait/PROPOSAL.md#q-can-one-type-implement-iterator-for-more-than-one-item-type
+[Q-item-or-parameter]: ../iterator-trait/PROPOSAL.md#q-is-the-item-type-an-associated-type-or-a-parameter
 [Q-iterator-is-iterable]: ../iterator-trait/PROPOSAL.md#q-is-an-iterator-itself-loopable
 [Trait Types Proposal]: ../trait-types/PROPOSAL.md
 [Generic Trait Methods Proposal]: ../generic-trait-methods/PROPOSAL.md

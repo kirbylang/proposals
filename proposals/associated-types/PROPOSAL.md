@@ -123,8 +123,8 @@ What this proposal covers:
 The following is intentionally left out of scope for this proposal:
 
 - A `where` clause, for conditions between two types. See [Q-where].
-- Defaults for an associated type, and bounds on one (`type Item: Display;`).
-  See [Q-item-bounds].
+- Defaults for an associated type. Bounds on one (`type Item: Display;`) are
+  [Q-item-bounds].
 - Changing `Iterator`, `Iterable` or the operator traits. Those proposals
   decide how they use this one: the [Iterator Trait Proposal] first.
 - Trait types (a trait name where a type is expected). See the [Trait Types Proposal].
@@ -187,8 +187,7 @@ The parts are in the order they can be built. Each is its own patch.
 
 - [Generic Traits Proposal] — built first. Its question "Does a generic trait
   need something other than parameters?" is answered by this proposal.
-- [Iterator Trait Proposal] — the first user. Whether `Iterator` has `T` or
-  `Item`, and what `iter` returns ([Q-iter-type]), follow from this proposal.
+- [Iterator Trait Proposal] — the first user. `Iterator` has `type Item` ([Q-item-or-parameter]), and what `iter` returns ([Q-iter-type]) needs a bound on an associated type ([Q-item-bounds]).
 - [Trait Types Proposal] — a trait with an associated type used as a type has to
   say what the type is, as Rust requires (`&dyn Src` is `error[E0191]: the value
   of the associated type Item in Src must be specified`).
@@ -437,9 +436,16 @@ with `I::Item` except pass it along. A default (`type Item = i64;` in the trait)
 is unstable in Rust and is not needed here.
 
 Options: no bounds in this proposal, and add them later; or allow
-`type Item: Display;` in Part 2. Recommendation: later. An `I: Source` function
-that needs to print the item can say `I: Source[Item = i64]`, or take a second
-parameter `T: Display` with `I: Source[Item = T]`.
+`type Item: Display;` in Part 2. The [Iterator Trait Proposal] needs them:
+`Iterable` has `type Iter: Iterator[Item = Self::Item];`, so generic code can
+call `next` on the walk `iter` returns. Without bounds, `Iterable` has to
+return a trait type or take a second parameter ([Q-iter-type]).
+
+Recommendation: allow them, in Part 2, with the same bound syntax as a
+parameter, `type Iter: Iterator[Item = Self::Item];`. A default is still not
+needed. An `I: Source` function that needs to print the item can say
+`I: Source[Item = i64]`, or take a second parameter `T: Display` with
+`I: Source[Item = T]`.
 
 ### **Q:** Should Kirby get a `where` clause?
 
@@ -503,6 +509,7 @@ These are both technical and non-technical terms used throughout the proposal.
 [Iterator Trait Proposal]: ../iterator-trait/PROPOSAL.md
 [Q-one-impl]: ../iterator-trait/PROPOSAL.md#q-can-one-type-implement-iterator-for-more-than-one-item-type
 [Q-iter-type]: ../iterator-trait/PROPOSAL.md#q-what-does-iter-return
+[Q-item-or-parameter]: ../iterator-trait/PROPOSAL.md#q-is-the-item-type-an-associated-type-or-a-parameter
 [Q-iterator-is-iterable]: ../iterator-trait/PROPOSAL.md#q-is-an-iterator-itself-loopable
 [Trait Types Proposal]: ../trait-types/PROPOSAL.md
 [Generic Trait Methods Proposal]: ../generic-trait-methods/PROPOSAL.md

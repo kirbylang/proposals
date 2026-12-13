@@ -2,7 +2,7 @@
 status: Draft
 category: feature
 created: 2026-12-05
-from_commit: ee4518c2
+from_commit: 4521dbb0
 ---
 
 # Proposal: Iterator Trait
@@ -43,7 +43,7 @@ A loop over a collection is [designed][For-Each Proposal] for arrays first, and 
 Three things are missing today, and the first two are other proposals:
 
 - **The loop.** `for (x in y)` is a syntax error. The [For-Each Proposal] adds it for arrays.
-- **A trait with a type parameter.** The traits in `stdlib/stdlib.krb` (`Display`, `Eq`, `Ord`, `Default`, `Add` and the other operators) have no type parameters. The [Generic Traits Proposal] designs both, and its Parts 1 to 4 are built, so a trait with a type parameter and `impl Trait for` a generic struct now work.
+- **A trait with an associated type.** The traits in `stdlib/stdlib.krb` (`Display`, `Eq`, `Ord`, `Default`, `Add` and the other operators) have no type parameters and no associated types. Traits with parameters are built ([Generic Traits Proposal] Parts 1 to 4). `Iterator` has an associated type, `Item`, which is the [Associated Types Proposal]. `trait Source { type Item; }` is a syntax error today.
 - **`Option[T]`.** A step-by-step source has to say "no more items". `nil` is not a typed answer, and the [Enums Proposal] Part C adds `Option[T]` for this.
 
 Without the trait, the only loopable things are the ones the compiler knows by name. Every new collection (the [Map Proposal], the strings in the [String Encoding Proposal], a user's own list type) would need its own case in the compiler.
@@ -53,7 +53,9 @@ This is the shape a program could write once the parts above exist:
 ```kirby
 struct Countdown { pub var left: i64; }
 
-impl Iterator[i64] for Countdown {
+impl Iterator for Countdown {
+  type Item = i64;
+
   pub fun next(self): Option[i64] {
     if (self.left == 0) { return Option::None; }
 
@@ -75,8 +77,8 @@ None of this is valid today.
 
 What this proposal covers:
 
-- The `Iterator[T]` trait, with one method, `next`
-- Whether a second trait, `Iterable[T]`, is needed ([Q-two-traits])
+- The `Iterator` trait, with an associated type `Item` and one method, `next`
+- Whether a second trait, `Iterable`, is needed ([Q-two-traits])
 - How `for (x in value)` uses the traits
 - Implementations of the traits for the standard library's collections
 - What happens when the loop is over a value that has no implementation
@@ -91,21 +93,26 @@ The following is intentionally left out of scope for this proposal:
 ### Part A: The traits
 
 ```kirby
-trait Iterator[T] {
-  fun next(self): Option[T];
+trait Iterator {
+  type Item;
+  fun next(self): Option[Self::Item];
 }
 
-trait Iterable[T] {
-  fun iter(self): Iterator[T];
+trait Iterable {
+  type Item;
+  type Iter: Iterator[Item = Self::Item];
+  fun iter(self): Self::Iter;
 }
 ```
 
+`Iterator` uses an associated type and not a parameter (decided 2026-12-12; [Q-item-or-parameter]). A type has one `Item`, so a type has one `Iterator` impl, and `for (x in X)` has one item type. The `Iterable` trait is a sketch. Its `type Iter: Iterator[Item = Self::Item];` needs a bound on an associated type, which is [Q-item-bounds] in the [Associated Types Proposal].
+
 - `next` gives the next item as `Some(item)`, or `None` when there are no more. After it has given `None`, calling it again is allowed and should keep giving `None` ([Q-after-end]).
 - `next` changes the value it is called on, since the iterator has to remember where it is. In Kirby a struct's fields can be assigned in a method (see `tests/run/set_property_struct.krb`), so a struct with a position field works.
-- `Iterable[T]` is for a collection that can start a walk. A walk is a separate value, so two walks of one collection do not share a position. `iter` is called once at the start of a loop.
-- Both traits are generic, so they need the [Generic Traits Proposal]. `Iterator[T]` has one parameter. A type may implement it for more than one `T` ([Q-one-impl]).
+- `Iterable` is for a collection that can start a walk. A walk is a separate value, so two walks of one collection do not share a position. `iter` is called once at the start of a loop.
+- Both traits need the [Associated Types Proposal]. A type implements `Iterator` once, so a second `impl Iterator for X` is the existing "already implements" error ([Q-one-impl]).
 
-The return type of `iter` is a sketch. `Iterator[T]` there is a trait used as a type, which Kirby does not have ([Q-iter-type]).
+The return type of `iter` is a sketch ([Q-iter-type]).
 
 Whether the two traits are needed or one will do is [Q-two-traits].
 
@@ -127,12 +134,12 @@ while (true) {
 - `v` is evaluated once.
 - `iter()` is called once, and `next()` once for each pass.
 - `break` and `continue` mean what they do in any other loop. `continue` goes to the next `next()` call.
-- The binding `x` has type `T` for a `v: Iterable[T]`, with the same `var` rule as [For-Each Proposal Q-binding].
-- A type that has no `Iterable[T]` impl is a compile error that names the type and the trait: `Can't loop over a value of type Counter. Counter doesn't implement Iterable.` ([Q-error-wording]).
+- The binding `x` has the `Item` of `v`'s `Iterable` impl, with the same `var` rule as [For-Each Proposal Q-binding].
+- A type that has no `Iterable` impl is a compile error that names the type and the trait: `Can't loop over a value of type Counter. Counter doesn't implement Iterable.` ([Q-error-wording]).
 
 The loop is not written in source this way. It compiles to the same hidden locals the array loop uses ([For-Each Proposal] Part 3), with one more for the iterator, and no new instruction is expected.
 
-Arrays are checked first. If the collection is an array, the array loop from the [For-Each Proposal] is used and neither trait is called. The recommended answer in the [Ranges Proposal] ([Ranges Proposal Q-loop]) is that a `Range[T]` is the same: the compiler loops over it itself, and the standard library also gives it `Iterable[T]` so a function that takes any `Iterable[T]` accepts a range.
+Arrays are checked first. If the collection is an array, the array loop from the [For-Each Proposal] is used and neither trait is called. The recommended answer in the [Ranges Proposal] ([Ranges Proposal Q-loop]) is that a `Range[T]` is the same: the compiler loops over it itself, and the standard library also gives it `Iterable` so a function that takes any `Iterable[Item = T]` accepts a range.
 
 ### Part C: Standard library implementations
 
@@ -149,22 +156,22 @@ These go in `stdlib/stdlib.krb`, as the existing trait impls for primitives do (
 
 Every row waits on the proposal named in it. The list impl is the first and the only one that needs nothing else.
 
-An `Iterator[T]` is itself loopable if it implements `Iterable[T]` by returning itself ([Q-iterator-is-iterable]). The standard library should not have to write that out for each iterator.
+An `Iterator` is itself loopable if it implements `Iterable` by returning itself ([Q-iterator-is-iterable]). The standard library should not have to write that out for each iterator.
 
 ### Implementation Plan
 
-This plan is preliminary. It depends on the order in [ROADMAP.md](../../ROADMAP.md): generic traits (L3), enums Part C (L4), For-Each Part A and Ranges (L6) come first.
+This plan is preliminary. It depends on the order in [ROADMAP.md](../../ROADMAP.md): generic traits (L3), associated types (L3a), enums Part C (L4), For-Each Part A and Ranges (L6) come first.
 
 #### Part 1: The traits in the standard library
 
-- Add `Iterator[T]` and `Iterable[T]` to `stdlib/stdlib.krb`, next to `Display` and the others. Needs a trait with a type parameter ([Generic Traits Proposal] Parts 1 and 2) and `Option[T]` ([Enums Proposal] Part C).
+- Add `Iterator` and `Iterable` to `stdlib/stdlib.krb`, next to `Display` and the others. Needs a trait with an associated type ([Associated Types Proposal] Parts 1 to 3, and a bound on one if [Q-item-bounds] says yes) and `Option[T]` ([Enums Proposal] Part C).
 - Whether the names are in scope without an import is the same question as for the traits already there.
 
 #### Part 2: Type checker
 
-- In a for-each loop, if the collection is not an array, look for an `Iterable[T]` impl on its type. The binding gets `T`.
+- In a for-each loop, if the collection is not an array, look for an `Iterable` impl on its type. The binding gets its `Item`.
 - The error for a type with no impl, per [Q-error-wording].
-- A user's impl of the trait is checked like any trait impl: `next` must have the signature in the trait, with `T` filled in.
+- A user's impl of the trait is checked like any trait impl: `next` must have the signature in the trait, with `Self::Item` replaced by the impl's `Item`.
 
 #### Part 3: Compiler
 
@@ -190,13 +197,14 @@ This plan is preliminary. It depends on the order in [ROADMAP.md](../../ROADMAP.
 
 - [For-Each Proposal] — gives the loop. Part C of it moves here.
 - [Ranges Proposal] — gives `a..b` and the `Range[T]` type, and asks whether the loop over one needs these traits ([Ranges Proposal Q-loop]).
-- [Generic Traits Proposal] — needed to declare `Iterator[T]` and to write `impl Iterator[i64] for Countdown`. Its `Iterator` examples are the first use of a generic trait.
-- [Generic Trait Methods Proposal] — `map`, `filter` and `fold` declared on a trait have type parameters of their own (`fun map[U](self, f: fun (T) => U)`), which a trait method can not have yet.
+- [Associated Types Proposal] — needed to declare `Iterator` with `type Item`, and `Iterable` with its `Item` and `Iter`. The first user of an associated type. [Q-item-bounds] there matters for `Iterable`.
+- [Generic Traits Proposal] — built. `Iterator` does not use it, since each type has one item type. It is the reason a type with a parameter, such as `From[f64]`, can have several impls, and `Iterator` does not.
+- [Generic Trait Methods Proposal] — `map`, `filter` and `fold` declared on a trait have type parameters of their own (`fun map[U](self, f: fun (Self::Item) => U)`), which a trait method can not have yet.
 - [Enums Proposal] — needed for `Option[T]`, the type `next` returns.
 - [Pattern Matching Proposal] — the loop's test for `None` is the same test as a `match` arm.
-- [Collection Methods Proposal] — methods like `map` and `filter` can be written once on `Iterator[T]`. Whether to wait for them is [Q-methods-here].
+- [Collection Methods Proposal] — methods like `map` and `filter` can be written once on `Iterator`. Whether to wait for them is [Q-methods-here].
 - [Primitive Impls Proposal] — the list and string impls are standard library impls of the kind it built.
-- [Trait Types Proposal] — a function that takes any `Iterable[i64]` is a trait type, and so is the sketched return type of `iter` ([Q-iter-type]). It needs the generic trait question in the [Generic Traits Proposal] to be answered.
+- [Trait Types Proposal] — a function that takes any `Iterable[Item = i64]` is a trait type, and so is `Iterator[Item = T]` as the return type of `iter` ([Q-iter-type]). A trait with an associated type used as a type has to say what the type is.
 - [Map Proposal], [Set Proposal] and [String Encoding Proposal] — give the item types for those rows.
 - [Tooling Data Proposal] and [Debugger Proposal] — the iterator is a hidden local, with no name.
 - [Mut Proposal] — a list iterator that reads the length on each `next` call, as [For-Each Proposal Q-mutation] describes, only matters if the list can change during the loop. A read only loop over the list ([Mut Proposal Q-for-each]) removes that case for the common loop.
@@ -216,7 +224,9 @@ A test is an `.argv` file: the arguments for `krb`, one per line. The program it
 ```kirby
 struct Countdown { pub var left: i64; }
 
-impl Iterator[i64] for Countdown {
+impl Iterator for Countdown {
+  type Item = i64;
+
   pub fun next(self): Option[i64] {
     if (self.left == 0) { return Option::None; }
 
@@ -225,8 +235,11 @@ impl Iterator[i64] for Countdown {
   }
 }
 
-impl Iterable[i64] for Countdown {
-  pub fun iter(self): Iterator[i64] = self;
+impl Iterable for Countdown {
+  type Item = i64;
+  type Iter = Countdown;
+
+  pub fun iter(self): Countdown = self;
 }
 
 fun main(): unit {
@@ -242,7 +255,7 @@ Prints `3`, `2`, `1`. (This test needs [Q-two-traits] and [Q-iterator-is-iterabl
 
 ##### NEW: tests/run/iterators/for_each_iterable_collection.krb
 
-A struct that holds a list and implements `Iterable[string]` by returning a separate iterator struct with its own position. Two loops over the same value, one inside the other, print all pairs, which shows that each loop has its own position.
+A struct that holds a list and implements `Iterable` (with `type Item = string;`) by returning a separate iterator struct with its own position. Two loops over the same value, one inside the other, print all pairs, which shows that each loop has its own position.
 
 ###### Expected Outcome
 
@@ -268,7 +281,7 @@ for (name in names) {
 
 ###### Expected Outcome
 
-Prints `a`, `b`, going through `Iterable[string]` for a list ([Q-list-iterator]).
+Prints `a`, `b`, going through `Iterable` for a list ([Q-list-iterator]).
 
 ##### NEW: tests/run/iterators/next_after_end.krb
 
@@ -294,9 +307,17 @@ fun main(): unit {
 
 Does not compile. The error names `Point` and the trait, as [Q-error-wording] decides.
 
+##### NEW: tests/run/errors/iterator_implemented_twice.krb
+
+`impl Iterator for Countdown` written twice, the second with `type Item = string;`.
+
+###### Expected Outcome
+
+A compile error, `'Countdown' already implements 'Iterator'.`, as for any trait with no parameters. A loop over a type never has two item types.
+
 ##### NEW: tests/run/errors/iterator_next_wrong_return.krb
 
-An `impl Iterator[i64]` whose `next` returns `i64` instead of `Option[i64]`.
+An `impl Iterator` with `type Item = i64;` whose `next` returns `i64` instead of `Option[i64]`.
 
 ###### Expected Outcome
 
@@ -310,7 +331,7 @@ Does not compile. The error is the existing one for a trait method whose signatu
 
 **Status:** Open
 
-The [For-Each Proposal] sketched two. Options: (a) Two traits, `Iterator[T]` and `Iterable[T]`, as in Part A. A collection and its walk are separate values, so a list can be looped many times at once. More to write: a collection needs a second struct for its position. (b) One trait, `Iterator[T]`, and the loop calls `next` on the value itself. A type can only be walked once at a time, since it holds its own place, and a loop over a list would have to change the list or copy it. Least to write. (c) One trait, `Iterable[T]`, with a `next` method on the type itself. Same limits as (b) under another name, and is what the [For-Each Proposal] listed as its option (b).
+The [For-Each Proposal] sketched two. Options: (a) Two traits, `Iterator` and `Iterable`, as in Part A. A collection and its walk are separate values, so a list can be looped many times at once. More to write: a collection needs a second struct for its position. (b) One trait, `Iterator`, and the loop calls `next` on the value itself. A type can only be walked once at a time, since it holds its own place, and a loop over a list would have to change the list or copy it. Least to write. (c) One trait, `Iterable`, with a `next` method on the type itself. Same limits as (b) under another name, and is what the [For-Each Proposal] listed as its option (b).
 
 (a) is the recommendation. It is the only one where looping over a collection does not change the collection. It is the cost of a small second struct, and [Q-iterator-is-iterable] removes that cost for types that are only a walk.
 
@@ -320,14 +341,13 @@ The [For-Each Proposal] sketched two. Options: (a) Two traits, `Iterator[T]` and
 
 **Status:** Open
 
-Each collection has its own iterator struct, and `Iterable[T]` has to name it somehow. Options:
+Each collection has its own iterator struct, and `Iterable` has to name it somehow. Options:
 
-- A trait used as a type, `fun iter(self): Iterator[T];`, as Part A sketches. The shortest to write. It needs the [Trait Types Proposal], with generic traits allowed as types.
-- A second parameter on the trait, `trait Iterable[T, I: Iterator[T]] { fun iter(self): I; }`. It needs only generic traits, with a bound that uses another parameter. Every use of `Iterable` has to name the iterator type too.
-- An associated type, which is a type each impl picks. The [Associated Types Proposal] adds them.
-- `fun iter(self): impl Iterator[T];`, where each impl picks a type and callers don't name it. This is an associated type with another spelling ([Q-spelling]).
+- An associated type with a bound, `type Iter: Iterator[Item = Self::Item];` and `fun iter(self): Self::Iter;`, as Part A sketches. Each impl picks its walk, and generic code can call `next` on it. It needs a bound on an associated type ([Q-item-bounds]). Rust does this: `trait IntoIterator { type Item; type IntoIter: Iterator<Item = Self::Item>; ... }` (checked with rustc 1.97.0: `trait Many { type Item; type Walker: Walk<Item = Self::Item>; fn walker(&self) -> Self::Walker; }` and a function `fn count<M: Many>(m: &M)` compile).
+- A trait used as a type, `fun iter(self): Iterator[Item = T];`. The shortest to write. It needs the [Trait Types Proposal], with a trait that has an associated type allowed as a type.
+- A second parameter on the trait, `trait Iterable[T, I: Iterator[Item = T]] { fun iter(self): I; }`. It needs no associated type on `Iterable`, but every function over `Iterable` has to name the iterator type too: in Rust, `fn count<T, W: Walk<T>, M: Many<T, W>>(m: &M)` against `fn count<M: Many>(m: &M)`.
 
-No recommendation yet. It depends on the [Associated Types Proposal]. The `iter` signatures in this document follow the first option until this is answered.
+The recommendation is the first. It does not wait for the [Trait Types Proposal], and the functions that use `Iterable` stay short. It waits for [Q-item-bounds], and that question's recommendation is changed to match.
 
 ### **Q:** Is an iterator itself loopable?
 
@@ -335,7 +355,7 @@ No recommendation yet. It depends on the [Associated Types Proposal]. The `iter`
 
 **Status:** Open
 
-With two traits, `for (x in countdown)` works only if `Countdown` also implements `Iterable`, as in the first test above, by returning `self`. Options: (a) Write it out for every iterator. Nothing special in the compiler. (b) A blanket impl in the standard library, `impl[T, I: Iterator[T]] Iterable[T] for I`. Needs generic impls over a bound, which the [Generic Traits Proposal] does not yet design. (c) The loop accepts either: it uses `Iterable` if the type has it, and `Iterator` if not.
+With two traits, `for (x in countdown)` works only if `Countdown` also implements `Iterable`, as in the first test above, by returning `self`. Options: (a) Write it out for every iterator. Nothing special in the compiler. (b) A blanket impl in the standard library, `impl[I: Iterator] Iterable for I { type Item = I::Item; type Iter = I; pub fun iter(self): I = self; }`. An impl for a type parameter is not built, and neither proposal designs it yet ([Associated Types Proposal] has a test for it). With a trait parameter the same impl is not possible when the trait has no parameter of its own (Rust `error[E0207]`); with an associated type it is. It also overlaps with a user's own `impl Iterable for Countdown`, so a type could not have both. (c) The loop accepts either: it uses `Iterable` if the type has it, and `Iterator` if not.
 
 (b) is the best fit and (a) is the way to start. (c) puts a second rule in the compiler for what a blanket impl would do in the library.
 
@@ -349,15 +369,25 @@ Options: (a) `None` every time. Easy to rely on, and the type has to remember it
 
 (a) is the recommendation, written in the docs as a rule for implementors. The loop is safe under all three.
 
+### **Q:** Is the item type an associated type or a parameter?
+
+<!-- [Q-item-or-parameter]: #q-is-the-item-type-an-associated-type-or-a-parameter -->
+
+**Status:** Answered
+
+Rust's `Iterator` has `type Item`, and a type with two impls is `error[E0119]: conflicting implementations of trait Iterator for type C` (checked with rustc 1.97.0). Java's `Iterable<T>` is a parameter, and a class cannot implement `Iterable<Integer>` and `Iterable<String>` (`error: repeated interface`). With a parameter, a function over any iterator needs two type parameters, a blanket impl `impl[I: Iterator] Iterable for I` is not possible (Rust `error[E0207]`), and a type can implement `Iterator[i64]` and `Iterator[string]` together, which makes `for (x in X)` ambiguous. The [Associated Types Proposal] has the details.
+
+#### Answer
+
+An associated type: `trait Iterator { type Item; ... }`. Decided 2026-12-12. A type has one `Iterator` impl and one `Item`, so a loop never has an ambiguous item type. This replaces the question "Can one type implement `Iterator` for more than one item type?", which only a parameter raises.
+
 ### **Q:** Can one type implement `Iterator` for more than one item type?
 
 <!-- [Q-one-impl]: #q-can-one-type-implement-iterator-for-more-than-one-item-type -->
 
-**Status:** Open. The [Generic Traits Proposal] allows it, so the loop needs a rule.
+**Status:** Answered
 
-`impl Iterator[i64] for X` and `impl Iterator[string] for X` together make `for (x in X)` ambiguous. "Can one type implement the same trait with different arguments?" in the [Generic Traits Proposal] is answered: yes, when the arguments differ. A call such as `x.next()` is then an error unless the expected type picks the impl (`Iterator::[i64].next(x)` always works), so the loop needs a rule or an error.
-
-The recommendation is to follow that answer, and to make a loop over such a type an error that asks for a type annotation on the binding.
+No. `Iterator` has no parameter, so a second `impl Iterator for X` is the error that any trait without parameters gives today (`tests/run/generic_traits/trait_implemented_with_same_arguments_twice_errors.krb` is the case with parameters). It follows from [Q-item-or-parameter].
 
 ### **Q:** How does a list iterator read the list?
 
@@ -373,7 +403,7 @@ A list can change while it is read ([For-Each Proposal Q-mutation]). A list iter
 
 **Status:** Open
 
-Options: (a) No. Arrays keep the compiler's counter loop. Faster, and does not need `Option` for the most common case. (b) Yes, and the compiler's loop is an optimization that gives the same answer. Then an array can be passed where an `Iterable[T]` is wanted.
+Options: (a) No. Arrays keep the compiler's counter loop. Faster, and does not need `Option` for the most common case. (b) Yes, and the compiler's loop is an optimization that gives the same answer. Then an array can be passed where an `Iterable` is wanted.
 
 (a) is the recommendation to start. (b) is needed later if a function should take "anything loopable" and be called with an array ([Trait Types Proposal]).
 
@@ -411,7 +441,7 @@ These are both technical and non-technical terms used throughout the proposal.
 - **Iterator**: Something that gives the items of a collection one at a time and remembers where it is.
 - **Iterable**: Something that can start a walk over its items. A list is iterable, and the walk it starts is an iterator.
 - **Trait**: A named set of methods a type promises to have.
-- **Generic trait**: A trait with type parameters of its own, like `Iterator[T]`.
+- **Associated type**: A type a trait names and each impl picks, like `Item` in `Iterator`.
 - **Hidden local**: A variable the compiler makes for itself that the program can not name.
 - **`Option[T]`**: A value that is either `Some(item)` or `None`.
 - **Blanket impl**: One impl that covers every type that meets a condition.
@@ -431,6 +461,7 @@ These are both technical and non-technical terms used throughout the proposal.
 [Generic Traits Proposal]: ../generic-traits/PROPOSAL.md
 [Associated Types Proposal]: ../associated-types/PROPOSAL.md
 [Generic Trait Methods Proposal]: ../generic-trait-methods/PROPOSAL.md
+[Q-item-bounds]: ../associated-types/PROPOSAL.md#q-can-an-associated-type-have-a-bound-or-a-default
 [Enums Proposal]: ../enums/PROPOSAL.md
 [Pattern Matching Proposal]: ../pattern-matching/PROPOSAL.md
 [Collection Methods Proposal]: ../collection-methods/PROPOSAL.md
@@ -461,6 +492,7 @@ These are both technical and non-technical terms used throughout the proposal.
 [Q-iterator-is-iterable]: #q-is-an-iterator-itself-loopable
 [Q-after-end]: #q-what-does-next-give-after-the-end
 [Q-one-impl]: #q-can-one-type-implement-iterator-for-more-than-one-item-type
+[Q-item-or-parameter]: #q-is-the-item-type-an-associated-type-or-a-parameter
 [Q-list-iterator]: #q-how-does-a-list-iterator-read-the-list
 [Q-array-impl]: #q-should-arrays-use-the-traits-too
 [Q-error-wording]: #q-what-is-the-error-for-a-type-that-is-not-loopable
