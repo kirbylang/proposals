@@ -105,7 +105,7 @@ trait Iterable {
 }
 ```
 
-`Iterator` uses an associated type and not a parameter (decided 2026-12-12; [Q-item-or-parameter]). A type has one `Item`, so a type has one `Iterator` impl, and `for (x in X)` has one item type. The `Iterable` trait is a sketch. Its `type Iter: Iterator[Item = Self::Item];` needs a bound on an associated type, which is [Q-item-bounds] in the [Associated Types Proposal].
+`Iterator` uses an associated type and not a parameter (decided 2026-12-12; [Q-item-or-parameter]). A type has one `Item`, so a type has one `Iterator` impl, and `for (x in X)` has one item type. The `Iterable` trait is a sketch. Its `type Iter: Iterator[Item = Self::Item];` is a bound on an associated type, which the [Associated Types Proposal] allows ([Q-item-bounds], decided 2026-12-12).
 
 - `next` gives the next item as `Some(item)`, or `None` when there are no more. After it has given `None`, calling it again is allowed and should keep giving `None` ([Q-after-end]).
 - `next` changes the value it is called on, since the iterator has to remember where it is. In Kirby a struct's fields can be assigned in a method (see `tests/run/set_property_struct.krb`), so a struct with a position field works.
@@ -164,7 +164,7 @@ This plan is preliminary. It depends on the order in [ROADMAP.md](../../ROADMAP.
 
 #### Part 1: The traits in the standard library
 
-- Add `Iterator` and `Iterable` to `stdlib/stdlib.krb`, next to `Display` and the others. Needs a trait with an associated type ([Associated Types Proposal] Parts 1 to 3, and a bound on one if [Q-item-bounds] says yes) and `Option[T]` ([Enums Proposal] Part C).
+- Add `Iterator` and `Iterable` to `stdlib/stdlib.krb`, next to `Display` and the others. Needs a trait with an associated type ([Associated Types Proposal] Parts 1 to 3, with bounds on one) and `Option[T]` ([Enums Proposal] Part C).
 - Whether the names are in scope without an import is the same question as for the traits already there.
 
 #### Part 2: Type checker
@@ -197,7 +197,7 @@ This plan is preliminary. It depends on the order in [ROADMAP.md](../../ROADMAP.
 
 - [For-Each Proposal] — gives the loop. Part C of it moves here.
 - [Ranges Proposal] — gives `a..b` and the `Range[T]` type, and asks whether the loop over one needs these traits ([Ranges Proposal Q-loop]).
-- [Associated Types Proposal] — needed to declare `Iterator` with `type Item`, and `Iterable` with its `Item` and `Iter`. The first user of an associated type. [Q-item-bounds] there matters for `Iterable`.
+- [Associated Types Proposal] — needed to declare `Iterator` with `type Item`, and `Iterable` with its `Item` and `Iter`. The first user of an associated type. Its bounds on an associated type ([Q-item-bounds]) are what `Iterable` uses.
 - [Generic Traits Proposal] — built. `Iterator` does not use it, since each type has one item type. It is the reason a type with a parameter, such as `From[f64]`, can have several impls, and `Iterator` does not.
 - [Generic Trait Methods Proposal] — `map`, `filter` and `fold` declared on a trait have type parameters of their own (`fun map[U](self, f: fun (Self::Item) => U)`), which a trait method can not have yet.
 - [Enums Proposal] — needed for `Option[T]`, the type `next` returns.
@@ -347,7 +347,7 @@ Each collection has its own iterator struct, and `Iterable` has to name it someh
 - A trait used as a type, `fun iter(self): Iterator[Item = T];`. The shortest to write. It needs the [Trait Types Proposal], with a trait that has an associated type allowed as a type.
 - A second parameter on the trait, `trait Iterable[T, I: Iterator[Item = T]] { fun iter(self): I; }`. It needs no associated type on `Iterable`, but every function over `Iterable` has to name the iterator type too: in Rust, `fn count<T, W: Walk<T>, M: Many<T, W>>(m: &M)` against `fn count<M: Many>(m: &M)`.
 
-The recommendation is the first. It does not wait for the [Trait Types Proposal], and the functions that use `Iterable` stay short. It waits for [Q-item-bounds], and that question's recommendation is changed to match.
+The recommendation is the first. It does not wait for the [Trait Types Proposal], and the functions that use `Iterable` stay short. It needs a bound on an associated type, which [Q-item-bounds] allows.
 
 ### **Q:** Is an iterator itself loopable?
 

@@ -116,6 +116,7 @@ What this proposal covers:
 - Filling it in an impl: `type Item = i64;`
 - Naming it in a trait's signatures, `Self::Item`, and in generic code,
   `I::Item`
+- A bound on an associated type: `type Item: Display;`
 - Pinning it in a bound: `I: Source[Item = i64]`
 - A trait with both parameters and associated types: `Add[Rhs]` with
   `type Output;`
@@ -123,8 +124,7 @@ What this proposal covers:
 The following is intentionally left out of scope for this proposal:
 
 - A `where` clause, for conditions between two types. See [Q-where].
-- Defaults for an associated type. Bounds on one (`type Item: Display;`) are
-  [Q-item-bounds].
+- Defaults for an associated type ([Q-item-bounds]).
 - Changing `Iterator`, `Iterable` or the operator traits. Those proposals
   decide how they use this one: the [Iterator Trait Proposal] first.
 - Trait types (a trait name where a type is expected). See the [Trait Types Proposal].
@@ -148,6 +148,10 @@ The parts are in the order they can be built. Each is its own patch.
 
 - The trait `Type` gets a list of associated type names, next to its parameter
   names and methods.
+- A declaration can have bounds, `type Item: Display;` or
+  `type Iter: Iterator[Item = Self::Item];`, written as a parameter's bounds
+  are. An impl's type must meet them, and generic code can use them on
+  `I::Item`. A named argument can use `Self::Item`.
 - An impl must fill every name, once. A missing one and an extra one are
   errors, worded like the existing missing-method errors.
 - `Self::Item` in a method signature inside the trait stays unresolved. In an
@@ -187,7 +191,7 @@ The parts are in the order they can be built. Each is its own patch.
 
 - [Generic Traits Proposal] — built first. Its question "Does a generic trait
   need something other than parameters?" is answered by this proposal.
-- [Iterator Trait Proposal] — the first user. `Iterator` has `type Item` ([Q-item-or-parameter]), and what `iter` returns ([Q-iter-type]) needs a bound on an associated type ([Q-item-bounds]).
+- [Iterator Trait Proposal] — the first user. `Iterator` has `type Item` ([Q-item-or-parameter]), and what `iter` returns ([Q-iter-type]) uses a bound on an associated type ([Q-item-bounds], decided).
 - [Trait Types Proposal] — a trait with an associated type used as a type has to
   say what the type is, as Rust requires (`&dyn Src` is `error[E0191]: the value
   of the associated type Item in Src must be specified`).
@@ -297,6 +301,31 @@ Compiles. Any type that implements `Walk` has `describe`. (The same impl with a
 trait parameter in `Walk` and no parameter in `Describe` is the error shown in
 the problem statement.) Whether a blanket impl is allowed at all is decided in
 the [Iterator Trait Proposal] ([Q-iterator-is-iterable]).
+
+##### NEW: tests/run/associated_types/associated_type_bound.krb
+
+```kirby
+trait Shown {
+  type Item: Display;
+  fun get(self): Self::Item;
+}
+
+fun show[S: Shown](s: S): string = s.get().to_string();
+```
+
+With an impl whose `type Item = i64;`.
+
+###### Expected Outcome
+
+Compiles and runs. `to_string` is found through the bound on `Item`.
+
+##### NEW: tests/run/associated_types/associated_type_bound_not_met_errors.krb
+
+The same trait, with an impl whose `type Item = Point;` and no `Display` for `Point`.
+
+###### Expected Outcome
+
+A compile error that says `Point` does not implement `Display`, required by `Item` of `Shown`.
 
 ##### NEW: tests/run/associated_types/associated_type_missing_in_impl_errors.krb
 
@@ -427,7 +456,7 @@ changing anything written before.
 
 <!-- [Q-item-bounds]: #q-can-an-associated-type-have-a-bound-or-a-default -->
 
-**Status:** Open
+**Status:** Answered
 
 Rust allows `type Item: Display;` (a bound the impl's type must meet, so
 generic code can call `to_string` on `I::Item`) and Swift allows
@@ -441,11 +470,17 @@ Options: no bounds in this proposal, and add them later; or allow
 call `next` on the walk `iter` returns. Without bounds, `Iterable` has to
 return a trait type or take a second parameter ([Q-iter-type]).
 
-Recommendation: allow them, in Part 2, with the same bound syntax as a
-parameter, `type Iter: Iterator[Item = Self::Item];`. A default is still not
-needed. An `I: Source` function that needs to print the item can say
+An `I: Source` function that needs to print the item can say
 `I: Source[Item = i64]`, or take a second parameter `T: Display` with
-`I: Source[Item = T]`.
+`I: Source[Item = T]`, but only a bound on the declaration lets `Iterable` name
+its walk.
+
+#### Answer
+
+Bounds are allowed, in Part 2, with the same syntax as a parameter's bounds:
+`type Iter: Iterator[Item = Self::Item];`. Decided 2026-12-12. A default is not
+part of this proposal, since Rust has not stabilized it either (`error[E0658]:
+associated type defaults are unstable`, checked with rustc 1.97.0).
 
 ### **Q:** Should Kirby get a `where` clause?
 
