@@ -219,7 +219,7 @@ enum Option[T] {
 - Part C depends entirely on the [Generic Types Proposal]. It is listed here so Parts A and B are designed so it can follow.
 - A `match` on an enum of `never`, such as `Maybe[never]`, may or may not have to cover the variant that holds it ([Q-never-match]). `never` is built ([Never Type Proposal]), and a variant built from a `never` value should be `never` itself ([Q-literals]).
 - Once `Option[T]` exists, the natives that the changelog lists as pending it (`@argv`, `@prompt`, `@stdin`, `@str_index_of`) could be given types.
-- Part C also removes `nil` ([Q-option-nil]). `@argv`, `@prompt` and `@stdin` return an `Option[T]` where they return `nil` today, and `@is_nil` is removed. `unit` loses its `Display` impl at the same time ([Q-unit-methods]). C code has to be able to build an `Option` for this, which bears on [Q-option-home].
+- Part C also removes `nil` ([Q-option-nil]). `@argv`, `@prompt` and `@stdin` return an `Option[T]` where they return `nil` today, and `@is_nil` is removed. `unit` loses its `Display` impl at the same time ([Q-unit-methods]). C code has to be able to build an `Option` for this, which [Q-option-home] leaves for when the first native needs one.
 - The sketch lists `Err` before `Ok` in `Result`, where Rust lists `Ok` first. The order only matters to a program if the enum has numbers ([Q-discriminants]).
 
 ### Goals and Non Goals
@@ -279,10 +279,21 @@ This plan is preliminary. It names the parts of the code that are expected to ch
 
 #### Part 5: Enums with type parameters (C)
 
-- Type parameters on an enum declaration, and type arguments where an enum type is written.
-- The type substitution helper in the [Generic Types Proposal] (3.6) handles enum types, the same as struct types.
+Part C is built in two series. The first gives a program `Option[T]` to write and use. The second changes the language and the natives to use it.
+
+First series:
+
+- The generic fields of a struct type (the parameter count, the parameters with their bounds, and the declaration an instance such as `Box[f64]` comes from with its type arguments) move into one part that the struct data and the enum data both hold, as they both hold the part for methods and trait impls. This changes no behavior. Swift does it with a base declaration that struct, enum and class share, and Rust with a separate `Generics` value that any item can have. Neither copies the fields into each kind.
+- Type parameters on an enum declaration, with bounds as on a struct, and type arguments where an enum type is written. The error that an enum takes no type arguments goes, and the tests that expect it change.
+- The type substitution helper in the [Generic Types Proposal] (3.6) and each walker over a type's arguments handle enum types, the same as struct types. A walker that misses the enum gives a wrong answer and no error.
+- A variant is built with its type argument taken from its values or from where it is used. `Option::None` has no value, so it needs the expected type.
+- `Option[T]` is declared in `stdlib/stdlib.krb` ([Q-option-home]).
+
+Second series:
+
 - The checker's rule for `??` accepts an `Option[T]` on the left when the right side is a `T`, and the compiler tests for `None` where it tests for `nil` today.
-- `@argv`, `@prompt` and `@stdin` get signatures that return an `Option[T]`.
+- `Result[T, E]` is declared in `stdlib/stdlib.krb`, with the uses in the [Result Proposal].
+- `@argv`, `@prompt` and `@stdin` get signatures that return an `Option[T]`. This needs C to build an `Option` ([Q-option-home]).
 - `nil`, `@is_nil` and `impl Display for unit` are removed. `@println(());` writes `()`.
 
 #### Part 6: Docs and tooling
@@ -314,7 +325,7 @@ This plan is preliminary. It names the parts of the code that are expected to ch
 - [Collection Methods Proposal] — methods that look something up, like finding an item, are natural users of `Option[T]`.
 - [String Interpolation Proposal] — an enum can be interpolated when it implements `Display`, the same rule as printing it ([Q-print]).
 - [Never Type Proposal] — Closed. `never` fits where any type is expected, and a literal with a `never` value in it is `never` ([Q-literals]). How a `match` on an enum of `never` is covered moved here from that proposal ([Q-never-match]).
-- [Result Proposal] — designs how `Result[T, E]` is used: which natives return it, the `?` operator, and the error type. It needs natives written in C to create an `Option` or a `Result`, which favors option (b) or (c) of [Q-option-home].
+- [Result Proposal] — designs how `Result[T, E]` is used: which natives return it, the `?` operator, and the error type. Natives written in C that create an `Option` or a `Result` need a way for C to build a value of a declared enum, which [Q-option-home] leaves for when the first one is written.
 - [Map Proposal] — `@map_get` returns an `Option[V]`.
 - [For-Each Proposal] — `in` has the same reserved word question as `enum` ([Q-keyword-in]).
 - [Iterator Trait Proposal] — an iterator's `next()` returns an `Option[T]`, so it needs Part C.
@@ -828,9 +839,15 @@ The call is the syntax that [Q-constructor] asks about for tuple structs, which 
 
 <!-- [Q-option-home]: #q-where-do-option-and-result-live -->
 
-**Status:** Open
+**Status:** Answered
 
 Options: (Natives that return an `Option` or a `Result`, as the [Result Proposal] asks for, need C code to build one, which counts against (a).) (a) In `stdlib/stdlib.krb`, as ordinary Kirby enums. That file holds only `Date` today and runs before user code. It is simple and visible. But it puts `Option` and `Result` in every program's set of global names (the [String Interpolation Proposal] had the same worry about a `StringBuilder`, and chose a native instead), and native functions written in C would have to build a value of an enum declared in Kirby. (b) Built into the compiler, the way `Display`, `Eq`, `Ord`, and `Default` are already built in. C code can then create them, so natives could return `Option`. More C to write, and more to keep in step with Kirby's own rules. (c) Start with (a) for use in Kirby code, and give the natives an `Option` later once a way to build one from C is decided.
+
+#### Answer
+
+(a), for code written in Kirby. `Option[T]` and `Result[T, E]` are ordinary enums declared in `stdlib/stdlib.krb`, as `Display` and `Eq` are, and a program uses them with no import. A program that declares its own `Option` gets `Already declared in this scope.`, as it does today for `Date`.
+
+A native written in C that returns one is a separate step, and is not decided. It needs a way for C to build a value of a declared enum, and the first native that returns an `Option` or a `Result` is when that way is chosen ([Result Proposal], Part 1). Until then `Option[T]` is used from Kirby code only.
 
 ### **Q:** How does `Option[T]` relate to `nil`?
 

@@ -166,7 +166,7 @@ This plan is preliminary. It names the parts of the code that are expected to ch
 
 #### Part 1: Natives create a `Result`
 
-- A native in C needs to build an `Ok` or an `Err`. That is the question the [Enums Proposal] leaves open in [Q-option-home]. Option (b) there, a built-in `Option` and `Result` that C code can create, is what this proposal needs. Option (a), enums written in `stdlib.krb`, would need a way for C to build a value of a Kirby declared enum.
+- A native in C needs to build an `Ok` or an `Err`. `Option` and `Result` are enums declared in `stdlib.krb` ([Q-option-home]), so C needs a way to build a value of a Kirby declared enum. That way is not designed, and this Part is where it is chosen.
 - Native signatures (`src/native_signatures.c`) are parsed from text such as `fun (string) => i64`. They would need to parse `Result[i64, string]`.
 
 #### Part 2: Scanner and parser
@@ -198,7 +198,7 @@ This plan is preliminary. It names the parts of the code that are expected to ch
 
 ### Related Proposals
 
-- [Enums Proposal] — defines `Result[T, E]` and `Option[T]`. This proposal needs natives to create them ([Q-option-home]) and uses `Option` for `@getenv`. Variant order (`Err` before `Ok` in the sketch) only matters to a program if the enum has numbers ([Q-discriminants]).
+- [Enums Proposal] — defines `Result[T, E]` and `Option[T]`. Natives need a way for C to create them, which is chosen with the first native that returns one ([Q-option-home]) and uses `Option` for `@getenv`. Variant order (`Err` before `Ok` in the sketch) only matters to a program if the enum has numbers ([Q-discriminants]).
 - [Never Type Proposal] — Closed. `never` is built. It is the error type of a result that cannot fail, `Result[i64, never]`, and the type of `?` leaving the function. How a `match` on such a result is covered is open, in the Enums proposal ([Q-never-match]). A shorthand `T ! E` for `Result[T, E]` was mentioned by the owner as a possible later addition and is not decided.
 - [Generic Types Proposal] — `Result[T, E]` needs generic enums. 10.9 there covers enum types in substitution.
 - [Pattern Matching Proposal] — the way to take a `Result` apart, and the model for how `?` compiles.
