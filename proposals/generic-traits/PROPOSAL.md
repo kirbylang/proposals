@@ -13,8 +13,8 @@ designs these. The [For-Each Proposal] sketches `trait Iterator[T]` and says it
 depends on them, and the [Enums Proposal] and [Collection Methods Proposal] need
 methods on generic types.
 
-This is a skeleton. It records what the code does today and the questions that
-must be answered before it is built. It does not yet choose a design.
+Parts 1 to 4 below are built. The problem statement describes the code before
+they were. Two questions stay open: trait types and associated types.
 
 ---
 
@@ -98,8 +98,7 @@ written. Methods that need only a bound on the item, such as `join` and
 
 ## Proposed Changes
 
-No design is chosen yet. This section lists what the design has to cover, so the
-questions below can be answered one at a time.
+This section lists what the design covers and the order it was built in.
 
 ### Goals and Non Goals
 
@@ -124,7 +123,10 @@ The following is intentionally left out of scope for this proposal:
 
 ### Implementation Plan
 
-The parts below are in the order they can be built. Each is its own patch.
+The parts below are in the order they were built. Each is one or more patches.
+At run time a method is stored under the trait's name with its arguments, as
+`Source[i64].next`. A generic impl, a primitive impl and a bound that leaves
+the arguments open fall back to `Source.next`.
 
 #### Part 1: Parse the parameters
 
@@ -133,6 +135,10 @@ The parts below are in the order they can be built. Each is its own patch.
   that lists, arrays and tuples already take, as `impl[T: Display] Display for
   Box[T]`.
 - A bound with arguments: `T: Iterator[f64]` ([Q-bound-syntax]).
+- A call that names the trait's arguments, `Source::[i64].next(c)`. The `::`
+  matches the enum variant and library prefix syntax, and the brackets match
+  every other place a type argument is written. Rust needs `Source::<i64>::next`
+  because its type arguments follow the name.
 
 #### Part 2: A trait keeps its parameters
 
@@ -146,11 +152,14 @@ The parts below are in the order they can be built. Each is its own patch.
 - Remove `Trait implementations on generic structs aren't supported yet.` The
   struct's parameters are in scope inside the impl, as they are for a plain
   impl today.
-- `typeStructImplementsTrait` has to answer for `Box[f64]` as well as `Box`
-  ([Q-impl-match]).
-- A type may have several impls of one generic trait when their arguments
-  differ. Two impls with the same arguments are an error, as two impls of a
-  plain trait are today ([Q-same-trait-twice]).
+- A generic struct has one impl of a trait, for every argument, with the bounds
+  on the impl block. `Box[f64]` implements the trait when `Box[T]` does and the
+  bounds hold ([Q-impl-match]).
+- A struct or enum may have several impls of one generic trait when their
+  arguments differ. Two impls with the same arguments are an error, as two
+  impls of a plain trait are today ([Q-same-trait-twice]). A generic struct
+  has one impl only, and lists, arrays, tuples and primitives still have one
+  impl of a trait.
 
 #### Part 4: Bounds and calls
 
@@ -162,7 +171,10 @@ The parts below are in the order they can be built. Each is its own patch.
 - A call on a value whose type has several impls of the trait picks the impl
   from the argument types or from the type the result is used as. If neither
   decides, the call is an error that names the impls, and
-  `Source[i64].next(counter)` always works ([Q-same-trait-twice]).
+  `Source::[i64].next(counter)` always works ([Q-same-trait-twice]).
+- A type with several impls of a trait cannot fill a bound that leaves the
+  arguments open, such as `S: Source[T]`, because a generic body cannot pick
+  the impl when it runs. It can fill `S: Source[i64]`.
 
 ## Impacts
 
@@ -198,7 +210,7 @@ How do we know the implemented proposal works?
 
 #### E2E Tests
 
-##### NEW: tests/run/generic_traits/trait_with_parameter.krb
+##### NEW: tests/run/generic_traits/trait_with_type_parameter.krb
 
 ```kirby
 trait Source[T] {
@@ -264,25 +276,25 @@ fun main(): unit {
   let s: string = c.next();
   @println(n);
   @println(s);
-  @println(Source[i64].next(c));
+  @println(Source::[i64].next(c));
 }
 ```
 
 ###### Expected Outcome
 
 Prints `7`, `a` and `7`. The expected type of each `let` picks the impl, and
-`Source[i64].next(c)` names it.
+`Source::[i64].next(c)` names it.
 
-##### NEW: tests/run/errors/generic_trait_ambiguous_call.krb
+##### NEW: tests/run/generic_traits/trait_implemented_with_two_arguments_ambiguous_call_errors.krb
 
 The same two impls, then `let x = c.next();`.
 
 ###### Expected Outcome
 
-A compile error that says the call could use `Source[i64]` or `Source[string]`
-and shows the qualified call. The exact text is chosen when the test is written.
+A compile error that says `Counter` implements `Source[i64]` and `Source[string]`
+and shows the qualified call.
 
-##### NEW: tests/run/errors/generic_trait_same_arguments_twice.krb
+##### NEW: tests/run/generic_traits/trait_implemented_with_same_arguments_twice_errors.krb
 
 `impl Source[i64] for Counter` written twice.
 
@@ -290,7 +302,7 @@ and shows the qualified call. The exact text is chosen when the test is written.
 
 A compile error, as for a plain trait implemented twice.
 
-##### NEW: tests/run/errors/generic_trait_wrong_argument_count.krb
+##### NEW: tests/run/generic_traits/impl_trait_without_arguments_errors.krb
 
 ```kirby
 trait Source[T] {
@@ -307,16 +319,18 @@ impl Source for Counter {
 ###### Expected Outcome
 
 A compile error that says `Source` takes 1 type parameter and none were given.
-The exact text is chosen when the test is written.
 
 ## Questions
 
 ### **Q:** How is a trait's argument written in an impl and in a bound?
 
-**Status:** Open. The header of an impl on a generic struct is decided: see [Q-impl-bounds].
+**Status:** Answered
 
-`impl Source[i64] for Counter` and `I: Source[i64]` are the obvious forms, as in
-Rust. The existing `impl Box[T]` already puts the parameters after the name.
+`impl Source[i64] for Counter` and `I: Source[i64]`, as in Rust. A call that
+names the arguments is written `Source::[i64].next(c)`. Type arguments appear
+only in type positions elsewhere in Kirby, and `::` is used only for enum
+variants and library prefixes, so `Source::[i64]` joins the two. Rust writes
+`<Counter as Source<i64>>::next(&c)` or `Source::<i64>::next(&c)`. The existing `impl Box[T]` already puts the parameters after the name.
 
 Lists, arrays and tuples write the parameters and their bounds right after
 `impl`, as in `impl[T: Display] Describe for [T]`. A struct's plain impl
@@ -327,7 +341,12 @@ arguments are written in the impl and in a bound.
 
 ### **Q:** Does `Box[f64]` implement a trait when `Box[T]` does?
 
-**Status:** Open
+**Status:** Answered
+
+Option (a). A generic struct has one impl of a trait, for every argument, and
+the bounds are on the impl block. A second impl of the same trait for the same
+generic struct with other arguments is an error. Option (b) is not built.
+The question below is how bounds are written.
 
 `typeStructImplementsTrait` takes a type and a trait name. A generic struct's
 impl is written once for all arguments, but it may be written only for some
@@ -351,7 +370,7 @@ A call such as `c.next()` is resolved like this:
 - If they do not, the call is an error that names the impls, as a call to a
   method that two traits both give a type already is (`Named.label(value)`).
 - A call that names the trait and its arguments always works:
-  `Source[i64].next(c)`.
+  `Source::[i64].next(c)`.
 
 Rust does the same (checked with rustc 1.97.0): `let n: i64 = c.next();`
 compiles when `C` implements both `Source<i64>` and `Source<String>`, a bare
@@ -360,12 +379,12 @@ compiles when `C` implements both `Source<i64>` and `Source<String>`, a bare
 bans a type conforming to one protocol twice
 ([SE-0143](https://github.com/apple/swift-evolution/blob/master/proposals/0143-conditional-conformances.md)).
 
-What counts as two impls that overlap, such as `impl[T] Source[T] for Box[T]`
-with `impl Source[i64] for Box[i64]`, is part of [Q-impl-match].
+Two impls that overlap, such as `impl[T] Source[T] for Box[T]` with
+`impl Source[i64] for Box[i64]`, are an error ([Q-impl-match]).
 
-Today a trait is implemented once per type, and the methods are stored under the
-trait's name, so the impl for each set of arguments needs its own name in the
-compiled code.
+The methods of each impl are stored under the trait's name with its arguments,
+as `Source[i64].next`, so each set of arguments has its own name in the compiled
+code.
 
 ### **Q:** Does a trait impl on a generic struct keep taking its bounds from the struct?
 

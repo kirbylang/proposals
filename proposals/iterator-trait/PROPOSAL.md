@@ -43,7 +43,7 @@ A loop over a collection is [designed][For-Each Proposal] for arrays first, and 
 Three things are missing today, and the first two are other proposals:
 
 - **The loop.** `for (x in y)` is a syntax error. The [For-Each Proposal] adds it for arrays.
-- **A trait with a type parameter.** The traits in `stdlib/stdlib.krb` (`Display`, `Eq`, `Ord`, `Default`, `Add` and the other operators) have no type parameters. `docs/TYPES.md` says `impl Trait for` a generic struct is not supported yet. The [Generic Traits Proposal] designs both.
+- **A trait with a type parameter.** The traits in `stdlib/stdlib.krb` (`Display`, `Eq`, `Ord`, `Default`, `Add` and the other operators) have no type parameters. The [Generic Traits Proposal] designs both, and its Parts 1 to 4 are built, so a trait with a type parameter and `impl Trait for` a generic struct now work.
 - **`Option[T]`.** A step-by-step source has to say "no more items". `nil` is not a typed answer, and the [Enums Proposal] Part C adds `Option[T]` for this.
 
 Without the trait, the only loopable things are the ones the compiler knows by name. Every new collection (the [Map Proposal], the strings in the [String Encoding Proposal], a user's own list type) would need its own case in the compiler.
@@ -355,7 +355,7 @@ Options: (a) `None` every time. Easy to rely on, and the type has to remember it
 
 **Status:** Open. The [Generic Traits Proposal] allows it, so the loop needs a rule.
 
-`impl Iterator[i64] for X` and `impl Iterator[string] for X` together make `for (x in X)` ambiguous. "Can one type implement the same trait with different arguments?" in the [Generic Traits Proposal] is answered: yes, when the arguments differ. A call such as `x.next()` is then an error unless the expected type picks the impl, so the loop needs a rule or an error.
+`impl Iterator[i64] for X` and `impl Iterator[string] for X` together make `for (x in X)` ambiguous. "Can one type implement the same trait with different arguments?" in the [Generic Traits Proposal] is answered: yes, when the arguments differ. A call such as `x.next()` is then an error unless the expected type picks the impl (`Iterator::[i64].next(x)` always works), so the loop needs a rule or an error.
 
 The recommendation is to follow that answer, and to make a loop over such a type an error that asks for a type annotation on the binding.
 
