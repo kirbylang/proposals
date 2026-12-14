@@ -80,6 +80,7 @@ What this proposal covers:
 
 - A rule for which failures are a `Result` and which stop the program
 - Which natives return a `Result` or an `Option`
+- A sibling that returns a `Result` or an `Option` for each function that stops the program on a bad position, a bad number or an empty list (Part E)
 - A `?` operator that returns an `Err` to the caller early
 - What the error type is for natives and for user code
 
@@ -98,6 +99,13 @@ A failure should be a `Result` when the program can not know in advance that it 
 
 This is the rule Rust uses, and it keeps `Result` out of every array read.
 
+Update (2026-12-13): "a mistake in the program" is not by itself a reason to give a program no way to ask first. A position can come from a user and a number can come from a file, so the program can not always know in advance. Rust offers both forms for each of these: `v[i]` and `v.get(i)`, `a + b` and `a.checked_add(b)`, `x as u8` and `u8::try_from(x)`. So there are two tiers:
+
+- A failure that depends on the outside world changes the function in place to return a `Result` or an `Option` (Part B).
+- A failure that is a mistake in the program keeps its function, which stops the program, and gets a sibling that does not stop (Part E). `@assert`, `@panic` and `@exit` have no sibling, because stopping is their job.
+
+The names follow what the sibling returns. A sibling that returns a `Result` starts with `try_`, as Rust's `try_from` does. A sibling that returns an `Option` has a plain name: `get`, `first`, `last`, `pop`, `index_of`.
+
 ### Part B: Natives that can fail
 
 Under the rule, these natives change. Signatures are written in the style of `src/native_signatures.c`:
@@ -109,11 +117,17 @@ Under the rule, these natives change. Signatures are written in the style of `sr
 | `@read_file_to_string`              | `fun (string) => string`       | `fun (string) => Result[string, string]`       |
 | `@write_string_to_file`             | `fun (string, string) => unit` | `fun (string, string) => Result[unit, string]` |
 | `@getenv`                           | `fun (string) => string`       | `fun (string) => Option[string]`               |
+| `@setenv`                           | `fun (string, string) => unit` | `fun (string, string) => Result[unit, string]` |
+| `@str_index_of`                     | `fun (string, string) => i64`  | `fun (string, string) => Option[i64]`          |
+| `@list_index_of`                    | `fun ([T], T) => i64`          | `fun ([T], T) => Option[i64]`                  |
+| `@list_pop`                         | `fun ([T]) => T`               | `fun ([T]) => Option[T]`                       |
 | `@str_from_bytes`, `@str_from_code` | see the [Strings Proposal]     | `Result[string, string]`                       |
 
 - `Err` holds the message the native prints today, so no information is lost. What type that is, for natives and for user code, is [Q-error-type]. This table assumes `string`. `@parse_int("12x")` gives `Err("expected a whole number but got \"12x\"")`.
 - `@getenv` returns an `Option` because a missing variable is a normal answer and not an error.
-- `@argv`, `@prompt` and `@stdin` are already waiting for `Option[T]` (`docs/TYPES.md`) and are covered by the [Enums Proposal]. `@str_index_of` returns `-1` when there is no match and does not need one.
+- `@argv`, `@prompt` and `@stdin` are already waiting for `Option[T]` (`docs/TYPES.md`) and are covered by the [Enums Proposal]. An input that is too long is [Q-input-limit].
+- `@str_index_of`, `@list_index_of` and the `index_of` method on lists return `Option[i64]`. They return `-1` for no match today, which is a number that nothing makes a program check. Run on `8fcbf73d`, `v[v.index_of(99) + 1]` on `[10, 20, 30]` prints `10` and no error, because `-1 + 1` is a valid position. `-1` also reaches `slice` and `remove`, which stop the program with a message about `-1`. Nothing in the repository's tests, examples or book uses the result as anything but a printed value, and `contains` is the only caller (`self.index_of(item) >= 0`, which becomes `is_some()`). `list.find` already returns an `Option[T]`. A prototype of `@str_index_of` returning an `Option[i64]` cost about 25 to 40 ns more per call in 2,000,000 calls on a release build, which was about 0.07s in a loop that took 0.2s, and about 0.03s of that is the name lookup that [Q-option-home] already plans to remove.
+- `@list_pop` and the `pop` method return `Option[T]`, as Rust's `Vec::pop` does. An empty list is a normal state for a program that uses a list as a stack, and it stops the program today (`Cannot pop empty list.`).
 
 How this change reaches existing programs is [Q-native-migration].
 
@@ -160,7 +174,42 @@ fun read_number(path: string): Result[i64, string] {
 
 As built ([PR #279]), checked on `c7a95039`: the methods are written in snake case, as `is_ok`, `is_err`, `unwrap` and `unwrap_err`. `unwrap` stops with `Trying to unwrap Result::Err`, not with the error text. `unwrap_or` is not built on `Result`, and `Result` has no `Display` or `Eq` impl, so it can't be printed or compared with `==`. `Option` has `unwrap_or`.
 
+Update (2026-12-13): `Result` also gets `expect(message)`, which stops with `message` for an `Err`, as `Option` has. It is how a call site that used to stop the program keeps doing so, and a test can say why the call should not fail: `@parse_int(text).expect("the quantity is a whole number")`. `unwrap()` is the shorter form for a script that does not care. `expect_err(message)` is its pair for an `Ok`.
+
 `unwrap()` is how a script that does not care about failure can still use the new signatures in one word. The exact spelling depends on how generic `impl` blocks are written in the [Generic Types Proposal].
+
+### Part E: Functions that stop the program, and their siblings
+
+Each of these stops the program today. Each was run on `8fcbf73d`, and each message is the one the stopping function prints:
+
+| Stops the program today                              | Message                                                            |
+| ---------------------------------------------------- | ------------------------------------------------------------------ |
+| `v[10]` on a list of 3                               | `Array index out of bounds.`                                       |
+| `v.remove(i)`, `v.insert(i, x)` with a bad position  | `index -1 out of bounds. list length: 3`                           |
+| `slice` on a list, an array or a string              | `function @str_slice expects argument 3 to be between 0 and 5 but got -1.` |
+| `a + 1` past the largest `i64`                       | `Integer overflow: 9223372036854775807 + 1 doesn't fit in i64, ...` |
+| `a / 0`, `a % 0`                                     | `function / expects argument 1 to be a non-zero number but got 0.` |
+| `@sqrt(-1.0)`                                        | `function @sqrt expects argument 1 to be a non-negative number but got -1.` |
+| `@pow(0.0, -1.0)`                                    | `function @pow can't raise 0 to a negative power (-1).`            |
+
+Each keeps its name and its behavior. Each gets a sibling:
+
+| Function                            | Sibling                                                                                   | Returns                                       |
+| ----------------------------------- | ----------------------------------------------------------------------------------------- | --------------------------------------------- |
+| `v[i]`                              | `v.get(i)`                                                                                | `Option[T]`                                   |
+| (none)                              | `v.first()`, `v.last()`                                                                   | `Option[T]`                                   |
+| `v.remove(i)`                       | `v.try_remove(i)`                                                                         | `Result[T, string]`                           |
+| `v.insert(i, x)`                    | `v.try_insert(i, x)`                                                                      | `Result[unit, string]`                        |
+| `slice` on a list or an array       | `try_slice(start, end)`                                                                   | `Result[[T], string]`                         |
+| `slice` on a string                 | `try_slice(start, end)`                                                                   | `Result[string, string]`                      |
+| `+` `-` `*` `/` `%` on a number kind | `checked_add`, `checked_sub`, `checked_mul`, `checked_div`, `checked_mod` ([Q-checked-names]) | `Option[T]` for that number kind              |
+| `@sqrt`, `@pow`                     | `@try_sqrt`, `@try_pow`                                                                   | `Result[f64, string]`                         |
+
+The `Err` holds the message the stopping function would have printed. Calling the stopping function is the same as calling its sibling and then `expect`. A cast `x as u8` that is out of range has the same shape (`u8::try_from(x)`), but it needs a conversion trait that does not exist, so it is left out.
+
+Not given a sibling, because the caller controls the argument and checks it with one comparison: `@rand_between` with the minimum above the maximum, `@str_repeat` with a negative count, and a `@str_replace` result that is too large. This can change if programs turn out to need them.
+
+`"héllo".slice(0, 2)` returns half of the `é` and prints `h�` today (run on `8fcbf73d`). `try_slice` has the same question as `slice`, and it is the [String Encoding Proposal]'s ([Q-boundary]), not this one's.
 
 ### Implementation Plan
 
@@ -299,11 +348,15 @@ Options: (a) `string`. The native error text goes in as it is, and a program can
 
 <!-- [Q-native-migration]: #q-do-the-natives-change-in-place-or-get-new-names -->
 
-**Status:** Open
+**Status:** Answered
 
 Options: (a) Change the signatures in place. One name per job, and every call site must be updated. The changelog has precedent for this kind of change: `@parse_number` was replaced by `@parse_int` and `@parse_float`, and `@len` by `@str_len` and `@arr_len`. (b) Add new names, such as `@try_parse_int`, and keep the old ones. Nothing breaks, and the language keeps two names for each job, one of which stops the program. (c) Change in place and add `unwrap()` so the old behavior is one word away.
 
 (c) is the recommendation. It takes the break once and gives a short migration.
+
+#### Answer
+
+(c), with `expect` as well as `unwrap` (Part D). A call site that used to stop the program on failure now ends in `unwrap()` or `expect(message)`. In a test, `expect` is used with a message that says why the call should not fail, when that shows what the test is about. A test is written as the code a person would write, not as a call whose result is thrown away. This is for the natives in Part B, which change in place. The functions in Part E keep their names.
 
 ### **Q:** Is it `expr?` or `try expr`?
 
@@ -344,6 +397,26 @@ Options: (a) They must be the same type. Easy to check and to read, and a functi
 A script's statements are not in a function that returns a `Result`. Options: (a) A compile error, as in Part C. (b) The script ends with the error text and exit code 70, the same as an uncaught failure does today. (c) Same as (b), but only in a `main` function, which is where a script's statements now live ([Top-Level Declarations Proposal]).
 
 (b) matches what failures do today, and makes a short script easy to write. (a) is the safest start.
+
+### **Q:** What do `@stdin` and `@prompt` do when the input is too long?
+
+<!-- [Q-input-limit]: #q-what-do-stdin-and-prompt-do-when-the-input-is-too-long -->
+
+**Status:** Open
+
+Both read at most `MAX_INPUT_BYTES`. Past that, `@stdin` prints `stdin() exceeded maximum length.` and `@prompt` prints `input() exceeded maximum length.` and stops the program (checked in `src/native.c`). The input comes from outside the program, so Part A puts it in Part B. But `@prompt` already returns an `Option[string]` for end of input, and a `Result[Option[string], string]` is awkward to write for a case this rare. Options: (a) `@stdin(): Result[string, string]` and `@prompt(message): Result[Option[string], string]`. Every reader unwraps. (b) Keep both as they are, and add `@try_stdin` and `@try_prompt` that return the `Result`, as Part E does. (c) Leave them. A limit that big is a resource limit and not a result of the program's logic.
+
+(b) is the recommendation. The common call stays short.
+
+### **Q:** What are the number operator siblings called?
+
+<!-- [Q-checked-names]: #q-what-are-the-number-operator-siblings-called -->
+
+**Status:** Open
+
+Part A names a sibling by what it returns: `try_` for a `Result` and a plain name for an `Option`. A number operator sibling returns an `Option` (the only failure is "no answer"), so it has a plain name. Options: (a) `checked_add`, as Rust has it. (b) `add_checked`, which sorts next to `add`. (c) Return a `Result` and call it `try_add`, so the message says which operation overflowed.
+
+(a) is the recommendation. A reader coming from Rust knows it.
 
 ## Glossary
 
@@ -398,6 +471,9 @@ These are both technical and non-technical terms used throughout the proposal.
 
 [Q-error-type]: #q-what-is-the-error-type
 [Q-native-migration]: #q-do-the-natives-change-in-place-or-get-new-names
+[Q-input-limit]: #q-what-do-stdin-and-prompt-do-when-the-input-is-too-long
+[Q-checked-names]: #q-what-are-the-number-operator-siblings-called
+[Q-boundary]: ../string-encoding/PROPOSAL.md#q-should-a-position-inside-a-character-be-an-error-or-round-to-the-nearest-start
 [Q-try-syntax]: #q-is-it-expr-or-try-expr
 [Q-try-mismatch]: #q-must-the-error-types-match
 [Q-try-option]: #q-does-the-early-return-operator-work-on-option-too

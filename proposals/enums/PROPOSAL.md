@@ -873,10 +873,9 @@ The [Primitive Impls Proposal] gave `unit` its impls. Today `to_string` is `"nil
 
 #### Answer
 
-`unit` will have no `Display`. It keeps `Eq`, `Ord` and `Default`, as in Rust.
-`@println(());` will write `()`. This happens in Part C, when `nil` is removed.
-Until then nothing changes. `$"{()}"` stays an error, because Kirby has no
-separate debug formatting.
+Update (2026-12-13): `unit` keeps its `Display`, which writes `()` and not `nil`. It also keeps `Eq`, `Ord` and `Default`. This replaces the earlier answer below, which removed `Display` and made `@println(());` a special case. `@println(());` and `$"{()}"` follow from the impl and need no exception. This happens in Part C, when `nil` is removed. Until then nothing changes.
+
+Earlier answer, replaced: `unit` will have no `Display`. It keeps `Eq`, `Ord` and `Default`, as in Rust. `@println(());` will write `()`. Until `nil` is removed nothing changes. `$"{()}"` stays an error, because Kirby has no separate debug formatting.
 
 ### **Q:** How does an enum value print?
 

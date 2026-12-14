@@ -287,6 +287,10 @@ Proposal] 4.7). The answer above chose (a) to avoid that lookup. Whether to keep
 the order, or build the methods first and let monomorphization make their calls
 direct later, is not decided.
 
+#### Update (2026-12-13)
+
+`index_of` returns `Option[i64]` and not `-1` for no match, and `contains` is `self.index_of(item).is_some()`. A `-1` is a number a program can use without checking, and `v[v.index_of(x) + 1]` prints a wrong item with no error. The code block above shows the method as it was built. The change, and `pop`, `get`, `first` and `last`, are in the [Result Proposal] (Parts B and E).
+
 #### Update (2026-12-12)
 
 The methods were built first. `join`, `contains` and `index_of` on lists and arrays
@@ -488,6 +492,7 @@ proposal.
 [Q-printing]: ../tuples/PROPOSAL.md#q-how-does-a-tuple-become-text
 [Default In Place Proposal]: ../default-in-place/PROPOSAL.md
 [Enums Proposal]: ../enums/PROPOSAL.md
+[Result Proposal]: ../result/PROPOSAL.md
 [Ordering Proposal]: ../ordering/PROPOSAL.md
 [Strings Proposal]: ../strings/PROPOSAL.md
 [Q-compare]: ../strings/PROPOSAL.md#q-is-string-ordering-an-operator-rule-or-an-ord-impl

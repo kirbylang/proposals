@@ -117,7 +117,8 @@ Checked at `from_commit` ([Appendix A]):
    `exit()` calls: 17 in `asserts.c` (the argument checks), 16 in `native.c`
    (one is `@exit` itself), one in `native_signatures.c` for a built-in
    signature that does not parse, and 17 for running out of memory.
-   `@list_pop` on an empty list, `@getenv("UNSET")`, `@panic`, `@assert`, a
+   `@list_pop` on an empty list, `@getenv("UNSET")` (both return an `Option` under the
+   [Result Proposal], so a test needs another example), `@panic`, `@assert`, a
    missing file, and `@argv("x")` all end the process with exit code 70.
    `@argv("x")` even passes the type checker, because `@argv` has no
    signature. ([A.2]) Two natives do not exit but return after reporting:
@@ -2334,6 +2335,7 @@ These are both technical and non technical terms used throughout the proposal.
 [Top-Level Declarations Proposal]: ../top-level-declarations/PROPOSAL.md
 [Modules Proposal]: ../modules/PROPOSAL.md
 [Tooling Data Proposal]: ../tooling-support-data/PROPOSAL.md
+[Result Proposal]: ../result/PROPOSAL.md
 [Debugger Proposal]: ../debugger/PROPOSAL.md
 [Testing Proposal]: ../testing/PROPOSAL.md
 [Projects Proposal]: ../projects/PROPOSAL.md
