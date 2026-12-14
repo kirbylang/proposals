@@ -158,6 +158,8 @@ fun read_number(path: string): Result[i64, string] {
 - `unwrapOr(default)`, which gives the `default` for an `Err`
 - `unwrap()`, which stops the program with the error text for an `Err`
 
+As built ([PR #279]), checked on `c7a95039`: the methods are written in snake case, as `is_ok`, `is_err`, `unwrap` and `unwrap_err`. `unwrap` stops with `Trying to unwrap Result::Err`, not with the error text. `unwrap_or` is not built on `Result`, and `Result` has no `Display` or `Eq` impl, so it can't be printed or compared with `==`. `Option` has `unwrap_or`.
+
 `unwrap()` is how a script that does not care about failure can still use the new signatures in one word. The exact spelling depends on how generic `impl` blocks are written in the [Generic Types Proposal].
 
 ### Implementation Plan
@@ -166,7 +168,7 @@ This plan is preliminary. It names the parts of the code that are expected to ch
 
 #### Part 1: Natives create a `Result`
 
-- A native in C needs to build an `Ok` or an `Err`. `Option` and `Result` are enums declared in `stdlib.krb` ([Q-option-home]), so C needs a way to build a value of a Kirby declared enum. That way is not designed, and this Part is where it is chosen.
+- A native in C needs to build an `Ok` or an `Err`. `Option` and `Result` are enums declared in `stdlib.krb` ([Q-option-home]), so C needs a way to build a value of a Kirby declared enum. That way is built for `Option` as `stdlibVariant` in `src/native.c`, which finds the enum by name on every call ([Q-option-home]). No native returns a `Result` yet, so this Part is not built.
 - Native signatures (`src/native_signatures.c`) are parsed from text such as `fun (string) => i64`. They would need to parse `Result[i64, string]`.
 
 #### Part 2: Scanner and parser
@@ -387,6 +389,8 @@ These are both technical and non-technical terms used throughout the proposal.
 [Q-invalid-input]: ../string-encoding/PROPOSAL.md#q-where-is-invalid-utf-8-rejected-and-how
 
 <!-- External -->
+
+[PR #279]: https://github.com/kirbylang/kirbylang/pull/279
 
 [Issue #39]: https://github.com/kirbylang/kirbylang/issues/39
 

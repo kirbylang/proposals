@@ -2,7 +2,7 @@
 status: Draft
 category: feature
 created: 2026-09-20
-from_commit: 9726657a
+from_commit: 8fcbf73d
 ---
 
 # Proposal: Enums
@@ -99,9 +99,9 @@ enum Result[T, E] {
 }
 ```
 
-None of this works today. Verified against a clean build of `from_commit`, `enum Enum { A, B, C }` reports `Error at 'enum': Expect ';' after expression.` and then `Error at '}': Expect expression.`
+Verified against a clean build of `9726657a`, before Part A was built, `enum Enum { A, B, C }` reports `Error at 'enum': Expect ';' after expression.` and then `Error at '}': Expect expression.`
 
-Several things that already exist shape the design. Each was verified:
+Several things that existed shape the design. Each was verified against `9726657a`; two have changed since (`enum` is now reserved, and `@argv`, `@prompt` and `@stdin` are typed):
 
 - **`enum` is a valid variable name.** `var enum = 1;` works. No `.krb` file in the repository uses it.
 - **Declarations are top level only.** A `struct`, `impl`, `trait`, or `type` inside a function or block is a compile error: `'struct', 'impl', 'trait', and 'type' are declarations and can only appear at the top level.` The check is in `declaration()` in `src/parser.c`.
@@ -214,12 +214,16 @@ enum Option[T] {
 ```
 
 - Type parameters are written in square brackets, as for generic structs (`Struct[T]`), which the checker accepts since [PR #169].
+- Built in [PR #275] (the generic type information that structs and enums share) and [PR #276] (type parameters on enums, with bounds, and `Option::None` taking its type from where it is used). Verified on `8fcbf73d`.
 - `Option[T]` and `Result[T, E]` are the two the sketch names. Where they are defined is [Q-option-home], and how `Option[T]` relates to `nil` is [Q-option-nil]. How `Result` is used, which natives return it, and the `?` operator are in the [Result Proposal].
-- `??` accepts an `Option[T]` on the left and a `T` on the right, and gives a `T`: `None` takes the right side. This is the answer to [Q-option-nil].
-- Part C depends entirely on the [Generic Types Proposal]. It is listed here so Parts A and B are designed so it can follow.
+- `??` accepts an `Option[T]` on the left and a `T` on the right, and gives a `T`: `None` takes the right side. This is the answer to [Q-option-nil]. Built in [PR #277] with no new instruction: the compiler uses the instructions it has. Not built: `??` is still accepted when the left side can never be `nil` or `None`. That is to be an error, and goes in with the removal of `nil`.
+- `Option[T]` is built in [PR #277], and `Result[T, E]` in [PR #279]. Both are declared at the end of `stdlib/stdlib.krb`. `Option` has `is_none`, `is_some`, `unwrap`, `expect`, `unwrap_or`, `unwrap_or_else` and `map`, which this proposal did not list. `Result` has `is_ok`, `is_err`, `unwrap` and `unwrap_err`. `Option` prints, as `Some(1)`. `==` needs an `impl Eq` for the value type, as for any generic enum.
+- A variant with no values takes its type from where it is used. [PR #280] passes that expected type into `if` branches, `match` arms and the last line of a block. [PR #282] types it from the other items when nothing else gives a type: the other arguments of a generic call, the fields of a generic struct literal, the items of a list, and the other branch of an `if`/`else` or the other arms of a `match`, including nested ones. `[Option::None, Option::Some(1)]` needs no type. If nothing in the group fixes the type, the error is still `Can't tell the type arguments of 'Option'.` A tuple is not included: its items have independent types, so `(Option::None, Option::Some(1))` is correctly an error. A group that fixes only one of two type arguments is not enough: `[Result::Ok(1), Result::Err("x")]` is `Can't tell the type arguments of 'Result'.`, and its hint suggests `Result[i64, i64]`, which is wrong for the error type. Neither is decided.
+- Part C is built on the [Generic Types Proposal].
 - A `match` on an enum of `never`, such as `Maybe[never]`, may or may not have to cover the variant that holds it ([Q-never-match]). `never` is built ([Never Type Proposal]), and a variant built from a `never` value should be `never` itself ([Q-literals]).
-- Once `Option[T]` exists, the natives that the changelog lists as pending it (`@argv`, `@prompt`, `@stdin`, `@str_index_of`) could be given types.
-- Part C also removes `nil` ([Q-option-nil]). `@argv`, `@prompt` and `@stdin` return an `Option[T]` where they return `nil` today, and `@is_nil` is removed. `unit` loses its `Display` impl at the same time ([Q-unit-methods]). C code has to be able to build an `Option` for this, which [Q-option-home] leaves for when the first native needs one.
+- The natives that the changelog listed as pending `Option[T]`: `@argv` returns an `Option[string]` ([PR #277]). `@prompt(message)` takes a string, `""` for no message, and returns an `Option[string]`, which is `None` when the input has ended and nothing was read. `@stdin()` takes no message and returns a `string`, empty when nothing was sent ([PR #281]). Both differ from the plan below, where each returned an `Option[T]` and took the message as optional. `@str_index_of` still returns `-1`.
+- Part C also removes `nil` ([Q-option-nil]). Not built: `nil`, `@is_nil`, `@println(nil)` (which prints `nil`) and the instruction that tests for `nil` all still exist. Still to do: remove `nil` and `@is_nil`, rename `OP_NIL` and `NIL_VAL` to `OP_UNIT` and `UNIT_VAL`, and print `unit` as `()`. [Q-unit-methods] says `unit` loses its `Display`, which differs from printing `()` and has to be settled. Natives other than `@argv` and `@prompt` that return `Option` or `Result` are not built either.
+- C builds an `Option` with `stdlibVariant` in `src/native.c`, which finds the enum by name on every call. Decided, not built: find `Option` and `Result` once and keep them, as Swift's `getOptionalDecl()` does ([Swift Optional lookup]). Natives that take an `Option` or a `Result` as an argument are not built.
 - The sketch lists `Err` before `Ok` in `Result`, where Rust lists `Ok` first. The order only matters to a program if the enum has numbers ([Q-discriminants]).
 
 ### Goals and Non Goals
@@ -281,20 +285,20 @@ This plan is preliminary. It names the parts of the code that are expected to ch
 
 Part C is built in two series. The first gives a program `Option[T]` to write and use. The second changes the language and the natives to use it.
 
-First series:
+First series (built: [PR #275], [PR #276], [PR #277]):
 
 - The generic fields of a struct type (the parameter count, the parameters with their bounds, and the declaration an instance such as `Box[f64]` comes from with its type arguments) move into one part that the struct data and the enum data both hold, as they both hold the part for methods and trait impls. This changes no behavior. Swift does it with a base declaration that struct, enum and class share, and Rust with a separate `Generics` value that any item can have. Neither copies the fields into each kind.
 - Type parameters on an enum declaration, with bounds as on a struct, and type arguments where an enum type is written. The error that an enum takes no type arguments goes, and the tests that expect it change.
 - The type substitution helper in the [Generic Types Proposal] (3.6) and each walker over a type's arguments handle enum types, the same as struct types. A walker that misses the enum gives a wrong answer and no error.
-- A variant is built with its type argument taken from its values or from where it is used. `Option::None` has no value, so it needs the expected type.
-- `Option[T]` is declared in `stdlib/stdlib.krb` ([Q-option-home]).
+- A variant is built with its type argument taken from its values or from where it is used. `Option::None` has no value, so it needs the expected type (built, [PR #276], [PR #280], [PR #282]).
+- `Option[T]` is declared in `stdlib/stdlib.krb` ([Q-option-home]). Built.
 
-Second series:
+Second series (partly built):
 
-- The checker's rule for `??` accepts an `Option[T]` on the left when the right side is a `T`, and the compiler tests for `None` where it tests for `nil` today.
-- `Result[T, E]` is declared in `stdlib/stdlib.krb`, with the uses in the [Result Proposal].
-- `@argv`, `@prompt` and `@stdin` get signatures that return an `Option[T]`. This needs C to build an `Option` ([Q-option-home]).
-- `nil`, `@is_nil` and `impl Display for unit` are removed. `@println(());` writes `()`.
+- Built ([PR #277]): the checker's rule for `??` accepts an `Option[T]` on the left when the right side is a `T`, and the compiler tests for `None` with the instructions it has.
+- Built ([PR #279]): `Result[T, E]` is declared in `stdlib/stdlib.krb`, with the uses in the [Result Proposal].
+- Built ([PR #277], [PR #281]): `@argv` returns an `Option[string]`, `@prompt` too, and `@stdin` a `string`. See Part C above for how this differs.
+- Not built: removing `nil`, `@is_nil` and `impl Display for unit`. After it, `@println(());` writes `()`.
 
 #### Part 6: Docs and tooling
 
@@ -702,12 +706,9 @@ Compile error that `Colors::Green` is not handled. Exit code 65. Needs the [Patt
 
 ##### NEW: tests/run/enums/enum_generic_option.krb
 
-```kirby
-enum Option[T] {
-  None,
-  Some(T),
-}
+The program uses the `Option` that `stdlib/stdlib.krb` declares. Declaring `enum Option[T]` in the test gives `Already declared in this scope.` ([Q-option-home]).
 
+```kirby
 fun main(): unit {
   let a: Option[f64] = Option::Some(1);
 
@@ -724,12 +725,9 @@ Prints `1`. Needs the [Pattern Matching Proposal] and the [Generic Types Proposa
 
 ##### NEW: tests/run/enums/enum_generic_wrong_type.krb
 
-```kirby
-enum Option[T] {
-  None,
-  Some(T),
-}
+The same applies: the test does not declare `Option`.
 
+```kirby
 fun main(): unit {
   let a: Option[string] = Option::Some(1);
 }
@@ -737,7 +735,7 @@ fun main(): unit {
 
 ###### Expected Outcome
 
-Compile error that `string` was expected and `i64` was given. Exit code 65. Needs the [Generic Types Proposal].
+Compile error that `string` was expected and `i64` was given. Exit code 65. Needs the [Generic Types Proposal]. Built, and the declaration clash is still there on `8fcbf73d`. The tests in the repository have different names.
 
 ## Questions
 
@@ -847,7 +845,7 @@ Options: (Natives that return an `Option` or a `Result`, as the [Result Proposal
 
 (a), for code written in Kirby. `Option[T]` and `Result[T, E]` are ordinary enums declared in `stdlib/stdlib.krb`, as `Display` and `Eq` are, and a program uses them with no import. A program that declares its own `Option` gets `Already declared in this scope.`, as it does today for `Date`.
 
-A native written in C that returns one is a separate step, and is not decided. It needs a way for C to build a value of a declared enum, and the first native that returns an `Option` or a `Result` is when that way is chosen ([Result Proposal], Part 1). Until then `Option[T]` is used from Kirby code only.
+As built ([PR #277]): a native written in C builds one with `stdlibVariant` in `src/native.c`, which looks the enum up by name in the globals on every call. `@argv` and `@prompt` use it. Decided, not built: look the enums up once and keep them, as Swift does ([Swift Optional lookup]). A native that takes an `Option` or a `Result` is not built.
 
 ### **Q:** How does `Option[T]` relate to `nil`?
 
@@ -862,6 +860,8 @@ Options: (a) Keep `nil` and `??` as they are. `Option[T]` is an ordinary enum ne
 #### Answer
 
 (b), and (c) is the intent. `??` works on an `Option[T]` as long as the right side is a `T`, and the result is a `T`. `nil` goes away once `Option[T]` exists, and removing it is part of Part C.
+
+As built: (b) is done ([PR #277]). (c) is not: `nil`, `@is_nil` and `OP_JUMP_IF_NOT_NIL` still exist.
 
 ### **Q:** What should `unit`'s trait methods return?
 
@@ -992,9 +992,11 @@ the number. (c) Yes, but such an enum cannot be cast.
 
 <!-- [Q-never-match]: #q-how-is-a-match-on-an-enum-of-never-covered -->
 
-**Status:** Open, depends on Part C
+**Status:** Open
 
-Moved here from the [Never Type Proposal] ([Q-generic-enums]), which was closed with it open. Kirby has no generic enums yet (`enum Maybe[T] {...}` is `Expect '{' before enum body.`), so it can't be tried. When they exist, a `match` on `Maybe[never]` has to decide whether the `Some` arm can be left out, because a `Some(never)` can't be built.
+Moved here from the [Never Type Proposal] ([Q-generic-enums]), which was closed with it open. Generic enums are built now, so it can be tried. A `match` on `Maybe[never]` has to decide whether the `Some` arm can be left out, because a `Some(never)` can't be built.
+
+Today it requires every arm (b): a `match` on `Option[never]` with only `None` reports `This match doesn't cover Option[never]::Some(_)`, and the same for `Err` on `Result[i64, never]`. Writing both arms is accepted. No decision has been made.
 
 Options: (a) Allow it, as Rust does. (b) Require every arm, as TypeScript does (TS2366).
 
@@ -1073,6 +1075,7 @@ These are both technical and non-technical terms used throughout the proposal.
 
 [Issue #39]: https://github.com/kirbylang/kirbylang/issues/39
 [Rust enum reference]: https://doc.rust-lang.org/reference/items/enumerations.html
+[Swift Optional lookup]: https://fuchsia.googlesource.com/third_party/swift/+/refs/tags/osx-passed/lib/AST/ASTContext.cpp
 [Swift raw value tests]: https://fuchsia.googlesource.com/third_party/swift/+/1862c95a58d6461091e849224696b3e35cd13dcf/test/Parse/enum.swift
 
 <!-- Questions -->
@@ -1095,3 +1098,10 @@ These are both technical and non-technical terms used throughout the proposal.
 [PR #169]: https://github.com/kirbylang/kirbylang/pull/169
 [PR #254]: https://github.com/kirbylang/kirbylang/pull/254
 [PR #265]: https://github.com/kirbylang/kirbylang/pull/265
+[PR #275]: https://github.com/kirbylang/kirbylang/pull/275
+[PR #276]: https://github.com/kirbylang/kirbylang/pull/276
+[PR #277]: https://github.com/kirbylang/kirbylang/pull/277
+[PR #279]: https://github.com/kirbylang/kirbylang/pull/279
+[PR #280]: https://github.com/kirbylang/kirbylang/pull/280
+[PR #281]: https://github.com/kirbylang/kirbylang/pull/281
+[PR #282]: https://github.com/kirbylang/kirbylang/pull/282
