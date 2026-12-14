@@ -271,6 +271,8 @@ Options: (a) The type checker and VM accept `<` on two strings directly, as they
 
 (a) first, and (b) later makes both true: the operator keeps working, and `string` also satisfies `Ord`.
 
+Update (2026-12-13): under the [Ordering Proposal] the `cmp` of (b) returns an `Ordering`, not an `i64`.
+
 Update (2026-12-12): lists, arrays ([PR #265]) and tuples of up to 8 items ([PR #268]) compare with `<` through their items' `Ord`, so a `string` with no `Ord` now stops more than a bare `<` (all checked on `main`):
 
 ```kirby
@@ -337,6 +339,7 @@ These are both technical and non-technical terms used throughout the proposal.
 [String Interpolation Proposal]: ../string-interpolation/PROPOSAL.md
 [Additional Native Functions Proposal]: ../additional-native-functions/PROPOSAL.md
 [Collection Methods Proposal]: ../collection-methods/PROPOSAL.md
+[Ordering Proposal]: ../ordering/PROPOSAL.md
 [PR #265]: https://github.com/kirbylang/kirbylang/pull/265
 [PR #268]: https://github.com/kirbylang/kirbylang/pull/268
 [Lists Proposal]: ../lists/PROPOSAL.md

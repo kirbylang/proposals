@@ -208,7 +208,8 @@ Type` block, the parser sets every method's visibility to public regardless
   outside; a non-`pub` plain-impl method reports `Method 'secret' is private to 'D'.`
 - **There are four built-in traits**, always in scope: `Display`, `Eq`, `Ord`,
   and `Default` (`typchkTypeEnvDefineBuiltinTraits`, `src/typecheck.c`).
-  `Ord` has `Eq` as a supertrait, and its `cmp` returns an `i64`.
+  `Ord` has `Eq` as a supertrait, and its `cmp` returns an `i64`. (Update
+  (2026-12-13): the [Ordering Proposal] changes it to return an `Ordering`.)
 - **Supertraits are enforced regardless of declaration order.** Implementing
   `Ord` for a type that does not also implement `Eq` is an error. On `main`:
 
@@ -1695,6 +1696,7 @@ just build                 # produces build/debug/krb
 [PR #266]: https://github.com/kirbylang/kirbylang/pull/266
 [PR #268]: https://github.com/kirbylang/kirbylang/pull/268
 [Collection Methods Proposal]: ../collection-methods/PROPOSAL.md
+[Ordering Proposal]: ../ordering/PROPOSAL.md
 [Q-tuple-traits]: ../collection-methods/PROPOSAL.md#q-should-a-tuple-implement-eq-ord-and-display
 [Default In Place Proposal]: ../default-in-place/PROPOSAL.md
 [Primitive Impls Proposal]: ../primitive-impls/PROPOSAL.md

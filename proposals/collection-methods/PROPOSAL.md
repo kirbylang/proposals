@@ -364,7 +364,7 @@ Update (2026-12-12): built in [PR #265], and it changed what a program does:
 - A list of items without `Eq` is an error in both: `Can't use '==' on [Cell]:
   Cell doesn't implement Eq.` and `Can't call 'contains' on [Cell]: Cell doesn't
   implement Eq, required by T.`
-- `<`, `>`, `<=`, `>=` and `cmp` work the same way with `Ord`.
+- `<`, `>`, `<=`, `>=` and `cmp` work the same way with `Ord`. (Update (2026-12-13): the [Ordering Proposal] makes `cmp` return an `Ordering`. A planned `sort_by` takes a `fun (T, T) => Ordering`.)
 - A tuple that holds a list or an array can be compared.
 - A list of tuples could not use `==`, `contains` or `index_of` until a tuple
   implemented `Eq` ([Q-tuple-traits]).
@@ -488,6 +488,7 @@ proposal.
 [Q-printing]: ../tuples/PROPOSAL.md#q-how-does-a-tuple-become-text
 [Default In Place Proposal]: ../default-in-place/PROPOSAL.md
 [Enums Proposal]: ../enums/PROPOSAL.md
+[Ordering Proposal]: ../ordering/PROPOSAL.md
 [Strings Proposal]: ../strings/PROPOSAL.md
 [Q-compare]: ../strings/PROPOSAL.md#q-is-string-ordering-an-operator-rule-or-an-ord-impl
 [Print Through Display Proposal]: ../print-through-display/PROPOSAL.md

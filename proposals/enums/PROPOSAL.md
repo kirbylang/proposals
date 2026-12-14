@@ -869,7 +869,7 @@ As built: (b) is done ([PR #277]). (c) is not: `nil`, `@is_nil` and `OP_JUMP_IF_
 
 **Status:** Answered
 
-The [Primitive Impls Proposal] gave `unit` its impls. Today `to_string` is `"nil"`, `equals` is `true`, `cmp` is `0` and `default` is `()`. Options: (a) keep all four. (b) keep only `Default`. (c) remove the impls. `$"{()}"` is rejected today, which (a) would suggest allowing. `unit` is not the empty tuple ([Q-unit-empty]).
+The [Primitive Impls Proposal] gave `unit` its impls. Today `to_string` is `"nil"`, `equals` is `true`, `cmp` is `0` and `default` is `()`. (Update (2026-12-13): the [Ordering Proposal] makes `cmp` return an `Ordering`, so `unit`'s `cmp` is `Ordering::Equal`.) Options: (a) keep all four. (b) keep only `Default`. (c) remove the impls. `$"{()}"` is rejected today, which (a) would suggest allowing. `unit` is not the empty tuple ([Q-unit-empty]).
 
 #### Answer
 
@@ -1046,6 +1046,7 @@ These are both technical and non-technical terms used throughout the proposal.
 [Modules Proposal]: ../modules/PROPOSAL.md
 [Debugger Proposal]: ../debugger/PROPOSAL.md
 [Collection Methods Proposal]: ../collection-methods/PROPOSAL.md
+[Ordering Proposal]: ../ordering/PROPOSAL.md
 [String Interpolation Proposal]: ../string-interpolation/PROPOSAL.md
 [Top-Level Declarations Proposal]: ../top-level-declarations/PROPOSAL.md
 [Result Proposal]: ../result/PROPOSAL.md

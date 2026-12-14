@@ -42,6 +42,7 @@ This is a high level view of the proposals and how they relate to each other.
 | 2     | [Associated Types]                                                        | generic-traits                                                                                           | Not started | `type Item;` in a trait, `type Item = i64;` in an impl, `I::Item`, and `Source[Item = i64]` in a bound. Draft                                        |
 | 2     | [Generic Trait Methods]                                                   | generic-types: type parameters, trait bounds                                                             | Not started | Trait method signatures with type parameters, such as `fun sort[T: Ord](items: [T]): unit;`. Works in an `impl` today                                |
 | 2     | [Tuple Structs]                                                           | tuples                                                                                                   | Ready       | Includes its patterns, `let Value(v) = x;`                                                                                                           |
+| 2     | [Ordering]                                                                | enums: plain variants                                                                                    | Ready       | `cmp` returns `Ordering::Less`, `Equal` or `Greater` and not an `i64`. Every `Ord` impl and 43 test files change. Draft                              |
 | 2     | [Pattern Matching]                                                        | destructuring: struct and array patterns; enums: plain variants                                          | Done        | [PR #251]. Patterns for the values in a variant came with Enums Part B ([PR #254])                       |
 | 2     | [Strings]                                                                 | string-encoding                                                                                          | Not started |                                                                                                                                                      |
 | 2     | [Destructuring]: [tuple patterns][de-tuple]                               | tuples                                                                                                   | Done        | [PR #219]                                                                                                                                            |
@@ -162,6 +163,7 @@ Not in a track, and can be built any time their needs are done:
 | [Match Alternatives]     | feature  | Not started |
 | [Match Guards]           | feature  | Not started |
 | [Never Type]             | feature  | Done        |
+| [Ordering]               | feature  | Not started |
 | [Pattern Matching]       | feature  | Done        |
 | [Pipeline]               | feature  | Not started |
 | [Primitive Impls]        | feature  | Done        |
@@ -303,6 +305,7 @@ proposal, and generic types doesn't reopen.
 [Pattern Matching]: ./proposals/pattern-matching/PROPOSAL.md
 [Match Guards]: ./proposals/match-guards/PROPOSAL.md
 [Never Type]: ./proposals/never-type/PROPOSAL.md
+[Ordering]: ./proposals/ordering/PROPOSAL.md
 [Match Alternatives]: ./proposals/match-alternatives/PROPOSAL.md
 [Binding Patterns]: ./proposals/binding-patterns/PROPOSAL.md
 [Q-binding-syntax]: ./proposals/binding-patterns/PROPOSAL.md#q-binding-syntax-how-is-a-name-written-for-the-whole-value

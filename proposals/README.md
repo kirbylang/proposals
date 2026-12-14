@@ -41,6 +41,7 @@ Grouped by category. See the [roadmap](/ROADMAP.md) for what each category means
 - [iterator-trait](/proposals/iterator-trait/PROPOSAL.md)
 - [list-literals](/proposals/list-literals/PROPOSAL.md)
 - [map](/proposals/map/PROPOSAL.md)
+- [ordering](/proposals/ordering/PROPOSAL.md)
 - [match-alternatives](/proposals/match-alternatives/PROPOSAL.md)
 - [match-guards](/proposals/match-guards/PROPOSAL.md)
 - [range-patterns](/proposals/range-patterns/PROPOSAL.md)

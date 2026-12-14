@@ -218,7 +218,7 @@ A range gets a small set of methods in an `impl Range[T]` block in `stdlib/stdli
 | `contains(self, x)`  | `bool`  | whether `x` is in the range, respecting `inclusive`       |
 | `is_empty(self)`     | `bool`  | whether the range has no numbers                          |
 
-`(0..10).contains(5)` is `true`, `(0..10).contains(10)` is `false`, and `(0..=10).contains(10)` is `true`. They use `cmp` from `Ord`, which the struct's bound gives them. The names are in snake case, like `to_lower` and `is_leap` in `stdlib/stdlib.krb`.
+`(0..10).contains(5)` is `true`, `(0..10).contains(10)` is `false`, and `(0..=10).contains(10)` is `true`. They use `cmp` from `Ord`, which the struct's bound gives them. (Update (2026-12-13): the [Ordering Proposal] makes `cmp` return an `Ordering`, so `contains` compares the result with `Ordering` variants and not with `0`.) The names are in snake case, like `to_lower` and `is_leap` in `stdlib/stdlib.krb`.
 
 There is no `len` in the first version. The number of items in `0..=255u8` is 256, which does not fit a `u8`, and the number of items in `i64::MIN..=i64::MAX` does not fit any whole number type. What `len` should return is part of [Q-methods].
 
@@ -665,6 +665,7 @@ These are both technical and non-technical terms used throughout the proposal.
 [Rest Binding Proposal]: ../rest-binding/PROPOSAL.md
 [Rest Position Proposal]: ../rest-position/PROPOSAL.md
 [Collection Methods Proposal]: ../collection-methods/PROPOSAL.md
+[Ordering Proposal]: ../ordering/PROPOSAL.md
 [Lists Proposal]: ../lists/PROPOSAL.md
 [Sized Number Types Proposal]: ../sized-number-types/PROPOSAL.md
 [Tooling Data Proposal]: ../tooling-support-data/PROPOSAL.md
