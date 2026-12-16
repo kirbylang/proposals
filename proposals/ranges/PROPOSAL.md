@@ -269,7 +269,7 @@ This plan is preliminary. It names the parts of the code that are expected to ch
 - [For-Each Proposal] — Part B of it moves here. This proposal needs its Part A for the loop head, and nothing else.
 - [Iterator Trait Proposal] — gives `for` a rule for any type through `Iterable`. A range is one of the standard library types it lists. This proposal does not need the traits to loop over a range ([Q-loop]).
 - [Generic Types Proposal] — `Range[T]` is a generic struct, and `T: Ord` is a trait bound on it. Both are built.
-- [Generic Traits Proposal] — `impl Display for Range[T]` and `impl Eq for Range[T]` are impls of a trait on a generic struct, which `docs/TYPES.md` says are not supported yet. A range prints as `Range instance` until then ([Q-display]).
+- [Generic Traits Proposal] — `impl Display for Range[T]` and `impl Eq for Range[T]` are impls of a trait on a generic struct, which are built. Without them a range prints as `Range instance` ([Q-display]).
 - [Pattern Matching Proposal] — a range of values in an arm, `1..5 => ...`, would reuse the operator and its precedence. It would be a pattern, not a `Range` value, and is the [Range Patterns Proposal] ([Q-first-version] there left it out of the first version).
 - [Destructuring Proposal] — `..` already means "and the rest" in an array pattern. A range uses the same token in an expression, where it means something else.
 - [Rest Binding Proposal] and [Rest Position Proposal] — `..rest`, `[first, .., last]` and `[.., last]` are read by `arrayPattern`. In a pattern `..` is never an operator between two values, so the parser tells them apart by where they are.
@@ -613,9 +613,9 @@ Counting the items takes `end - start`, which has the same overflow problem as (
 
 **Status:** Open
 
-`@println(0..3)` prints `Range instance`, like any struct without `Display`. Options: (a) Leave it until the [Generic Traits Proposal] allows `impl Display for Range[T]`. Then `0..3` prints as `0..3` and `0..=3` as `0..=3`. (b) Make `Range` a special case in the printer. Works now, and is one more thing the generic traits proposal would remove.
+`@println(0..3)` prints `Range instance`, like any struct without `Display`. Options: (a) Write `impl Display for Range[T]`, which the [Generic Traits Proposal] built. Then `0..3` prints as `0..3` and `0..=3` as `0..=3`. (b) Make `Range` a special case in the printer. It is not needed now that the impl can be written.
 
-(a) is the recommendation. `Eq` has the same problem. Until then `==` on two ranges is whatever `==` does for any struct.
+(a) is the recommendation. `Eq` is the same: write `impl Eq for Range[T]`.
 
 ### **Q:** Can a range slice a list?
 

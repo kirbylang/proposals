@@ -348,7 +348,7 @@ An array becomes a list with `@arrToList`, which copies. A list becomes an array
 
 #### Answer
 
-Deferred. Only `@arrToList` exists, which copies an array to a list. A way to go from a list to an array waits for the [Enums Proposal] (an `Option`) or a cast.
+Deferred. Only `@arrToList` exists, which copies an array to a list. A way to go from a list to an array waits for a native that returns an `Option`, which the [Enums Proposal] made possible, or a cast.
 
 ### **Q-literal-default:** Should a literal with no annotation be a list?
 

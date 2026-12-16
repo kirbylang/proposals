@@ -276,7 +276,7 @@ Options:
 
 Source files can be rejected at compile time. Outside input is harder, because the bytes come from the world: a file, an environment variable, a program argument, a line typed at a prompt.
 
-Options: (a) A runtime error, like a missing file today. Simple, and wrong for a program that wants to read any file and decide for itself. (b) Wait for the [Result Proposal] and return `Result[string, E]` from the natives that read outside input. (c) Do not check, and let `@str_char_size` and `@str_char_count` report the error when they meet a bad byte.
+Options: (a) A runtime error, like a missing file today. Simple, and wrong for a program that wants to read any file and decide for itself. (b) Return `Result[string, E]` from the natives that read outside input, as the [Result Proposal] does for files. (c) Do not check, and let `@str_char_size` and `@str_char_count` report the error when they meet a bad byte.
 
 (a) is the smallest first step. (b) is where it should end up.
 

@@ -260,7 +260,7 @@ Limits that stay for now:
 - [Sized Number Types Proposal] — Closed. A whole number literal takes the expected kind where its value fits, and is an `i64` otherwise. A literal pattern like `1` should follow the same rule and take the kind of the value being matched, so `1` matches a `u8` or an `f64`.
 - [Macros Proposal] — macros are described as ordinary Kirby code working on syntax as data. `match` and enums would be the natural way to write that code.
 - [Tooling Data Proposal] and [Debugger Proposal] — each arm introduces local variables.
-- [Result Proposal] — the main way to take a `Result` apart. Its `?` operator compiles to a test of the variant and an early return, the same shape as a `match` arm, and should reuse this proposal's compiler work.
+- [Try Operator Proposal] — `match` is the main way to take a `Result` apart. The `?` operator compiles to a test of the variant and an early return, the same shape as a `match` arm, and should reuse this proposal's compiler work.
 - [Pipeline Proposal] — `_` is also the placeholder of `|>`, but only in an expression. A pattern, including a catch-all arm, keeps `_` as "ignore this". A `match` can be the right side of a pipe: `value |> match (_) { ... }`.
 - [Ranges Proposal] — `a..b` and `a..=b` in expressions. A range of values in an arm would reuse the operators, and is part of [Q-first-version].
 - [For-Each Proposal] — a pattern in a loop head (`for ((key, value) in map)`) uses the patterns from the [Destructuring Proposal]. `in` has the same reserved word question as `match` ([Q-keyword-in]).
@@ -558,6 +558,7 @@ These are both technical and non-technical terms used throughout the proposal.
 
 <!-- Related proposals -->
 
+[Try Operator Proposal]: ../try-operator/PROPOSAL.md
 [Destructuring Proposal]: ../destructuring/PROPOSAL.md
 [Rest Binding Proposal]: ../rest-binding/PROPOSAL.md
 [Rest Position Proposal]: ../rest-position/PROPOSAL.md

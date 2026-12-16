@@ -178,7 +178,7 @@ This plan is preliminary. It names the parts of the code that are expected to ch
 - [Default In Place Proposal] — `Default.default()` writes the trait name where a type would go, but it is a call that takes `Self` from the expected type, and not a use of `Default` as a type. It does not conflict with Part B or [Q-self-traits].
 - [Primitive Impls Proposal] — the standard library implements traits for primitives, and a call on a value of a known type is resolved at compile time. A primitive has no object to find a method table through, but generic code finds its methods by the kind of the value ([Generic Types Proposal] 4.7). See [Q-primitives].
 - [Pattern Matching Proposal] — a trait typed value can not be taken apart with a pattern unless type patterns exist ([Q-downcast]).
-- [Result Proposal] — an error type that any struct can implement (`Result[T, Error]`) is a candidate use ([Q-error-trait] there).
+- [Try Operator Proposal] — an error type that any struct can implement (`Result[T, Error]`) is a candidate use ([Q-error-trait] there).
 - [Collection Methods Proposal] — methods on collection types dispatch through the receiver; a `[Shape]` array is an ordinary array.
 - [Macros Proposal] — derive-style macros would generate the impls that make a struct convertible.
 - [Type Info Proposal] — records what a method call on a trait typed value found, for hover and go to definition (Part 4 here). Completion is left out there.
@@ -377,6 +377,7 @@ These are both technical and non-technical terms used throughout the proposal.
 
 <!-- Related proposals -->
 
+[Try Operator Proposal]: ../try-operator/PROPOSAL.md
 [Generic Types Proposal]: ../generic-types/PROPOSAL.md
 [Generic Trait Methods Proposal]: ../generic-trait-methods/PROPOSAL.md
 [Enums Proposal]: ../enums/PROPOSAL.md
@@ -392,7 +393,7 @@ These are both technical and non-technical terms used throughout the proposal.
 
 <!-- Other proposals' questions -->
 
-[Q-error-trait]: ../result/PROPOSAL.md#q-what-is-the-error-type
+[Q-error-trait]: ../try-operator/PROPOSAL.md#q-what-is-the-error-type
 [Q-generic-trait-methods]: ../generic-trait-methods/PROPOSAL.md#q-trait-types-can-a-trait-with-a-generic-method-be-used-as-a-type
 
 <!-- Questions -->

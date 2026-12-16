@@ -677,7 +677,7 @@ the same way. The docs to update are `docs/CLI.md` and `book/src/cli.md`
   value when its keys and values are. That proposal is updated to say so.
 - [Set Proposal] — a set literal only builds data, so it would be a comptime
   value when its elements are. That proposal is updated to say so.
-- [Result Proposal] — `?` needs a function that returns a `Result`, so it is
+- [Try Operator Proposal] — `?` needs a function that returns a `Result`, so it is
   not valid in a top-level `let` or `var` initializer. Whether it is valid in a
   script's loose statements is [Q-try-top-level]. That proposal is updated to
   say so.
@@ -1482,6 +1482,7 @@ These are both technical and non-technical terms used throughout the proposal.
 
 <!-- Proposals -->
 
+[Try Operator Proposal]: ../try-operator/PROPOSAL.md
 [Modules Proposal]: ../modules/PROPOSAL.md
 [Testing Proposal]: ../testing/PROPOSAL.md
 [Projects Proposal]: ../projects/PROPOSAL.md
@@ -1517,7 +1518,7 @@ These are both technical and non-technical terms used throughout the proposal.
 [Q-constructor]: ../tuple-structs/PROPOSAL.md#q-how-is-a-tuple-struct-constructed
 [Q-array-mismatch]: ../destructuring/PROPOSAL.md#q-what-happens-when-an-array-pattern-does-not-fit
 [Q-register]: ../testing/PROPOSAL.md#q-how-are-tests-registered-when-the-top-level-cannot-make-calls
-[Q-try-top-level]: ../result/PROPOSAL.md#q-what-does-the-early-return-operator-do-at-the-top-level-of-a-script
+[Q-try-top-level]: ../try-operator/PROPOSAL.md#q-what-does-the-early-return-operator-do-at-the-top-level-of-a-script
 
 <!-- Questions -->
 

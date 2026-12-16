@@ -117,7 +117,7 @@ Checked at `from_commit` ([Appendix A]):
    `exit()` calls: 17 in `asserts.c` (the argument checks), 16 in `native.c`
    (one is `@exit` itself), one in `native_signatures.c` for a built-in
    signature that does not parse, and 17 for running out of memory.
-   `@list_pop` on an empty list, `@getenv("UNSET")` (both return an `Option` under the
+   `@list_pop` on an empty list, `@getenv("UNSET")` (both return an `Option` since the
    [Result Proposal], so a test needs another example), `@panic`, `@assert`, a
    missing file, and `@argv("x")` all end the process with exit code 70.
    `@argv("x")` even passes the type checker, because `@argv` has no

@@ -27,7 +27,7 @@ fun main(): unit {
 }
 ```
 
-It was built in [PR #253], in three parts: the type, replacing the special case for `@panic`, and the places a `never` value can go. Docs and tooling came with it. `???` is typed `never` when it is built, which belongs to the [Unimplemented Proposal], and a `match` on a generic enum of `never` belongs to the [Enums Proposal]. The sections below describe what was built. Work that is left belongs to other proposals ([What Is Left]).
+It was built in [PR #253], in three parts: the type, replacing the special case for `@panic`, and the places a `never` value can go. Docs and tooling came with it. `???` is typed `never` when it is built, which belongs to the [Unimplemented Proposal], and a `match` on a generic enum of `never` belongs to the [Never Variant Match Proposal]. The sections below describe what was built. Work that is left belongs to other proposals ([What Is Left]).
 
 ---
 
@@ -79,7 +79,7 @@ The special case had three limits:
 - **It was a name check, not a type.** A function value, a method or a trait method had no way to say "this never returns".
 - **The [Unimplemented Proposal] has the same need.** `???` is meant to stand in for any value, and that proposal planned a second special case in the checker for it, and listed a bottom type as an alternative.
 
-Several other proposals will want a way to leave. `let ... else`, which the [Pattern Matching Proposal] leaves for later, needs the `else` block to end without a value, and the [Result Proposal] has `?` and an error path.
+Several other proposals will want a way to leave. `let ... else`, which the [Pattern Matching Proposal] leaves for later, needs the `else` block to end without a value, and the [Try Operator Proposal] has `?` and an error path.
 
 ## What Is Built
 
@@ -188,7 +188,7 @@ Built.
 | Work                                                                                                       | Where it belongs                              |
 | ---------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
 | `???` typed `never`, so it fits any type and ends a path (Part 3)                                          | [Unimplemented Proposal]                      |
-| A `match` on a generic enum of `never`, such as `Maybe[never]` ([Q-generic-enums])                         | [Enums Proposal] (Part C, [Q-enums-never])    |
+| A `match` on a generic enum of `never`, such as `Maybe[never]` ([Q-generic-enums])                         | [Never Variant Match Proposal]               |
 | Taking a `never` value apart: a field, a method, a call, an index into it, a tuple, list or struct pattern | No proposal. Refused for now ([Q-take-apart]) |
 
 Limits that stay for now:
@@ -207,9 +207,9 @@ Limits that stay for now:
 
 - [Pattern Matching Proposal] — built a special case for `@panic` (`typchkIsPanicCall`) that this proposal removed. An arm of a `match` can stop the program (`0 => @panic("no")`), and the same holds for an arm that calls a function of the program's own (`never_call_in_match_arm_takes_the_other_type`).
 - [Unimplemented Proposal] — `???` was planned to need an expected type. With this type it is an expression of any type, and the alternative it listed as a bottom type is this proposal. Part 3 moved there ([What Is Left]).
-- [Result Proposal] — `?` leaves the function on an error, the same shape as an arm that ends. `Result[i64, never]` needs generic enums.
+- [Try Operator Proposal] — `?` leaves the function on an error, the same shape as an arm that ends. `Result[i64, never]` needs generic enums.
 - [Trait Types Proposal] — a call to a trait method that is declared to return `never` ends a path when it is called on a struct. A call through a trait typed value would end one too. A method that returns `never` can implement a trait method that returns another type ([Q-trait-impl]).
-- [Enums Proposal] and [Generic Types Proposal] — `Result[i64, never]` and `Maybe[never]` need generic enums. How a `match` on one is covered moved to the Enums proposal ([Q-enums-never]). A variant built from a `never` value should follow the rule for literals ([Q-literals]).
+- [Enums Proposal] and [Generic Types Proposal] — `Result[i64, never]` and `Maybe[never]` need generic enums. How a `match` on one is covered is in the [Never Variant Match Proposal]. A variant built from a `never` value should follow the rule for literals ([Q-literals]).
 
 ### Testing Plan
 
@@ -464,13 +464,13 @@ Rust gives the same result: an expression that diverges unifies with any type, s
 
 <!-- [Q-generic-enums]: #q-how-is-a-match-on-a-generic-enum-of-never-covered -->
 
-**Status:** Open, moved to the [Enums Proposal] ([Q-enums-never])
+**Status:** Open, moved to the [Never Variant Match Proposal]
 
 Kirby has no generic enums yet (`enum Maybe[T] {...}` is `Expect '{' before enum body.`), so this can't be tried. When they exist, a `match` on `Maybe[never]` has to decide whether the `Some` arm can be left out, because a `Some(never)` can't be built. Options: (a) Allow it, as Rust does. (b) Require every arm, as TypeScript does (TS2366). A variant built from a `never` value should follow [Q-literals]. The same question comes up for `Result[i64, never]` in the [Result Proposal].
 
 Rust [1.97] allows leaving out the arm, run for this proposal. TypeScript [7.0.2] gives TS2366, run for this proposal.
 
-This was closed with the question open. It moved to Part C of the [Enums Proposal], where generic enums are built, as [Q-enums-never].
+This was closed with the question open. It is now in the [Never Variant Match Proposal].
 
 ## Glossary
 
@@ -497,6 +497,8 @@ These are both technical and non-technical terms used throughout the proposal.
 
 <!-- Related proposals -->
 
+[Never Variant Match Proposal]: ../never-variant-match/PROPOSAL.md
+[Try Operator Proposal]: ../try-operator/PROPOSAL.md
 [Pattern Matching Proposal]: ../pattern-matching/PROPOSAL.md
 [Unimplemented Proposal]: ../unimplemented/PROPOSAL.md
 [Result Proposal]: ../result/PROPOSAL.md
@@ -517,7 +519,6 @@ These are both technical and non-technical terms used throughout the proposal.
 [Q-take-apart]: #q-what-can-be-done-with-a-never-value
 [Q-literals]: #q-is-a-literal-that-holds-a-never-value-never
 [Q-generic-enums]: #q-how-is-a-match-on-a-generic-enum-of-never-covered
-[Q-enums-never]: ../enums/PROPOSAL.md#q-how-is-a-match-on-an-enum-of-never-covered
 
 <!-- External -->
 

@@ -1,8 +1,8 @@
 ---
-status: Draft
+status: Closed
 category: feature
 created: 2026-11-24
-from_commit: 459ce07d
+from_commit: 83b9d9d2
 ---
 
 # Proposal: Generic Traits
@@ -13,7 +13,7 @@ designs these. The [For-Each Proposal] sketches `trait Iterator[T]` and says it
 depends on them, and the [Enums Proposal] and [Collection Methods Proposal] need
 methods on generic types.
 
-Parts 1 to 4 below are built ([PR #270], [PR #271], [PR #272] are the last
+This proposal is closed. Parts 1 to 4 below are built ([PR #270], [PR #271], [PR #272] are the last
 three patches). The problem statement describes the code before they were.
 Trait types are decided in the [Trait Types Proposal] and associated types in
 the [Associated Types Proposal].
@@ -204,6 +204,9 @@ the arguments open fall back to `Source.next`.
   ([PR #265]), as in `impl[T: Eq] Eq for [T]`.
 - [Trait Types Proposal] — a function taking any `Iterable[Item = T]`.
 - [Generic Trait Methods Proposal] — a trait method with type parameters of its own, such as `fun map[U](self, f: fun (T) => U)`. A trait's parameters (Part 2 here) and a method's own parameters have to be stored side by side and substituted together.
+- [Generic Supertraits Proposal] — was left out of this proposal.
+- [Trait Parameter Bounds Proposal] — was left out of this proposal.
+- [Repeated Trait Impls Proposal] — was left out of this proposal.
 
 ### Testing Plan
 
@@ -320,6 +323,20 @@ impl Source for Counter {
 ###### Expected Outcome
 
 A compile error that says `Source` takes 1 type parameter and none were given.
+
+## Outcome
+
+**Status:** Accepted
+
+Parts 1 to 4 are built ([PR #270], [PR #271], [PR #272]). The limits that were left have their own proposals:
+
+| Work | Where it went |
+| --- | --- |
+| A generic trait as a supertrait | [Generic Supertraits Proposal] |
+| Bounds on a trait's type parameters | [Trait Parameter Bounds Proposal] |
+| More than one impl of a generic trait for numbers, strings, `bool`, `unit`, lists, arrays and tuples | [Repeated Trait Impls Proposal] |
+
+Associated types are in the [Associated Types Proposal], and trait types in the [Trait Types Proposal].
 
 ## Questions
 
@@ -459,6 +476,9 @@ These are both technical and non-technical terms used throughout the proposal.
 
 <!-- Related proposals -->
 
+[Generic Supertraits Proposal]: ../generic-supertraits/PROPOSAL.md
+[Trait Parameter Bounds Proposal]: ../trait-parameter-bounds/PROPOSAL.md
+[Repeated Trait Impls Proposal]: ../repeated-trait-impls/PROPOSAL.md
 [Generic Types Proposal]: ../generic-types/PROPOSAL.md
 [Part 5]: ../generic-types/PROPOSAL.md#part-5--monomorphization
 [gt-4.7]: ../generic-types/PROPOSAL.md#47-a-primitive-fills-a-bound

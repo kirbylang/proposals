@@ -111,7 +111,7 @@ Two new natives, in the style of `src/native_signatures.c`:
 | `@str_from_bytes(bytes)` | `fun ([u8]) => string` | The string those bytes hold. Inverse of `@str_to_bytes`. |
 | `@str_from_code(code)`   | `fun (i64) => string`  | The one character string for a code point.               |
 
-Both stop with a runtime error on input that is not valid text: bytes that are not valid UTF-8, a code that is a surrogate or above `10FFFF`, or a negative code. That follows the [String Encoding Proposal] Part D. Once the [Result Proposal] lands they are natural candidates for returning a `Result`.
+Both stop with a runtime error on input that is not valid text: bytes that are not valid UTF-8, a code that is a surrogate or above `10FFFF`, or a negative code. That follows the [String Encoding Proposal] Part D. They are natural candidates for returning a `Result`, as the natives in the [Result Proposal] do.
 
 ### Part C: Reading a character's code
 
@@ -293,7 +293,7 @@ The order itself is the order of the bytes, which for UTF-8 is the order of the 
 
 **Status:** Open
 
-Options: (a) A new native, such as `@parse_int_base(s, base)`. No change to how natives work. (b) An optional second parameter on `@parse_int`. This needs native signatures to describe an optional parameter, which they can not today (`fun (string) => i64`). (c) Wait for the [Result Proposal] and design both changes to `@parse_int` once.
+Options: (a) A new native, such as `@parse_int_base(s, base)`. No change to how natives work. (b) An optional second parameter on `@parse_int`. This needs native signatures to describe an optional parameter, which they can not today (`fun (string) => i64`). (c) Design it around the `Result[i64, string]` that `@parse_int` returns ([Result Proposal]).
 
 (c) is tidy and slow. (a) can be shipped now and the name is easy to keep next to a `Result` version.
 

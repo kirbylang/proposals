@@ -311,7 +311,7 @@ All of these were run against the build at `from_commit`.
 - [Pattern Matching Proposal] — its catch-all arm `_ =>` is a pattern, so it is not affected. Its `_` rule and this one should be described together in the book. A `match` can be the right side of a pipe, as in `value |> match (_) { ... }`. Its [Q-keyword] discussion of `_` also now has this second case to mention.
 - [Formatter Proposal] — needs a spacing rule for `|>` and a decision on where to break a long pipe. A pipe is the case where breaking before each operator is most useful ([Q-long-lines] there).
 - [Primitive Impls Proposal] — Closed. Method calls on values (`_.len()`) are what make the right side of a pipe useful without needing a free function.
-- [Result Proposal] — its `?` operator can be written in a right side (`value |> parse(_)?`). It needs no change, since the pipe has the loosest precedence.
+- [Try Operator Proposal] — its `?` operator can be written in a right side (`value |> parse(_)?`). It needs no change, since the pipe has the loosest precedence.
 - [Tooling Data Proposal] — a pipe adds a hidden local. The debugger should not show it by name. It is added with an empty name, as destructuring's hidden locals are.
 - [Macros Proposal] — nothing depends on a pipe. Macro-written code could produce pipes, since they are ordinary nodes.
 
@@ -604,6 +604,7 @@ These are both technical and non-technical terms used throughout the proposal.
 
 <!-- Related proposals -->
 
+[Try Operator Proposal]: ../try-operator/PROPOSAL.md
 [Destructuring Proposal]: ../destructuring/PROPOSAL.md
 [Q-wildcard]: ../destructuring/PROPOSAL.md#q-is-the-underscore-a-placeholder-in-patterns
 [Pattern Matching Proposal]: ../pattern-matching/PROPOSAL.md

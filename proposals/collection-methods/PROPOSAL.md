@@ -133,7 +133,7 @@ What is left:
 - An enum with a variant that holds a list or an array has no `==`. The
   compiler's generated equality does not cover a list or an array, and the error
   says the list doesn't implement `Eq`, which has been wrong since [PR #265]
-  ([Q-equality-list] in the [Enums Proposal]).
+  ([Collection Variant Equality Proposal]).
 - Methods for `Set` and `Map`, which do not exist. `Map` is designed in the
   [Map Proposal] and `Set` in the [Set Proposal].
 
@@ -478,6 +478,7 @@ proposal.
 
 <!-- Proposals -->
 
+[Collection Variant Equality Proposal]: ../collection-variant-equality/PROPOSAL.md
 [Primitive Impls Proposal]: ../primitive-impls/PROPOSAL.md
 [Q-list-bounds]: #q-can-a-list-or-array-impl-require-something-of-its-item-type
 [Q-list-equality]: #q-should--and-contains-on-lists-use-the-item-types-eq
@@ -497,7 +498,6 @@ proposal.
 [Strings Proposal]: ../strings/PROPOSAL.md
 [Q-compare]: ../strings/PROPOSAL.md#q-is-string-ordering-an-operator-rule-or-an-ord-impl
 [Print Through Display Proposal]: ../print-through-display/PROPOSAL.md
-[Q-equality-list]: ../enums/PROPOSAL.md#q-should-a-variant-that-holds-a-list-or-an-array-be-comparable
 [Map Proposal]: ../map/PROPOSAL.md
 [Set Proposal]: ../set/PROPOSAL.md
 [For-Each Proposal]: ../for-each/PROPOSAL.md

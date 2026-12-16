@@ -31,7 +31,7 @@ This is a high level view of the proposals and how they relate to each other.
 | 1     | [Primitive Impls]: impls written by programs                              |                                                                                                          | Done        | [PR #192]. A program's own traits. [PR #266] adds lists and arrays                                                                                   |
 | 1     | [Trait Types]                                                             |                                                                                                          | Ready       |                                                                                                                                                      |
 | 1     | [Unimplemented]                                                           |                                                                                                          | Ready       | Typed `never` ([Never Type] is built), so it fits any type and ends a path |
-| 1     | [Never Type]                                                              |                                                                                                          | Done        | [PR #253]. `???` gets the type when [Unimplemented] is built. A `match` on a generic enum of `never` can be tried now that generic enums are built, and is still open ([Q-never-match]) |
+| 1     | [Never Type]                                                              |                                                                                                          | Done        | [PR #253]. `???` gets the type when [Unimplemented] is built. A `match` on a generic enum of `never` is [Never Variant Match] |
 | 1     | [Trailing Commas]                                                         |                                                                                                          | Done        | [PR #261]                                                                                                                                       |
 | 1     | [Pipeline]                                                                |                                                                                                          | Not started | `a \|> f(_)`. Parser, type check and compiler only, no new opcodes. Design [questions are open][Q-pipe-precedence]                                    |
 | 1     | [List Literals]                                                           |                                                                                                          | Ready       | A bare `[1, 2, 3]` is a list. `[1, 2, 3; _]` is a fixed size array. Breaks programs that use array natives on a bare literal                         |
@@ -51,13 +51,24 @@ This is a high level view of the proposals and how they relate to each other.
 | 3     | [Match Guards]                                                            | pattern-matching                                                                                         | Not started | `n if (n < 0) => ...`. No new token. A guarded arm does not count toward handling every case                                                         |
 | 3     | [Match Alternatives]                                                      | pattern-matching                                                                                         | Not started | `1 | 2 => ...`. Needs a token for a single `|`                                                                                                       |
 | 3     | [Binding Patterns]                                                        | pattern-matching                                                                                         | Not started | A name for the whole value. Syntax is [open][Q-binding-syntax]: `@` clashes with natives                                                             |
-| 4     | [Enums]: [Part C: type parameters][en-c]                                  | enums: variants that carry values; **generic-types: type parameters**                                    | In progress | [PR #275], [PR #276], [PR #277], [PR #279], [PR #280], [PR #281], [PR #282]: generic enums, `Option[T]` and `Result[T, E]` in `stdlib.krb` with methods, `??` on an `Option`, a variant with no values typed from where it is used or from the other items, `@argv` and `@prompt` returning an `Option[string]`. Natives that return an `Option` or a `Result` (`@getenv`, `@parse_int`, `@read_file_to_string` and six more), and the enums found once and kept. `nil` and `@is_nil` are removed, `unit` is written `()`, and `??` takes only an `Option`. A `match` on `Maybe[never]`: [open][Q-never-match], and can be tried now |
+| 3     | [Generic Supertraits]                                                     | generic-traits                                                                                           | Ready       | `trait Numbered: Source[i64]`                                                                                                                        |
+| 3     | [Trait Parameter Bounds]                                                  | generic-traits                                                                                           | Ready       | `trait Report[T: Display]`                                                                                                                           |
+| 3     | [Repeated Trait Impls]                                                    | generic-traits; primitive-impls                                                                          | Ready       | Several impls of one generic trait for numbers, strings, lists, arrays and tuples                                                                    |
+| 4     | [Enums]: [Part C: type parameters][en-c]                                  | enums: variants that carry values; **generic-types: type parameters**                                    | Done        | [PR #275], [PR #276], [PR #277], [PR #279], [PR #280], [PR #281], [PR #282], [PR #290]: generic enums, `Option[T]`, `Result[T, E]`, `??` on an `Option`, and `nil` removed |
 | 4     | [Collection Methods]                                                      | primitive-impls                                                                                          | In progress | [PR #265]: `join`, `contains` and `index_of`, `Display`, `Eq` and `Ord` on lists and arrays, built before monomorphization ([Q-generics-order]). [PR #268]: `Display`, `Eq` and `Ord` on tuples of up to 8 items ([Q-tuple-traits]). Left: `sort`, array `map` and `filter`, `Map` and `Set` methods |
 | 4     | [Range Patterns]                                                          | pattern-matching; ranges                                                                                 | Not started | `0..13 => ...`. Whole numbers only, with the ends written                                                                                            |
-| 5     | [Result]                                                                  | enums: type parameters; pattern-matching                                                                 | In progress | [PR #279]: `Result[T, E]` with `is_ok`, `is_err`, `unwrap` and `unwrap_err`. Built: `expect`, `expect_err`, `unwrap_or`, `unwrap_or_else`, `map`, `map_err`, `Display` and `Eq`, and the natives of Part B. Left: `Option` siblings and `try_` siblings for functions that stop the program (Part E), the `?` operator |
+| 4     | [Collection Variant Equality]                                             | enums: variants that carry values                                                                        | Ready       | `==` on a variant that holds a list or an array                                                                                                      |
+| 5     | [Result]                                                                  | enums: type parameters; pattern-matching                                                                 | Done        | [PR #279], [PR #284], [PR #285]: `Result[T, E]`, its methods and the natives that return an `Option` or a `Result`. The `?` operator and the functions that do not stop the program have their own rows |
 | 5     | [Map]                                                                     | enums: type parameters                                                                                   | Not started | `get` and `remove` return `Option[V]`. Written in Kirby ([where][Q-map-where]). String and number keys need only `Hash` impls ([4.7][gt-4.7])                |
 | 5     | [Iterator Trait] (was [For-Each]: [Part C][fe-c])                         | for-each: arrays; ranges; enums: type parameters; **generic-types: type parameters**; **generic-traits**; associated-types | Not started | `Iterator`, `Iterable`                                                                                                                         |
+| 5     | [Option Equality]                                                         | enums: type parameters                                                                                   | Ready       | `impl Eq for Option[T]`                                                                                                                              |
+| 5     | [Comparison Type Inference]                                               | enums: type parameters                                                                                   | Ready       | `reading == Result::Ok(1)`                                                                                                                           |
+| 5     | [Combined Type Arguments]                                                 | enums: type parameters                                                                                   | Ready       | `[Result::Ok(1), Result::Err("lost")]`                                                                                                               |
+| 5     | [Never Variant Match]                                                     | enums: type parameters                                                                                   | Ready       | Whether a `match` names a variant that holds `never`                                                                                                 |
+| 5     | [Native Enum Arguments]                                                   | enums: type parameters                                                                                   | Ready       | A native that takes an `Option` or a `Result`. No native needs it yet                                                                                |
 | 6     | [Set]                                                                     | map                                                                                                      | Not started | A map with no values. Uses no `Option`, so it could follow Map's storage ([Q-set-order]). Literal: [open][Q-set-literal]                             |
+| 6     | [Try Operator]                                                            | result                                                                                                   | Ready       | `?`, and the open question of the error type                                                                                                         |
+| 6     | [Non-Stopping Functions]                                                  | result                                                                                                   | Ready       | `get`, `try_slice`, `checked_add` and the like                                                                                                       |
 
 **Bold** marks an epic.
 
@@ -68,18 +79,14 @@ its own patches. A step moves to Done in the tables above when its last patch
 lands. The tracks are independent apart from the needs shown, so work can go on
 in any of them.
 
-**Language.** Enums that take type parameters, which gives
-`Option[T]` and `Result[T, E]`.
+**Language.** Associated types, then loops and collections.
 
-| Step | Proposal                                            | Needs      |
-| ---- | --------------------------------------------------- | ---------- |
-| L3   | [Generic Traits]                                    |            |
-| L3a  | [Associated Types]                                  | L3         |
-| L4   | [Enums]: [Part C: type parameters][en-c]            | L3         |
-| L5   | [Result]                                            | L4         |
-| L6   | [For-Each]: [Part A: arrays][fe-a], [Ranges]        |            |
-| L7   | [Map], [Iterator Trait]                             | L3, L3a, L4, L6 |
-| L8   | [Set]                                               | L7 ([Map]) |
+| Step | Proposal                                     | Needs   |
+| ---- | -------------------------------------------- | ------- |
+| L3a  | [Associated Types]                           |         |
+| L6   | [For-Each]: [Part A: arrays][fe-a], [Ranges] |         |
+| L7   | [Map], [Iterator Trait]                      | L3a, L6 |
+| L8   | [Set]                                        | L7 ([Map]) |
 
 **Tooling.** Spans on every node, then the language server and formatter, then
 macros. Whether spans on the AST are enough for the formatter and macros, or a
@@ -113,7 +120,11 @@ Not in a track, and can be built any time their needs are done:
 [Tuple Structs], [Rest Binding], [Rest Position], [List Literals],
 [Default In Place], [Pipeline], [Generic Trait Methods], [String Encoding],
 [Array Length Value], [Print Requires Display], [Print Through Display],
-[Trait Types], [Unimplemented], [Match Guards], [Match Alternatives], [Binding Patterns], [Range Patterns] and [Mut]. The dispatch question for tuples and tuple structs
+[Trait Types], [Unimplemented], [Match Guards], [Match Alternatives], [Binding Patterns], [Range Patterns], [Mut],
+[Try Operator], [Non-Stopping Functions], [Option Equality],
+[Comparison Type Inference], [Combined Type Arguments], [Never Variant Match],
+[Collection Variant Equality], [Native Enum Arguments], [Generic Supertraits],
+[Trait Parameter Bounds] and [Repeated Trait Impls]. The dispatch question for tuples and tuple structs
 ([Q-category]) waited on Primitive Impls, which is done.
 
 ## Tooling
@@ -152,7 +163,7 @@ Not in a track, and can be built any time their needs are done:
 | [Collection Methods]     | feature  | In progress |
 | [Default In Place]       | feature  | Not started |
 | [Destructuring]          | feature  | Done        |
-| [Enums]                  | feature  | Partial     |
+| [Enums]                  | feature  | Done        |
 | [For-Each]               | feature  | Not started |
 | [Iterator Trait]         | feature  | Not started |
 | [Generic Traits]         | feature  | Done        |
@@ -173,7 +184,7 @@ Not in a track, and can be built any time their needs are done:
 | [Ranges]                 | feature  | Not started |
 | [Rest Binding]           | feature  | Not started |
 | [Rest Position]          | feature  | Not started |
-| [Result]                 | feature  | In progress |
+| [Result]                 | feature  | Done        |
 | [Set]                    | feature  | Not started |
 | [String Encoding]        | feature  | Not started |
 | [Strings]                | feature  | Not started |
@@ -182,6 +193,17 @@ Not in a track, and can be built any time their needs are done:
 | [Tuple Structs]          | feature  | Not started |
 | [Tuples]                 | feature  | Done        |
 | [Unimplemented]          | feature  | Not started |
+| [Collection Variant Equality] | feature  | Not started |
+| [Combined Type Arguments] | feature  | Not started |
+| [Comparison Type Inference] | feature  | Not started |
+| [Generic Supertraits]    | feature  | Not started |
+| [Native Enum Arguments]  | feature  | Not started |
+| [Never Variant Match]    | feature  | Not started |
+| [Non-Stopping Functions] | feature  | Not started |
+| [Option Equality]        | feature  | Not started |
+| [Repeated Trait Impls]   | feature  | Not started |
+| [Trait Parameter Bounds] | feature  | Not started |
+| [Try Operator]           | feature  | Not started |
 | [Debugger]               | tooling  | Not started |
 | [Embedded Library]       | tooling  | In progress |
 | [Formatter]              | tooling  | Not started |
@@ -274,6 +296,17 @@ proposal, and generic types doesn't reopen.
 
 <!-- Proposals -->
 
+[Collection Variant Equality]: ./proposals/collection-variant-equality/PROPOSAL.md
+[Combined Type Arguments]: ./proposals/combined-type-arguments/PROPOSAL.md
+[Comparison Type Inference]: ./proposals/comparison-type-inference/PROPOSAL.md
+[Generic Supertraits]: ./proposals/generic-supertraits/PROPOSAL.md
+[Native Enum Arguments]: ./proposals/native-enum-arguments/PROPOSAL.md
+[Never Variant Match]: ./proposals/never-variant-match/PROPOSAL.md
+[Non-Stopping Functions]: ./proposals/non-stopping-functions/PROPOSAL.md
+[Option Equality]: ./proposals/option-equality/PROPOSAL.md
+[Repeated Trait Impls]: ./proposals/repeated-trait-impls/PROPOSAL.md
+[Trait Parameter Bounds]: ./proposals/trait-parameter-bounds/PROPOSAL.md
+[Try Operator]: ./proposals/try-operator/PROPOSAL.md
 [Additional Native Functions]: ./proposals/additional-native-functions/PROPOSAL.md
 [Associated Types]: ./proposals/associated-types/PROPOSAL.md
 [Collection Methods]: ./proposals/collection-methods/PROPOSAL.md
@@ -371,6 +404,7 @@ proposal, and generic types doesn't reopen.
 [PR #280]: https://github.com/kirbylang/kirbylang/pull/280
 [PR #281]: https://github.com/kirbylang/kirbylang/pull/281
 [PR #282]: https://github.com/kirbylang/kirbylang/pull/282
+[PR #284]: https://github.com/kirbylang/kirbylang/pull/284
 [gt-4]: ./proposals/generic-types/PROPOSAL.md#part-4--trait-bounds
 [gt-4.7]: ./proposals/generic-types/PROPOSAL.md#47-a-primitive-fills-a-bound
 [gt-5]: ./proposals/generic-types/PROPOSAL.md#part-5--monomorphization
@@ -402,7 +436,6 @@ proposal, and generic types doesn't reopen.
 <!-- Questions in proposals -->
 
 [Q-iter-type]: ./proposals/iterator-trait/PROPOSAL.md#q-what-does-iter-return
-[Q-never-match]: ./proposals/enums/PROPOSAL.md#q-how-is-a-match-on-an-enum-of-never-covered
 [Q-generics-order]: ./proposals/collection-methods/PROPOSAL.md#q-does-this-wait-on-generics-or-ship-an-untyped-version-first
 [Q-tuple-traits]: ./proposals/collection-methods/PROPOSAL.md#q-should-a-tuple-implement-eq-ord-and-display
 [Q-set-order]: ./proposals/set/PROPOSAL.md#q-is-set-built-on-map-or-is-it-its-own-type

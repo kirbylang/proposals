@@ -1,13 +1,15 @@
 ---
-status: Draft
+status: Closed
 category: feature
 created: 2026-10-24
-from_commit: d9279e4
+from_commit: 83b9d9d2
 ---
 
 # Proposal: Error Handling with Result
 
-This proposal gives Kirby programs a way to deal with failure without stopping. Today every error ends the program. This proposal uses `Result[T, E]`, an enum that is either `Ok(value)` or `Err(error)`, for operations that can fail because of something outside the program, such as text that is not a number or a file that is not there. It adds a `?` operator that passes an error up to the caller in one character. The enum itself is sketched in the [Enums Proposal]. This proposal is about how it is used.
+This proposal gives Kirby programs a way to deal with failure without stopping. Today every error ends the program. This proposal uses `Result[T, E]`, an enum that is either `Ok(value)` or `Err(error)`, for operations that can fail because of something outside the program, such as text that is not a number or a file that is not there. The enum itself is sketched in the [Enums Proposal]. This proposal is about how it is used.
+
+This proposal is closed. The `?` operator moved to the [Try Operator Proposal], and the functions that do not stop the program to the [Non-Stopping Functions Proposal].
 
 ---
 
@@ -80,8 +82,8 @@ What this proposal covers:
 
 - A rule for which failures are a `Result` and which stop the program
 - Which natives return a `Result` or an `Option`
-- A sibling that returns a `Result` or an `Option` for each function that stops the program on a bad position, a bad number or an empty list (Part E)
-- A `?` operator that returns an `Err` to the caller early
+- A sibling that returns a `Result` or an `Option` for each function that stops the program on a bad position, a bad number or an empty list (Part E, now in the [Non-Stopping Functions Proposal])
+- A `?` operator that returns an `Err` to the caller early (Part C, now in the [Try Operator Proposal])
 - What the error type is for natives and for user code
 
 The following is intentionally left out of scope for this proposal:
@@ -135,85 +137,19 @@ Update (2026-12-14): all nine natives in the table above are built, with the sig
 
 ### Part C: The `?` operator
 
-`?` after an expression of type `Result[T, E]` gives the `T` when it is `Ok`, and returns the `Err` from the function it is in when it is not:
-
-```kirby
-fun read_number(path: string): Result[i64, string] {
-  let text = @read_file_to_string(path)?;
-  let number = @parse_int(@str_trim(text))?;
-
-  Ok(number * 2)
-}
-```
-
-This means the same as:
-
-```kirby
-fun read_number(path: string): Result[i64, string] {
-  let text = match (@read_file_to_string(path)) {
-    Ok(value) => value,
-    Err(error) => return Err(error),
-  };
-  ...
-}
-```
-
-- The function that contains `?` must return a `Result` with the same error type `E` ([Q-try-mismatch]). Anything else is a compile error that names both types.
-- `?` has the same precedence as a call or a property read, so `a.b()?.c()?` reads left to right.
-- In a lambda, `?` returns from the lambda.
-- The scanner today makes a lone `?` an error token (`case '?'` in `src/scanner.c` returns `TOKEN_ERROR` unless a second `?` follows). `??` is the or-else operator and stays as it is. Two `?` in a row always read as `??`, so `f()??` needs a space to try twice.
-- `?` at the top level of a script, outside any function, is [Q-try-top-level].
-- Whether `?` also works on `Option` is [Q-try-option]. Whether it is a postfix `?` or a `try` word is [Q-try-syntax].
-- The samples write `Ok(value)` and `Err(error)` without the enum name for readability. A pattern always writes the name ([Q-bare-variants] is answered). The [Enums Proposal] writes a variant in full, as `Result::Ok(value)` ([Q-variant-access]), and whether patterns can drop the enum name is [Q-bare-variants].
+Not built here. It moved to the [Try Operator Proposal].
 
 ### Part D: Taking a `Result` apart
 
-`match` ([Pattern Matching Proposal]) is the main way. A few methods that do not need a pattern should be offered once enums and generic methods allow them:
+`match` ([Pattern Matching Proposal]) is the main way. `Result` also has methods that do not need a pattern: `is_ok`, `is_err`, `unwrap`, `unwrap_err`, `expect`, `expect_err`, `unwrap_or`, `unwrap_or_else`, `map` and `map_err` ([PR #279], [PR #284]). It implements `Display` and `Eq`.
 
-- `isOk()`, `isErr()`
-- `unwrapOr(default)`, which gives the `default` for an `Err`
-- `unwrap()`, which stops the program with the error text for an `Err`
+`E` has to implement `Display` (`enum Result[T, E: Display]`), so `unwrap` and `expect` can print the error: `Trying to unwrap Result::Err: expected a whole number but got "12x"`. An inherent `impl` on a generic enum takes its bounds from the enum, so `E: Display` can't be asked of only some methods.
 
-As built ([PR #279]), checked on `c7a95039`: the methods are written in snake case, as `is_ok`, `is_err`, `unwrap` and `unwrap_err`. `unwrap` stops with `Trying to unwrap Result::Err`, not with the error text. `unwrap_or` is not built on `Result`, and `Result` has no `Display` or `Eq` impl, so it can't be printed or compared with `==`. `Option` has `unwrap_or`.
-
-Update (2026-12-14): built. `Result` has `expect`, `expect_err`, `unwrap_or`, `unwrap_or_else`, `map` and `map_err`, and implements `Display` and `Eq`. `E` has to implement `Display` (`enum Result[T, E: Display]`), so `unwrap` and `expect` can print the error: `Trying to unwrap Result::Err: expected a whole number but got "12x"`. An inherent `impl` on a generic enum takes its bounds from the enum, so `E: Display` can't be asked of only some methods.
-
-Update (2026-12-13): `Result` also gets `expect(message)`, which stops with `message` for an `Err`, as `Option` has. It is how a call site that used to stop the program keeps doing so, and a test can say why the call should not fail: `@parse_int(text).expect("the quantity is a whole number")`. `unwrap()` is the shorter form for a script that does not care. `expect_err(message)` is its pair for an `Ok`.
-
-`unwrap()` is how a script that does not care about failure can still use the new signatures in one word. The exact spelling depends on how generic `impl` blocks are written in the [Generic Types Proposal].
+`expect(message)` stops with `message` for an `Err`, so a call that should not fail can say why: `@parse_int(text).expect("the quantity is a whole number")`. `unwrap()` is the shorter form.
 
 ### Part E: Functions that stop the program, and their siblings
 
-Each of these stops the program today. Each was run on `8fcbf73d`, and each message is the one the stopping function prints:
-
-| Stops the program today                              | Message                                                            |
-| ---------------------------------------------------- | ------------------------------------------------------------------ |
-| `v[10]` on a list of 3                               | `Array index out of bounds.`                                       |
-| `v.remove(i)`, `v.insert(i, x)` with a bad position  | `index -1 out of bounds. list length: 3`                           |
-| `slice` on a list, an array or a string              | `function @str_slice expects argument 3 to be between 0 and 5 but got -1.` |
-| `a + 1` past the largest `i64`                       | `Integer overflow: 9223372036854775807 + 1 doesn't fit in i64, ...` |
-| `a / 0`, `a % 0`                                     | `function / expects argument 1 to be a non-zero number but got 0.` |
-| `@sqrt(-1.0)`                                        | `function @sqrt expects argument 1 to be a non-negative number but got -1.` |
-| `@pow(0.0, -1.0)`                                    | `function @pow can't raise 0 to a negative power (-1).`            |
-
-Each keeps its name and its behavior. Each gets a sibling:
-
-| Function                            | Sibling                                                                                   | Returns                                       |
-| ----------------------------------- | ----------------------------------------------------------------------------------------- | --------------------------------------------- |
-| `v[i]`                              | `v.get(i)`                                                                                | `Option[T]`                                   |
-| (none)                              | `v.first()`, `v.last()`                                                                   | `Option[T]`                                   |
-| `v.remove(i)`                       | `v.try_remove(i)`                                                                         | `Result[T, string]`                           |
-| `v.insert(i, x)`                    | `v.try_insert(i, x)`                                                                      | `Result[unit, string]`                        |
-| `slice` on a list or an array       | `try_slice(start, end)`                                                                   | `Result[[T], string]`                         |
-| `slice` on a string                 | `try_slice(start, end)`                                                                   | `Result[string, string]`                      |
-| `+` `-` `*` `/` `%` on a number kind | `checked_add`, `checked_sub`, `checked_mul`, `checked_div`, `checked_mod` ([Q-checked-names]) | `Option[T]` for that number kind              |
-| `@sqrt`, `@pow`                     | `@try_sqrt`, `@try_pow`                                                                   | `Result[f64, string]`                         |
-
-The `Err` holds the message the stopping function would have printed. Calling the stopping function is the same as calling its sibling and then `expect`. A cast `x as u8` that is out of range has the same shape (`u8::try_from(x)`), but it needs a conversion trait that does not exist, so it is left out.
-
-Not given a sibling, because the caller controls the argument and checks it with one comparison: `@rand_between` with the minimum above the maximum, `@str_repeat` with a negative count, and a `@str_replace` result that is too large. This can change if programs turn out to need them.
-
-`"héllo".slice(0, 2)` returns half of the `é` and prints `h�` today (run on `8fcbf73d`). `try_slice` has the same question as `slice`, and it is the [String Encoding Proposal]'s ([Q-boundary]), not this one's.
+Not built here. It moved to the [Non-Stopping Functions Proposal].
 
 ### Implementation Plan
 
@@ -224,43 +160,29 @@ This plan is preliminary. It names the parts of the code that are expected to ch
 - A native in C needs to build an `Ok` or an `Err`. `Option` and `Result` are enums declared in `stdlib.krb` ([Q-option-home]), so C needs a way to build a value of a Kirby declared enum. That way is built for `Option` as `stdlibVariant` in `src/native.c`, which finds the enum by name on its first use and keeps it in `vm.stdlibEnums` as a root of the collector ([Q-option-home]). `resultOk` and `resultErr` build the two `Result` variants the same way. This Part is built.
 - Native signatures (`src/native_signatures.c`) are parsed from text such as `fun (string) => i64`. They parse `Result[i64, string]` and `Option[T]` already; `unit/native_signatures.c` checks the nine types.
 
-#### Part 2: Scanner and parser
+#### Part 2: Docs and tooling
 
-- A `TOKEN_QUESTION` for a lone `?`, in `src/scanner.c`.
-- A postfix rule for it in the parse rule table in `src/parser.c`, next to the other postfix rules, and a new AST node.
-
-#### Part 3: Type checker
-
-- `?` is checked against the type of its operand and the return type of the enclosing function.
-- The enclosing function is already tracked for `return`, so the same state gives the expected return type.
-
-#### Part 4: Compiler
-
-- `?` compiles as a hidden temporary, a test of the variant, and a `return` of the `Err` on one path. This is the same shape as a `match` arm in the [Pattern Matching Proposal] (Part 4 of its plan), so it should reuse that work.
-
-#### Part 5: Docs and tooling
-
-- `docs/TYPES.md`, `docs/CHANGELOG.md`, and `?` in the VS Code grammar.
-- The `examples/` programs that call the changed natives, including `cat.krb` and `env.krb`.
+- `docs/TYPES.md` and `docs/CHANGELOG.md`.
+- The `examples/` programs that call the changed natives.
 
 ## Impacts
 
 ### Existing Syntax Or Behavior
 
 - The natives in Part B change their result type. A program that uses one directly as a value stops compiling until it handles the `Result`. See [Q-native-migration].
-- A lone `?` was a scanner error and becomes an operator. `??` is unchanged.
 - Programs that expect a missing file or a bad number to stop the program with exit code 70 will now receive an `Err` and continue.
 
 ### Related Proposals
 
 - [Enums Proposal] — defines `Result[T, E]` and `Option[T]`. Natives need a way for C to create them, which is chosen with the first native that returns one ([Q-option-home]) and uses `Option` for `@getenv`. Variant order (`Err` before `Ok` in the sketch) only matters to a program if the enum has numbers ([Q-discriminants]).
-- [Never Type Proposal] — Closed. `never` is built. It is the error type of a result that cannot fail, `Result[i64, never]`, and the type of `?` leaving the function. How a `match` on such a result is covered is open, in the Enums proposal ([Q-never-match]). A shorthand `T ! E` for `Result[T, E]` was mentioned by the owner as a possible later addition and is not decided.
+- [Never Type Proposal] — Closed. `never` is built. It is the error type of a result that cannot fail, `Result[i64, never]`. How a `match` on such a result is covered is in the [Never Variant Match Proposal]. A shorthand `T ! E` for `Result[T, E]` was mentioned by the owner as a possible later addition and is not decided.
 - [Generic Types Proposal] — `Result[T, E]` needs generic enums. 10.9 there covers enum types in substitution.
-- [Pattern Matching Proposal] — the way to take a `Result` apart, and the model for how `?` compiles.
+- [Pattern Matching Proposal] — the way to take a `Result` apart.
 - [Strings Proposal] — `@str_from_bytes` and `@str_from_code` return a `Result`. The [String Encoding Proposal] ([Q-invalid-input]) asks the same question about reading invalid text.
 - [Trait Types Proposal] — an error that any struct can implement is a use of a trait type ([Q-error-type]).
 - [Unimplemented Proposal] — `???` and `unwrap()` both stop the program with a message.
-- [Top-Level Declarations Proposal] — puts a script's statements in `main`, which `?` at the top level depends on ([Q-try-top-level]).
+- [Try Operator Proposal] — holds work that was left when this proposal closed.
+- [Non-Stopping Functions Proposal] — holds work that was left when this proposal closed.
 
 ### Testing Plan
 
@@ -277,54 +199,20 @@ A test is an `.argv` file: the arguments for `krb`, one per line. The program it
 ```kirby
 fun show(r: Result[i64, string]): string {
   match (r) {
-    Ok(n) => $"ok {n}",
-    Err(e) => $"err {e}",
+    Result::Ok(n) => $"ok {n}",
+    Result::Err(e) => $"err {e}",
   }
 }
 
-@println(show(@parse_int("42")));
-@println(show(@parse_int("12x")));
+fun main(): unit {
+  @println(show(@parse_int("42")));
+  @println(show(@parse_int("12x")));
+}
 ```
 
 ###### Expected Outcome
 
 Prints `ok 42`, then `err` followed by the message for `"12x"`. The program exits with code 0.
-
-##### NEW: tests/run/result/try_operator.krb
-
-```kirby
-fun twice(s: string): Result[i64, string] {
-  let n = @parse_int(s)?;
-
-  Ok(n * 2)
-}
-```
-
-The program calls `twice("21")` and `twice("x")` and prints both.
-
-###### Expected Outcome
-
-Prints `Ok(42)` for the first call and an `Err` for the second. Nothing after the failing `?` in `twice` runs.
-
-##### NEW: tests/run/errors/try_operator_outside_result_function.krb
-
-```kirby
-fun f(s: string): i64 {
-  @parse_int(s)?
-}
-```
-
-###### Expected Outcome
-
-Does not compile. The error says `?` needs a function that returns a `Result`, and names the function's return type.
-
-##### NEW: tests/run/errors/try_operator_error_type_mismatch.krb
-
-A function returning `Result[i64, string]` uses `?` on a `Result[i64, ParseError]`.
-
-###### Expected Outcome
-
-Does not compile. The error names both error types ([Q-try-mismatch]).
 
 ##### NEW: tests/run/result/unwrap_err_stops.krb
 
@@ -334,19 +222,27 @@ A call to `unwrap()` on an `Err`.
 
 The program stops with exit code 70 and prints the error text.
 
+## Outcome
+
+**Status:** Accepted
+
+Parts A, B and D are built: `Result[T, E]` with its methods ([PR #279], [PR #284]), and the natives in Part B ([PR #285]). The rest has its own proposals:
+
+| Work | Where it went |
+| --- | --- |
+| The `?` operator and the error type | [Try Operator Proposal] |
+| Siblings for functions that stop the program, and input that is too long | [Non-Stopping Functions Proposal] |
+| `@str_from_bytes` and `@str_from_code` returning a `Result` | [Strings Proposal] |
+
 ## Questions
 
 ### **Q:** What is the error type?
 
 <!-- [Q-error-type]: #q-what-is-the-error-type -->
 
-**Status:** Open
+**Status:** Open, moved to the [Try Operator Proposal]
 
-Natives need a fixed answer, because C code builds the value. User code needs a choice.
-
-Options: (a) `string`. The native error text goes in as it is, and a program can print it. Simple, and a program can not tell kinds of error apart except by comparing text. (b) A user struct for user code and `string` for natives. Natives stay simple and user code can be precise. (c) A built-in `Error` trait with a `message()` method, and `Result[T, Error]` where any struct that implements it can be the error. This needs [Trait Types Proposal]. (d) A built-in `Error` struct with a message and a kind.
-
-(a) for natives and (b) for user code is the smallest start. (c) is the likely end if trait types land. The heading of this question is linked from the [Trait Types Proposal].
+This was closed with the question open. It is now in the [Try Operator Proposal].
 
 ### **Q:** Do the natives change in place, or get new names?
 
@@ -366,61 +262,49 @@ Options: (a) Change the signatures in place. One name per job, and every call si
 
 <!-- [Q-try-syntax]: #q-is-it-expr-or-try-expr -->
 
-**Status:** Open
+**Status:** Open, moved to the [Try Operator Proposal]
 
-Options: (a) A postfix `?`, as Rust has it. It chains left to right (`a()?.b()?`), and costs one character. (b) A prefix `try` keyword, as Swift and Zig have it. It is easier to see, and a chain needs brackets. (c) No operator, and use `match` every time.
-
-The scanner already treats a lone `?` as an error, so (a) needs no change to what existing programs mean. (b) reserves a word that is a valid variable name today.
+This was closed with the question open. It is now in the [Try Operator Proposal].
 
 ### **Q:** Must the error types match?
 
 <!-- [Q-try-mismatch]: #q-must-the-error-types-match -->
 
-**Status:** Open
+**Status:** Open, moved to the [Try Operator Proposal]
 
-Options: (a) They must be the same type. Easy to check and to read, and a function that calls two things with different error types must convert one by hand with `match`. (b) The error is converted automatically if the caller's error type can be built from the callee's (Rust's `From`). Convenient, and needs a trait for it and generics.
-
-(a) is the recommendation. It does not stop (b) later.
+This was closed with the question open. It is now in the [Try Operator Proposal].
 
 ### **Q:** Does the early return operator work on `Option` too?
 
 <!-- [Q-try-option]: #q-does-the-early-return-operator-work-on-option-too -->
 
-**Status:** Open
+**Status:** Open, moved to the [Try Operator Proposal]
 
-`expr?` on an `Option[T]` would give the `T` for `Some` and return `None` from a function that returns an `Option`. Options: (a) Yes. The same character for the same idea. (b) No, `Result` only. Simpler, and `match` or `??` covers `Option`.
-
-`??` would already cover a default for an `Option` ([Q-option-nil] in the [Enums Proposal]). (a) is the recommendation.
+This was closed with the question open. It is now in the [Try Operator Proposal].
 
 ### **Q:** What does the early return operator do at the top level of a script?
 
 <!-- [Q-try-top-level]: #q-what-does-the-early-return-operator-do-at-the-top-level-of-a-script -->
 
-**Status:** Open
+**Status:** Open, moved to the [Try Operator Proposal]
 
-A script's statements are not in a function that returns a `Result`. Options: (a) A compile error, as in Part C. (b) The script ends with the error text and exit code 70, the same as an uncaught failure does today. (c) Same as (b), but only in a `main` function, which is where a script's statements now live ([Top-Level Declarations Proposal]).
-
-(b) matches what failures do today, and makes a short script easy to write. (a) is the safest start.
+This was closed with the question open. It is now in the [Try Operator Proposal].
 
 ### **Q:** What do `@stdin` and `@prompt` do when the input is too long?
 
 <!-- [Q-input-limit]: #q-what-do-stdin-and-prompt-do-when-the-input-is-too-long -->
 
-**Status:** Open
+**Status:** Open, moved to the [Non-Stopping Functions Proposal]
 
-Both read at most `MAX_INPUT_BYTES`. Past that, `@stdin` prints `stdin() exceeded maximum length.` and `@prompt` prints `input() exceeded maximum length.` and stops the program (checked in `src/native.c`). The input comes from outside the program, so Part A puts it in Part B. But `@prompt` already returns an `Option[string]` for end of input, and a `Result[Option[string], string]` is awkward to write for a case this rare. Options: (a) `@stdin(): Result[string, string]` and `@prompt(message): Result[Option[string], string]`. Every reader unwraps. (b) Keep both as they are, and add `@try_stdin` and `@try_prompt` that return the `Result`, as Part E does. (c) Leave them. A limit that big is a resource limit and not a result of the program's logic.
-
-(b) is the recommendation. The common call stays short.
+This was closed with the question open. It is now in the [Non-Stopping Functions Proposal].
 
 ### **Q:** What are the number operator siblings called?
 
 <!-- [Q-checked-names]: #q-what-are-the-number-operator-siblings-called -->
 
-**Status:** Open
+**Status:** Open, moved to the [Non-Stopping Functions Proposal]
 
-Part A names a sibling by what it returns: `try_` for a `Result` and a plain name for an `Option`. A number operator sibling returns an `Option` (the only failure is "no answer"), so it has a plain name. Options: (a) `checked_add`, as Rust has it. (b) `add_checked`, which sorts next to `add`. (c) Return a `Result` and call it `try_add`, so the message says which operation overflowed.
-
-(a) is the recommendation. A reader coming from Rust knows it.
+This was closed with the question open. It is now in the [Non-Stopping Functions Proposal].
 
 ## Glossary
 
@@ -446,6 +330,9 @@ These are both technical and non-technical terms used throughout the proposal.
 
 <!-- Related proposals -->
 
+[Try Operator Proposal]: ../try-operator/PROPOSAL.md
+[Non-Stopping Functions Proposal]: ../non-stopping-functions/PROPOSAL.md
+[Never Variant Match Proposal]: ../never-variant-match/PROPOSAL.md
 [Enums Proposal]: ../enums/PROPOSAL.md
 [Generic Types Proposal]: ../generic-types/PROPOSAL.md
 [Pattern Matching Proposal]: ../pattern-matching/PROPOSAL.md
@@ -467,6 +354,8 @@ These are both technical and non-technical terms used throughout the proposal.
 
 <!-- External -->
 
+[PR #284]: https://github.com/kirbylang/kirbylang/pull/284
+[PR #285]: https://github.com/kirbylang/kirbylang/pull/285
 [PR #279]: https://github.com/kirbylang/kirbylang/pull/279
 
 [Issue #39]: https://github.com/kirbylang/kirbylang/issues/39
