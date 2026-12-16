@@ -44,7 +44,7 @@ Three things are missing today, and the first two are other proposals:
 
 - **The loop.** `for (x in y)` is a syntax error. The [For-Each Proposal] adds it for arrays.
 - **A trait with an associated type.** The traits in `stdlib/stdlib.krb` (`Display`, `Eq`, `Ord`, `Default`, `Add` and the other operators) have no type parameters and no associated types. Traits with parameters are built ([Generic Traits Proposal] Parts 1 to 4). `Iterator` has an associated type, `Item`, which is the [Associated Types Proposal]. `trait Source { type Item; }` is a syntax error today.
-- **`Option[T]`.** A step-by-step source has to say "no more items". `nil` is not a typed answer, and the [Enums Proposal] Part C adds `Option[T]` for this.
+- **`Option[T]`.** A step-by-step source has to say "no more items". The [Enums Proposal] Part C added `Option[T]` for this.
 
 Without the trait, the only loopable things are the ones the compiler knows by name. Every new collection (the [Map Proposal], the strings in the [String Encoding Proposal], a user's own list type) would need its own case in the compiler.
 

@@ -62,7 +62,7 @@ single, recognizable token. This proposal adds Kirby's equivalent.
 
 ### 1. Scanner: new token `TOKEN_QUESTION_QUESTION_QUESTION`
 
-Today `?` is only valid as the two-character nullish-coalescing operator
+Today `?` is only valid as the two-character or-else operator
 `??` (`src/scanner.c`); anything else yields a `TOKEN_ERROR` token that the
 parser rejects:
 
@@ -95,7 +95,7 @@ case '?':
 ### 2. Parser: primary expression
 
 Add a prefix-only rule to the parse table in `src/parser.c` (same shape as
-the `literal` rules for `true`/`false`/`nil`):
+the `literal` rules for `true`/`false`):
 
 ```c
 [TOKEN_QUESTION_QUESTION_QUESTION] = {unimplemented_, NULL, PREC_NONE},
@@ -108,7 +108,7 @@ static AstNode *unimplemented_(Parser *parser, bool canAssign) {
 }
 ```
 
-(`??` itself is unchanged: `[TOKEN_QUESTION_QUESTION] = {NULL, nullish_,
+(`??` itself is unchanged: `[TOKEN_QUESTION_QUESTION] = {NULL, or_else,
 PREC_OR}`.)
 
 `???` is an atom: it parses anywhere an expression is allowed and composes
@@ -120,26 +120,25 @@ gives it the type `never`, see §4). No postfix behavior is needed.
 - New `NodeKind` value in `src/ast.h` (before the `NODE_COUNT` sentinel).
   No payload — the node carries no data.
 - `print_ast()` in `src/ast.c` prints `unimplemented`.
-- The definite-assignment pass (`src/definite_assignment.c`) falls through to
-  `default: break;` for unknown expression kinds, and `???` assigns nothing.
-  It does need to know that `???` ends a path, as a call to a `never`
-  function does, so `var label: string; if (ready) { label = "go"; } else
-{ ???; }` can use `label` afterwards. That is `typchkIsNeverCall()` (§4).
+- The definite-assignment pass (`src/definite_assignment.c`) lists every kind
+  of node and has no `default`, so it needs a case for `NODE_UNIMPLEMENTED`.
+  `???` assigns nothing and ends the path, as a call to a `never` function does,
+  so `var label: string; if (ready) { label = "go"; } else { ???; }` can use
+  `label` afterwards.
 
 ### 4. Type checker: `???` is `never`
 
 Kirby now has a bottom type, `never` ([PR #253]). It is accepted wherever any
 other type is expected, and a call to a function that returns it ends a path
-(`typchkIsNeverCall`, `typchkAlwaysJumps` and `daaCheckAssignmentStmt`). `???`
+(`typchkAlwaysJumps` and definite assignment). `???`
 gets the same type, so no check that depends on an expected type is needed:
 
 - `typchkInfer()` returns `typeNever()` for `NODE_UNIMPLEMENTED`.
 - `typchkAlwaysJumps()`, `typchkAlwaysYields()` and
   `typchkCheckIfAlwaysReturns()` treat `NODE_UNIMPLEMENTED` as they treat a
   call that never returns, so `{ ??? }` needs no value after it.
-- `typchkIsNeverCall()` is what definite assignment asks. It reads the
-  `neverReturns` flag on a `CallNode`, and `???` is not a call, so it answers
-  true for `NODE_UNIMPLEMENTED` too (§3).
+- Definite assignment ends the path at `NODE_UNIMPLEMENTED` itself (§3). For
+  calls it reads the `neverReturns` flag on a `CallNode`.
 
 The first version of this proposal made `???` type-check **only where an
 expected type exists**, because Kirby had no bottom type, and `var x = ???;`
@@ -227,14 +226,14 @@ This proposal uses the `@panic`-style exit; see Open Question 1.
 ### 7. Tooling
 
 - **Disassembler** (`src/debug.c`): add `OP_NOT_IMPLEMENTED` to the
-  instruction printer (no operands, like `OP_NIL`).
-- **VS Code extension** (`vsc/syntaxes/kirby.tmLanguage.json`): the nullish
+  instruction printer (no operands, like `OP_UNIT`).
+- **VS Code extension** (`vsc/syntaxes/kirby.tmLanguage.json`): the or-else
   pattern `\?\?` currently matches the first two characters of `???`. Add a
   longer pattern **before** it (TextMate patterns are ordered):
 
   ```json
   { "name": "keyword.unimplemented.krb", "match": "\\?\\?\\?" },
-  { "name": "keyword.operator.nullish.krb", "match": "\\?\\?" }
+  { "name": "keyword.operator.or-else.krb", "match": "\\?\\?" }
   ```
 
 ### 8. Tests
@@ -249,7 +248,7 @@ directory:
 | `unimplemented_annotated_var.krb`    | `var x: f64 = ???;` compiles; using it panics | exit `70`                                                                                                        |
 | `unimplemented_untyped_var.krb`      | `var x = ???;` compiles; using it panics      | exit `70`; `x = 3;` after it is `Expected never, got i64. 'x' is never.`                                         |
 | `unimplemented_statement.krb`        | bare `???;` marker compiles                   | compiles; panics if executed                                                                                     |
-| `unimplemented_nullish_coexists.krb` | `a ?? b` still lexes/parses as nullish        | guards the maximal-munch boundary                                                                                |
+| `unimplemented_or_else_coexists.krb` | `a ?? b` still lexes/parses as or-else        | guards the maximal-munch boundary                                                                                |
 
 **Unit** (`unit/`):
 
@@ -271,7 +270,7 @@ directory:
   compiles.
 - Purely additive: new token enum value, new AST node kind, new opcode
   index. No existing token, opcode, or AST index is renumbered, and the
-  `??` nullish operator is untouched (maximal munch only changes runs of
+  `??` or-else operator is untouched (maximal munch only changes runs of
   three or more `?`).
 
 ### Documentation

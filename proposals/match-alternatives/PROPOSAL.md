@@ -325,7 +325,7 @@ Starting with (a) and adding (b) later does not break any program. The proposal 
 
 The arm's expression is written once, so it can only use names that exist whichever alternative fit. Rust's rule is that the alternatives bind "the same set of bindings", and that each name has the same type in all of them ([patterns reference](https://doc.rust-lang.org/reference/patterns.html), read).
 
-Options: (a) The same rule. A name that is missing from one alternative, or has a different type, is a compile error. (b) A name missing from an alternative has the value `nil`. Kirby has `nil`, but this would make every name optional and hide a mistake.
+Options: (a) The same rule. A name that is missing from one alternative, or has a different type, is a compile error. (b) Each name becomes an `Option`, and is `None` when the alternative that fit doesn't have it. This would hide a mistake.
 
 (a) is recommended.
 

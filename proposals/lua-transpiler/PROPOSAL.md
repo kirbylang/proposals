@@ -121,7 +121,7 @@ Checked at `from_commit` ([Appendix A]):
 | `1.0 / 0.0` stops the program                              | `1 / 0` is `inf`                                                                     |
 | `@println(3.0)` shows `3`                                  | `print(3.0)` shows `3` (5.1, LuaJIT) or `3.0` (5.4)                                  |
 | `@number_to_string(1.0 / 3.0)` has 16 digits               | `tostring(1/3)` has 14 digits                                                        |
-| a list of `unit` holds `nil`s, and `@list_len` counts them | `#` of a table with holes is 0 or 2, depending on version and layout                 |
+| a list of `unit` holds `()`s, and `@list_len` counts them  | `#` of a table with holes is 0 or 2, depending on version and layout                 |
 | closures made in a `for` loop share one variable (`3 3 3`) | a numeric `for` gives each its own (`0 1 2`)                                         |
 | `a + b` joins two strings                                  | `"a" + "b"` is an error                                                              |
 | `i64` math that overflows stops the program                | Lua 5.4 wraps around (`4611686018427387904 * 4` is `0`); 5.1 and LuaJIT give a float |
@@ -257,10 +257,10 @@ Every row was tried by hand ([A.1] to [A.3]) except the ones marked _design_ or 
 | `a / b` on floats                                  | `krt.div(a, b)`, which stops on a zero divisor. Plain `a / b` when `b` is a non-zero number written in the source (_design_)                                    | operand types                     |
 | `a + b`, `a - b`, `a * b`, `a / b` on integers     | must stop on overflow, and `/` must drop the remainder toward zero, as Kirby does. How is [Q-numbers] (_open_)                                                  | operand types                     |
 | `a + b`                                            | `a + b` for numbers, `a .. b` for strings                                                                                                                       | operand types                     |
-| `a == b` on numbers, strings, bools, nil, arrays   | `a == b` (an array is equal only to itself, as in Kirby)                                                                                                        | operand types                     |
+| `a == b` on numbers, strings, bools, `()`, arrays  | `a == b` (an array is equal only to itself, as in Kirby)                                                                                                        | operand types                     |
 | `a == b` on structs                                | `Type.equals(a, b)`, from the `impl Eq` that Kirby already requires                                                                                             | operand types                     |
 | `a and b`, `a or b`, `!a`                          | `a and b`, `a or b`, `not a`                                                                                                                                    | —                                 |
-| `a ?? b`                                           | a temporary: `local t = a; if t == nil then t = b end`. Lua's `or` would also replace `false`                                                                   | —                                 |
+| `a ?? b`                                           | a temporary holding `a`; `b` if it is `None`, else the value in `Some`. `a` is always an `Option`, so this needs enums                                          | —                                 |
 | `@println(v)`                                      | `krt.println(v)`: a float with the fewest digits that read back the same, arrays as `[1.5, 2]`, an instance through its `Display` impl, else as `Name instance` | operand type (or a run-time test) |
 | `if` and blocks used as values                     | statements that store into a temporary. `return if ...` becomes a `return` in each branch                                                                       | —                                 |
 | `for (init; cond; step) body`                      | `do init; while cond do body; step end end`, so all closures share one variable, like Kirby                                                                     | —                                 |
@@ -341,7 +341,7 @@ for the second.
 
 A new file, `src/lua_emit.c`, and a long option, `krb --lua file.krb`, that
 writes Lua to stdout. It handles what a program needs without structs or
-arrays: numbers, strings, booleans and `nil`; variables and assignment; the
+arrays: numbers, strings, booleans and `()`; variables and assignment; the
 operators; functions, lambdas and closures; `if`, `while` and `for`; `break` and
 `continue`; `return`; and `@println`. It also does the two lowerings that are not
 line for line: `if` and blocks used as values, and evaluation order
@@ -364,7 +364,7 @@ every target, and there is one place for that to be tested.
 
 Test first: a Lua file, `lua/test_rt.lua`, run under each Lua, that checks the
 helpers against answers Kirby gives: `-5 % 3`, `1.0 / 3.0` as text, an array
-holding `nil`, and a whole float printed without a point.
+holding `()`, and a whole float printed without a point.
 
 #### Part 4: Structs, impls and traits
 
@@ -566,7 +566,7 @@ with both forms of `continue` ([A.3]).
 ##### NEW: tests/lua/array_holding_nil.krb
 
 ```kirby
-let a: [unit] = [nil, nil, nil];
+let a: [unit] = [(), (), ()];
 @println(@list_len(a));
 ```
 
@@ -681,8 +681,8 @@ compiled ([A.6]). A plain Lua table cannot hold a private field.
 
 **Status:** Open
 
-The proposal keeps the count in `n` and stores item 0 at `[1]`, so that `nil`
-items survive. Whether the index is checked is open.
+The proposal keeps the count in `n` and stores item 0 at `[1]`, so that `()`
+items, which are `nil` in Lua, survive. Whether the index is checked is open.
 
 - **(a) Always check** (proposed for the first version). It matches Kirby, whose
   `a[5]` on a one-item array is a runtime error ([A.10]). It costs a call.

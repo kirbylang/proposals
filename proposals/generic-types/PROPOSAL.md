@@ -367,7 +367,7 @@ The order, checked from the source, is:
 
 Compiled programs are a `CompiledUnit` (`src/compiled_unit.h`), which
 `krb build` writes out as bytes (`src/unit_bytes.c`). Checked contents: it stores compiled functions, their bytecode chunks,
-constants (numbers, booleans, nil, strings, function indices), upvalue
+constants (numbers, booleans, strings, function indices), upvalue
 records, and a string table. It stores **no type information at all** — no
 struct shapes, no trait signatures, nothing a separate compiler or tool could
 read to understand a compiled unit's interface. This is the starting point for

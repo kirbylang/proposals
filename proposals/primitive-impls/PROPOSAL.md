@@ -295,7 +295,6 @@ number and level with `NaN` ([PR #190]).
 | Calling a hidden static trait method | no way to call it | [Generic Types Proposal] [10.10][Q-hidden-static] |
 | `Default` for a tuple | not implemented | [Collection Methods Proposal] ([Q-tuple-traits]) |
 | A tuple of 9 or more items | no impls, and no methods | [Collection Methods Proposal] ([Q-tuple-traits]) |
-| `unit`'s `Display` | `().toString()` is `"nil"` | [Enums Proposal] Part C ([Q-unit-methods]) |
 | Reaching a built-in type by a path | no paths | [Modules Proposal] ([Q-builtin-names]) |
 
 Two smaller limits have no proposal:
@@ -402,7 +401,7 @@ Independent. Operators on numbers stay built-in instructions ([Generic Types Pro
 
 #### Answer
 
-(b). It implements `Display`, `Eq`, `Ord` and `Default`. `Display` is to be removed along with `nil` ([Q-unit-methods]).
+(b). It implements `Display`, `Eq`, `Ord` and `Default`. `Display` writes `()` ([Q-unit-methods]).
 
 ### **Q:** Should printing use a primitive's `Display` impl?
 

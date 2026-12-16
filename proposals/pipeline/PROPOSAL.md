@@ -174,7 +174,7 @@ What this proposal covers:
 The following is intentionally left out of scope for this proposal:
 
 - **Putting the value in the first argument when `_` is not written** (`a |> f(b)` as `f(a, b)`), which is what Gleam does. One rule is easier to learn. This can be added later without breaking any program, because that code is an error today.
-- **Other placeholders and other pipe forms**, such as a pipe that skips on `nil`, a pipe into a method (`a |> .len()`), or a pipe with `await`. Kirby has no `await`.
+- **Other placeholders and other pipe forms**, such as a pipe that skips on `None`, a pipe into a method (`a |> .len()`), or a pipe with `await`. Kirby has no `await`.
 - **Partial application and function composition** (`f >> g`). A pipe is a way to write an expression, not a new kind of value.
 - **Changing what `_` means in patterns, or reserving `_`.**
 - **Formatting rules for long pipes.** They belong to the [Formatter Proposal].
@@ -420,7 +420,7 @@ The right values, and no stack errors under `kirby-test`, which collects garbage
 
 ###### Expected Outcome
 
-`1`, then `nil`. A `unit` value prints as `nil` today (`@println(@println(1))` verified).
+`1`, then `()`. A `unit` value prints as `()`.
 
 ##### NEW: tests/run/pipeline/pipe_expected_type.krb
 

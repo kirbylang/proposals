@@ -202,7 +202,7 @@ writing the `unit` type as `()`.
 ### Related Proposals
 
 - [Collection Methods Proposal] — treats tuples as a possible collection type. Both proposals spell the type `(f64, string)` ([Q-type-spelling]). The question there about whether collection types are one category or two ([Q-category]) is informed by this one: a tuple has a fixed size and its item types are known at compile time.
-- [Primitive Impls Proposal] — `unit` has impls ([Q-unit]). The [Enums Proposal] Part C removes `nil` and `unit`'s `Display`, and `()` then prints as `()` ([Q-unit-methods]). `unit` is not the empty tuple ([Q-unit-empty]).
+- [Primitive Impls Proposal] — `unit` has impls ([Q-unit]). The [Enums Proposal] Part C removed `nil`, and `()` prints as `()` ([Q-unit-methods]). `unit` is not the empty tuple ([Q-unit-empty]).
 - [Generic Types Proposal] — 10.4 is about `==` on objects, which tuple equality depends on. The substitution helper in 3.6 covers tuple types, which answers the tuple half of 10.9.
 - [Tuple Structs Proposal] — uses the same syntax to read a field by position.
 - [Destructuring Proposal] — built. Tuple patterns take a tuple apart, as in `let (a, b) = t;`.
@@ -294,7 +294,7 @@ the items in the compiler.
 
 Options: (a) No. `unit` and `()` stay as they are and no tuple type has zero items. (b) Yes. `()` becomes the tuple with no items and `unit` becomes another way to write its type.
 
-At run time `()` is `nil` today. Making it a tuple object would change how `nil ?? x` behaves. (a) avoids that, and matches the [Primitive Impls Proposal] treating `unit` as a primitive.
+When this was asked, `()` was `nil` at run time. Making it a tuple object would have changed how `nil ?? x` behaved. (a) avoids that, and matches the [Primitive Impls Proposal] treating `unit` as a primitive.
 
 #### Answer
 

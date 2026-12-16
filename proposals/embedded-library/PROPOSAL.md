@@ -432,7 +432,7 @@ static Value arrPopNative(VM *vm, int argCount, Value *args) {
 ```
 
 **Proposed:** a new function, `raise`, writes the message on the VM, sets a
-flag, and hands back nil. The native returns at once with what it gets:
+flag, and hands back `()`. The native returns at once with what it gets:
 
 ```diff
    if (array->count == 0) {
@@ -458,7 +458,7 @@ native code short:
 #define REQUIRE(check)                                                         \
   do {                                                                         \
     if (!(check))                                                              \
-      return NIL_VAL;                                                          \
+      return UNIT_VAL;                                                         \
   } while (0)
 ```
 
@@ -593,7 +593,7 @@ argument count, and runs. A prototype of this on the current code took about
 Whether compiling a snippet for every call could do instead is
 [Q-call-by-source].
 
-**Values.** A `KrbValue` is the VM's own value. Numbers, booleans and nil are
+**Values.** A `KrbValue` is the VM's own value. Numbers, booleans and `()` are
 whole on their own. Strings, arrays, instances and functions live on the heap,
 and the collector frees whatever it cannot reach from its starting points (the
 "roots": the stack and the globals). A value held in a C variable is not a
@@ -712,7 +712,7 @@ checker. `krb` gets all of them.
 
 | Group    | Natives                                                                                                                                                                                                       |
 | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `BASE`   | `@print @println @eprint @eprintln @str_concat @number_to_string @bool_to_string @typeof @is @is_number @is_function @is_bool @is_string @is_nil @assert @panic @version` (17)                                |
+| `BASE`   | `@print @println @eprint @eprintln @str_concat @number_to_string @bool_to_string @typeof @is @is_number @is_function @is_bool @is_string @assert @panic @version` (16)                                        |
 | `MATH`   | `@ceil @floor @round @trunc @abs @sqrt @pow @min @max @rand @rand01 @rand_between @parse_int @parse_float` (14)                                                                                               |
 | `STRING` | `@str_len @str_is_empty @str_contains @str_starts_with @str_ends_with @str_trim @str_to_upper @str_to_lower @str_repeat @str_split @str_index_of @str_slice @str_replace @str_replace_all @str_to_bytes` (15) |
 | `ARRAY`  | `@arr_len @arr_contains @arr_copy @arr_equal @arr_slice @arr_concat @arr_reverse @arr_join @arr_to_list` (9)                                                                                                  |
@@ -1121,7 +1121,7 @@ About 1% or less, on a loop of cheap instructions, which is the worst case.
 
 Today a native ends the process. [Part 3] replaces that. There are three ways.
 
-- **(a) Raise and return** (proposed). `raise` sets a flag and returns nil, and
+- **(a) Raise and return** (proposed). `raise` sets a flag and returns `()`, and
   the native returns at once. The VM checks the flag after each native call. It
   is plain C with no hidden jumps. A host function written in C++ can use it
   safely, because nothing skips a destructor. The cost is that every native must
@@ -1945,7 +1945,7 @@ int main(void) {
   Value fn;
   if (!krbProtoGlobal("update", &fn) || !IS_CLOSURE(fn)) { puts("no update"); return 1; }
 
-  Value arg = NUMBER_F64_VAL(0.25), result = NIL_VAL;
+  Value arg = NUMBER_F64_VAL(0.25), result = UNIT_VAL;
   InterpretResult r = krbProtoCall(AS_CLOSURE(fn), 1, &arg, &result);
   printf("one direct call: status=%d result=%g (expect 0.5)\n", r, IS_NUMBER_F64(result) ? AS_NUMBER_F64(result) : -1);
 
@@ -2183,7 +2183,7 @@ Claim: the script in [Proposed Changes] is valid Kirby and behaves as described,
 static double xs[16]; static int count = 0;
 static Value hSpawn(VM *vm, int argc, Value *args) { (void)vm; (void)argc; xs[count] = AS_NUMBER_F64(args[1]); return NUMBER_F64_VAL(count++); }
 static Value hGetX(VM *vm, int argc, Value *args) { (void)vm; (void)argc; return NUMBER_F64_VAL(xs[(int)AS_NUMBER_F64(args[0])]); }
-static Value hSetX(VM *vm, int argc, Value *args) { (void)vm; (void)argc; xs[(int)AS_NUMBER_F64(args[0])] = AS_NUMBER_F64(args[1]); return NIL_VAL; }
+static Value hSetX(VM *vm, int argc, Value *args) { (void)vm; (void)argc; xs[(int)AS_NUMBER_F64(args[0])] = AS_NUMBER_F64(args[1]); return UNIT_VAL; }
 static char *slurp(const char *p) { FILE *f = fopen(p, "rb"); fseek(f, 0, SEEK_END); long n = ftell(f); rewind(f); char *b = malloc(n + 1); if (fread(b, 1, n, f) != (size_t)n) return NULL; b[n] = 0; fclose(f); return b; }
 int main(void) {
   initVM(0, NULL); typchkSessionBegin();

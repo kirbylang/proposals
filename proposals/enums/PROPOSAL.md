@@ -42,7 +42,7 @@ Kirby has no way to define a type that is "one of these alternatives". The worka
 
 - **Numbers or strings as names.** `let red = 0;` says nothing about which other numbers are valid colors, and nothing stops a color being added to a count.
 - **A struct with a tag field.** It works, but the tag is again a number or a string, and every place that uses the struct must remember which fields go with which tag.
-- **`nil` for "no value".** Some natives may return nothing. `@argv`, `@prompt` and `@stdin` have no type signature, and `docs/TYPES.md` says why: they "return nothing on some paths and so need `Option[T]`".
+- **`nil` for "no value"** (since removed). Some natives may return nothing. `@argv`, `@prompt` and `@stdin` have no type signature, and `docs/TYPES.md` says why: they "return nothing on some paths and so need `Option[T]`".
 
 [Issue #39] sketches enums in three parts. Simple:
 
@@ -101,7 +101,7 @@ enum Result[T, E] {
 
 Verified against a clean build of `9726657a`, before Part A was built, `enum Enum { A, B, C }` reports `Error at 'enum': Expect ';' after expression.` and then `Error at '}': Expect expression.`
 
-Several things that existed shape the design. Each was verified against `9726657a`; two have changed since (`enum` is now reserved, and `@argv`, `@prompt` and `@stdin` are typed):
+Several things that existed shape the design. Each was verified against `9726657a`; some have changed since (`enum` is now reserved, `@argv`, `@prompt` and `@stdin` are typed, and `nil` has been removed):
 
 - **`enum` is a valid variable name.** `var enum = 1;` works. No `.krb` file in the repository uses it.
 - **Declarations are top level only.** A `struct`, `impl`, `trait`, or `type` inside a function or block is a compile error: `'struct', 'impl', 'trait', and 'type' are declarations and can only appear at the top level.` The check is in `declaration()` in `src/parser.c`.
@@ -216,13 +216,13 @@ enum Option[T] {
 - Type parameters are written in square brackets, as for generic structs (`Struct[T]`), which the checker accepts since [PR #169].
 - Built in [PR #275] (the generic type information that structs and enums share) and [PR #276] (type parameters on enums, with bounds, and `Option::None` taking its type from where it is used). Verified on `8fcbf73d`.
 - `Option[T]` and `Result[T, E]` are the two the sketch names. Where they are defined is [Q-option-home], and how `Option[T]` relates to `nil` is [Q-option-nil]. How `Result` is used, which natives return it, and the `?` operator are in the [Result Proposal].
-- `??` accepts an `Option[T]` on the left and a `T` on the right, and gives a `T`: `None` takes the right side. This is the answer to [Q-option-nil]. Built in [PR #277] with no new instruction: the compiler uses the instructions it has. Not built: `??` is still accepted when the left side can never be `nil` or `None`. That is to be an error, and goes in with the removal of `nil`.
+- `??` accepts an `Option[T]` on the left and a `T` on the right, and gives a `T`: `None` takes the right side. This is the answer to [Q-option-nil]. Built in [PR #277] with no new instruction: the compiler uses the instructions it has. `??` on anything but an `Option` is a compile error.
 - `Option[T]` is built in [PR #277], and `Result[T, E]` in [PR #279]. Both are declared at the end of `stdlib/stdlib.krb`. `Option` has `is_none`, `is_some`, `unwrap`, `expect`, `unwrap_or`, `unwrap_or_else` and `map`, which this proposal did not list. `Result` has `is_ok`, `is_err`, `unwrap` and `unwrap_err`. `Option` prints, as `Some(1)`. `==` needs an `impl Eq` for the value type, as for any generic enum.
 - A variant with no values takes its type from where it is used. [PR #280] passes that expected type into `if` branches, `match` arms and the last line of a block. [PR #282] types it from the other items when nothing else gives a type: the other arguments of a generic call, the fields of a generic struct literal, the items of a list, and the other branch of an `if`/`else` or the other arms of a `match`, including nested ones. `[Option::None, Option::Some(1)]` needs no type. If nothing in the group fixes the type, the error is still `Can't tell the type arguments of 'Option'.` A tuple is not included: its items have independent types, so `(Option::None, Option::Some(1))` is correctly an error. A group that fixes only one of two type arguments is not enough: `[Result::Ok(1), Result::Err("x")]` is `Can't tell the type arguments of 'Result'.`, and its hint suggests `Result[i64, i64]`, which is wrong for the error type. Neither is decided.
 - Part C is built on the [Generic Types Proposal].
 - A `match` on an enum of `never`, such as `Maybe[never]`, may or may not have to cover the variant that holds it ([Q-never-match]). `never` is built ([Never Type Proposal]), and a variant built from a `never` value should be `never` itself ([Q-literals]).
 - The natives that the changelog listed as pending `Option[T]`: `@argv` returns an `Option[string]` ([PR #277]). `@prompt(message)` takes a string, `""` for no message, and returns an `Option[string]`, which is `None` when the input has ended and nothing was read. `@stdin()` takes no message and returns a `string`, empty when nothing was sent ([PR #281]). Both differ from the plan below, where each returned an `Option[T]` and took the message as optional. `@str_index_of` still returns `-1`.
-- Part C also removes `nil` ([Q-option-nil]). Not built: `nil`, `@is_nil`, `@println(nil)` (which prints `nil`) and the instruction that tests for `nil` all still exist. Still to do: remove `nil` and `@is_nil`, rename `OP_NIL` and `NIL_VAL` to `OP_UNIT` and `UNIT_VAL`, and print `unit` as `()`. [Q-unit-methods] says `unit` loses its `Display`, which differs from printing `()` and has to be settled. Natives other than `@argv` and `@prompt` that return `Option` or `Result` are not built either.
+- Part C removed `nil` ([Q-option-nil]). `nil` is now an ordinary name, and `@is_nil` and the instruction that tested for `nil` are gone. `OP_NIL` and `NIL_VAL` are now `OP_UNIT` and `UNIT_VAL`. `()` prints as `()`, `@typeof(())` is `"()"`, and `$"{()}"` works ([Q-unit-methods]). Removing `nil` also tightened three rules: `!` needs a `bool`; an `if` without `else` is `unit`, so its block must be `unit` too; and a variable can no longer be read before it is assigned, following the definite assignment rules of Java.
 - C builds an `Option` with `stdlibVariant` in `src/native.c`, which finds the enum by name on every call. Decided, not built: find `Option` and `Result` once and keep them, as Swift's `getOptionalDecl()` does ([Swift Optional lookup]). Natives that take an `Option` or a `Result` as an argument are not built.
 - The sketch lists `Err` before `Ok` in `Result`, where Rust lists `Ok` first. The order only matters to a program if the enum has numbers ([Q-discriminants]).
 
@@ -298,7 +298,7 @@ Second series (partly built):
 - Built ([PR #277]): the checker's rule for `??` accepts an `Option[T]` on the left when the right side is a `T`, and the compiler tests for `None` with the instructions it has.
 - Built ([PR #279]): `Result[T, E]` is declared in `stdlib/stdlib.krb`, with the uses in the [Result Proposal].
 - Built ([PR #277], [PR #281]): `@argv` returns an `Option[string]`, `@prompt` too, and `@stdin` a `string`. See Part C above for how this differs.
-- Not built: removing `nil`, `@is_nil` and `impl Display for unit`. After it, `@println(());` writes `()`.
+- Built: `nil` and `@is_nil` are removed, and `@println(());` writes `()`.
 
 #### Part 6: Docs and tooling
 
@@ -767,7 +767,7 @@ method can only be called on a value.
 
 **Status:** Answered
 
-A value is a bool, `nil`, a number, or a pointer to an object. There is no room in a value for a variant name.
+A value is a bool, `()`, a number, or a pointer to an object. There is no room in a value for a variant name.
 
 Options: (a) Plain variants are numbers, and only variants with values are objects. No memory is used and `==` already works on numbers. But at run time `Colors.Red` is just `0`, so `@typeof` cannot tell it from a count, and a method call on it can only be resolved from the type the checker knows, the way the [Primitive Impls Proposal] does for `f64`. Two representations must also be kept in step. (b) Every variant is an object. Plain variants are created once, when the enum is declared, and shared, so `==` works by identity. A variant with values is a new object each time it is built. One representation, and a link from the object to its enum lets the virtual machine find methods, as it does for struct instances. (c) A new object for every use, even plain variants. Simplest to describe, wasteful, and `==` would need to look inside.
 
@@ -861,7 +861,7 @@ Options: (a) Keep `nil` and `??` as they are. `Option[T]` is an ordinary enum ne
 
 (b), and (c) is the intent. `??` works on an `Option[T]` as long as the right side is a `T`, and the result is a `T`. `nil` goes away once `Option[T]` exists, and removing it is part of Part C.
 
-As built: (b) is done ([PR #277]). (c) is not: `nil`, `@is_nil` and `OP_JUMP_IF_NOT_NIL` still exist.
+As built: (b) is done ([PR #277]), and so is (c). `??` takes only an `Option`, and `nil`, `@is_nil` and `OP_JUMP_IF_NOT_NIL` are gone.
 
 ### **Q:** What should `unit`'s trait methods return?
 
@@ -869,11 +869,11 @@ As built: (b) is done ([PR #277]). (c) is not: `nil`, `@is_nil` and `OP_JUMP_IF_
 
 **Status:** Answered
 
-The [Primitive Impls Proposal] gave `unit` its impls. Today `to_string` is `"nil"`, `equals` is `true`, `cmp` is `0` and `default` is `()`. (Update (2026-12-13): the [Ordering Proposal] makes `cmp` return an `Ordering`, so `unit`'s `cmp` is `Ordering::Equal`.) Options: (a) keep all four. (b) keep only `Default`. (c) remove the impls. `$"{()}"` is rejected today, which (a) would suggest allowing. `unit` is not the empty tuple ([Q-unit-empty]).
+The [Primitive Impls Proposal] gave `unit` its impls. When this was asked, `to_string` was `"nil"`, `equals` is `true`, `cmp` is `0` and `default` is `()`. (Update (2026-12-13): the [Ordering Proposal] makes `cmp` return an `Ordering`, so `unit`'s `cmp` is `Ordering::Equal`.) Options: (a) keep all four. (b) keep only `Default`. (c) remove the impls. `$"{()}"` was rejected, which (a) would suggest allowing. `unit` is not the empty tuple ([Q-unit-empty]).
 
 #### Answer
 
-Update (2026-12-13): `unit` keeps its `Display`, which writes `()` and not `nil`. It also keeps `Eq`, `Ord` and `Default`. This replaces the earlier answer below, which removed `Display` and made `@println(());` a special case. `@println(());` and `$"{()}"` follow from the impl and need no exception. This happens in Part C, when `nil` is removed. Until then nothing changes.
+Update (2026-12-13): `unit` keeps its `Display`, which writes `()` and not `nil`. It also keeps `Eq`, `Ord` and `Default`. This replaces the earlier answer below, which removed `Display` and made `@println(());` a special case. `@println(());` and `$"{()}"` follow from the impl and need no exception. Built with the removal of `nil`.
 
 Earlier answer, replaced: `unit` will have no `Display`. It keeps `Eq`, `Ord` and `Default`, as in Rust. `@println(());` will write `()`. Until `nil` is removed nothing changes. `$"{()}"` stays an error, because Kirby has no separate debug formatting.
 

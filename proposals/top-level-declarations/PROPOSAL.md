@@ -190,7 +190,7 @@ proposal has to say what counts. The first version accepts:
 
 | Form                      | Accepted when                                                   | Example                             |
 | ------------------------- | --------------------------------------------------------------- | ----------------------------------- |
-| Literal                   | always                                                          | `1`, `"kirby"`, `true`, `nil`, `()` |
+| Literal                   | always                                                          | `1`, `"kirby"`, `true`, `()`        |
 | Operators and `( )`       | every operand is comptime                                       | `-1`, `24 * 60 * 60`, `"a" + "b"`   |
 | Array literal             | every element is comptime                                       | `[1, 2, 3]`, `[]`                   |
 | Struct literal            | every field value is comptime                                   | `Point { x: 1, y: 2 }`              |
@@ -502,7 +502,7 @@ tree. Nothing is evaluated, so Kirby needs no new interpreter for it.
 | -------------------------------------------- | -------------------------------------------------------- |
 | `NODE_LITERAL` (includes the unit literal)   | always                                                   |
 | `NODE_UNARY`, `NODE_BINARY`, `NODE_GROUPING` | every operand is                                         |
-| `NODE_AND`, `NODE_OR`, `NODE_NULLISH`        | every operand is                                         |
+| `NODE_AND`, `NODE_OR`, `NODE_OR_ELSE`        | every operand is                                         |
 | `NODE_ARRAY`                                 | every element is                                         |
 | `NODE_STRUCT_INIT`                           | every field value is                                     |
 | `NODE_FUNCTION` with `isLambda`              | always                                                   |

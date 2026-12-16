@@ -161,7 +161,7 @@ fun read_number(path: string): Result[i64, string] {
 - The function that contains `?` must return a `Result` with the same error type `E` ([Q-try-mismatch]). Anything else is a compile error that names both types.
 - `?` has the same precedence as a call or a property read, so `a.b()?.c()?` reads left to right.
 - In a lambda, `?` returns from the lambda.
-- The scanner today makes a lone `?` an error token (`case '?'` in `src/scanner.c` returns `TOKEN_ERROR` unless a second `?` follows). `??` is the nullish operator and stays as it is. Two `?` in a row always read as `??`, so `f()??` needs a space to try twice.
+- The scanner today makes a lone `?` an error token (`case '?'` in `src/scanner.c` returns `TOKEN_ERROR` unless a second `?` follows). `??` is the or-else operator and stays as it is. Two `?` in a row always read as `??`, so `f()??` needs a space to try twice.
 - `?` at the top level of a script, outside any function, is [Q-try-top-level].
 - Whether `?` also works on `Option` is [Q-try-option]. Whether it is a postfix `?` or a `try` word is [Q-try-syntax].
 - The samples write `Ok(value)` and `Err(error)` without the enum name for readability. A pattern always writes the name ([Q-bare-variants] is answered). The [Enums Proposal] writes a variant in full, as `Result::Ok(value)` ([Q-variant-access]), and whether patterns can drop the enum name is [Q-bare-variants].

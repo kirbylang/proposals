@@ -72,10 +72,10 @@ A hash map written in Kirby, with buckets of entries and a `Hash` trait, was tri
 Four things about the current implementation shape the design. Each was verified against a build of `from_commit`:
 
 - **The VM's table only has string keys.** `Table` in `src/hashtable.h` is built from entries of `ObjString *key` and a `Value`. It backs globals, struct fields and methods. It can not be reused for keys that are numbers or structs without changing.
-- **`{` already has two meanings.** The parse rule table has `[TOKEN_LEFT_BRACE] = {blockExpr, struct_, PREC_CALL}`: a `{` that starts an expression is a block, and a `{` after a name starts a struct initializer. `let e = {};` prints `nil` (an empty block) and `{ 1 }` gives `1`. `{ "a": 1 };` is a parse error today: `Expect ';' after expression.`
-- **Generic arguments work for structs a program declares, not for built-in types.** `struct Box[T]` and `Box[string]` work ([PR #169]), but `Map` is not declared yet, so `let m: Map[string, i64] = nil;` fails with `Unknown type.` Native signatures can use a placeholder (`native fun @list_push[T](list: [T], item: T): unit;` in `stdlib/stdlib.krb`), so a native that takes a map has a signature to follow.
+- **`{` already has two meanings.** The parse rule table has `[TOKEN_LEFT_BRACE] = {blockExpr, struct_, PREC_CALL}`: a `{` that starts an expression is a block, and a `{` after a name starts a struct initializer. `let e = {};` prints `()` (an empty block) and `{ 1 }` gives `1`. `{ "a": 1 };` is a parse error today: `Expect ';' after expression.`
+- **Generic arguments work for structs a program declares, not for built-in types.** `struct Box[T]` and `Box[string]` work ([PR #169]), but `Map` is not declared yet, so a `let m: Map[string, i64]` annotation fails with `Unknown type.` Native signatures can use a placeholder (`native fun @list_push[T](list: [T], item: T): unit;` in `stdlib/stdlib.krb`), so a native that takes a map has a signature to follow.
 - **The standard library already wraps natives in methods written in Kirby.** `impl[T] [T]` in `stdlib/stdlib.krb` has `pub fun push(self, item: T): unit = @list_push(self, item);` and also `filter`, `map` and `reduce`, which are plain Kirby loops that call a function value. So a method on a built-in collection is possible today, and Kirby code can do work that a C native would otherwise have to call back for.
-- **`Option` does not exist yet.** `let o: Option[i64] = nil;` fails with `Unknown type.` `??` works on `nil` (`nil ?? 2` is `2`). The signatures below that return `Option[V]` depend on the [Enums Proposal] Part C, as the [Roadmap] already says.
+- **`Option` is built.** `??` takes an `Option` on its left, as in `ages.get("alice") ?? 0`, so the signatures below that return `Option[V]` can be written today ([Enums Proposal] Part C).
 
 ## Proposed Changes
 
@@ -359,7 +359,7 @@ Options: (a) Braces with colons, as the issue shows: `{ "a": 1 }`. Familiar from
 
 **Status:** Open
 
-`{}` is an empty block, which evaluates to `nil`. Options: (a) `Map.new()`. Nothing is overloaded. (b) `{:}`, as some languages do. A new token pair and easy to misread. (c) Treat `{}` as a map where a map is expected by the annotation. Context dependent, and `let e = {};` would mean different things with and without an annotation.
+`{}` is an empty block, which evaluates to `()`. Options: (a) `Map.new()`. Nothing is overloaded. (b) `{:}`, as some languages do. A new token pair and easy to misread. (c) Treat `{}` as a map where a map is expected by the annotation. Context dependent, and `let e = {};` would mean different things with and without an annotation.
 
 (a) is the recommendation, and works for any literal choice. It reads as `Map.new()` only if a static method can be called on `Map`; with Way 2 of [Q-where] that is an ordinary static method on a struct.
 
