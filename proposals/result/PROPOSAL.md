@@ -131,6 +131,8 @@ Under the rule, these natives change. Signatures are written in the style of `sr
 
 How this change reaches existing programs is [Q-native-migration].
 
+Update (2026-12-14): all nine natives in the table above are built, with the signatures shown, and so are the `pop` and `index_of` list methods. `Err` holds `string` text built in one C function (`resultErr` in `src/native.c`), so changing the error type later is one place. The text is `expected a whole number but got "12x"` for the parse natives, and `cannot read 'path': No such file or directory`, `cannot write 'path': ...` and `cannot set environment variable 'NAME': Invalid argument` for the others, with the reason from the operating system. Three things beyond the table: reading a folder, or a file of 2 GB or more, is an `Err`; `@write_string_to_file` now closes the file and reports a failed write or close, where it never closed it; and `@read_file_to_string` allocates through the collector's allocator, where it used `malloc`. A call to `@str_index_of` or `@list_index_of` through a generic native used as a value, such as `let find = @list_index_of;`, has no single type (`typchkInferVariable`), so `@println(find(xs, 1))` prints `Option::Some` and not `Some(1)`. Give the result a type, as in `let found: Option[i64] = find(xs, 1);`.
+
 ### Part C: The `?` operator
 
 `?` after an expression of type `Result[T, E]` gives the `T` when it is `Ok`, and returns the `Err` from the function it is in when it is not:
@@ -173,6 +175,8 @@ fun read_number(path: string): Result[i64, string] {
 - `unwrap()`, which stops the program with the error text for an `Err`
 
 As built ([PR #279]), checked on `c7a95039`: the methods are written in snake case, as `is_ok`, `is_err`, `unwrap` and `unwrap_err`. `unwrap` stops with `Trying to unwrap Result::Err`, not with the error text. `unwrap_or` is not built on `Result`, and `Result` has no `Display` or `Eq` impl, so it can't be printed or compared with `==`. `Option` has `unwrap_or`.
+
+Update (2026-12-14): built. `Result` has `expect`, `expect_err`, `unwrap_or`, `unwrap_or_else`, `map` and `map_err`, and implements `Display` and `Eq`. `E` has to implement `Display` (`enum Result[T, E: Display]`), so `unwrap` and `expect` can print the error: `Trying to unwrap Result::Err: expected a whole number but got "12x"`. An inherent `impl` on a generic enum takes its bounds from the enum, so `E: Display` can't be asked of only some methods.
 
 Update (2026-12-13): `Result` also gets `expect(message)`, which stops with `message` for an `Err`, as `Option` has. It is how a call site that used to stop the program keeps doing so, and a test can say why the call should not fail: `@parse_int(text).expect("the quantity is a whole number")`. `unwrap()` is the shorter form for a script that does not care. `expect_err(message)` is its pair for an `Ok`.
 
@@ -217,8 +221,8 @@ This plan is preliminary. It names the parts of the code that are expected to ch
 
 #### Part 1: Natives create a `Result`
 
-- A native in C needs to build an `Ok` or an `Err`. `Option` and `Result` are enums declared in `stdlib.krb` ([Q-option-home]), so C needs a way to build a value of a Kirby declared enum. That way is built for `Option` as `stdlibVariant` in `src/native.c`, which finds the enum by name on every call ([Q-option-home]). No native returns a `Result` yet, so this Part is not built.
-- Native signatures (`src/native_signatures.c`) are parsed from text such as `fun (string) => i64`. They would need to parse `Result[i64, string]`.
+- A native in C needs to build an `Ok` or an `Err`. `Option` and `Result` are enums declared in `stdlib.krb` ([Q-option-home]), so C needs a way to build a value of a Kirby declared enum. That way is built for `Option` as `stdlibVariant` in `src/native.c`, which finds the enum by name on its first use and keeps it in `vm.stdlibEnums` as a root of the collector ([Q-option-home]). `resultOk` and `resultErr` build the two `Result` variants the same way. This Part is built.
+- Native signatures (`src/native_signatures.c`) are parsed from text such as `fun (string) => i64`. They parse `Result[i64, string]` and `Option[T]` already; `unit/native_signatures.c` checks the nine types.
 
 #### Part 2: Scanner and parser
 
