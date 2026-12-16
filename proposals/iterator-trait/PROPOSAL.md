@@ -199,6 +199,7 @@ This plan is preliminary. It depends on the order in [ROADMAP.md](../../ROADMAP.
 - [Ranges Proposal] — gives `a..b` and the `Range[T]` type, and asks whether the loop over one needs these traits ([Ranges Proposal Q-loop]).
 - [Associated Types Proposal] — needed to declare `Iterator` with `type Item`, and `Iterable` with its `Item` and `Iter`. The first user of an associated type. Its bounds on an associated type ([Q-item-bounds]) are what `Iterable` uses.
 - [Generic Traits Proposal] — built. `Iterator` does not use it, since each type has one item type. It is the reason a type with a parameter, such as `From[f64]`, can have several impls, and `Iterator` does not.
+- [From and Into Proposal] — designs an impl for a bare type parameter ([Q-iterator-is-iterable]).
 - [Generic Trait Methods Proposal] — `map`, `filter` and `fold` declared on a trait have type parameters of their own (`fun map[U](self, f: fun (Self::Item) => U)`), which a trait method can not have yet.
 - [Enums Proposal] — needed for `Option[T]`, the type `next` returns.
 - [Pattern Matching Proposal] — the loop's test for `None` is the same test as a `match` arm.
@@ -355,7 +356,7 @@ The recommendation is the first. It does not wait for the [Trait Types Proposal]
 
 **Status:** Open
 
-With two traits, `for (x in countdown)` works only if `Countdown` also implements `Iterable`, as in the first test above, by returning `self`. Options: (a) Write it out for every iterator. Nothing special in the compiler. (b) A blanket impl in the standard library, `impl[I: Iterator] Iterable for I { type Item = I::Item; type Iter = I; pub fun iter(self): I = self; }`. An impl for a type parameter is not built, and neither proposal designs it yet ([Associated Types Proposal] has a test for it). With a trait parameter the same impl is not possible when the trait has no parameter of its own (Rust `error[E0207]`); with an associated type it is. It also overlaps with a user's own `impl Iterable for Countdown`, so a type could not have both. (c) The loop accepts either: it uses `Iterable` if the type has it, and `Iterator` if not.
+With two traits, `for (x in countdown)` works only if `Countdown` also implements `Iterable`, as in the first test above, by returning `self`. Options: (a) Write it out for every iterator. Nothing special in the compiler. (b) A blanket impl in the standard library, `impl[I: Iterator] Iterable for I { type Item = I::Item; type Iter = I; pub fun iter(self): I = self; }`. An impl for a type parameter is not built. The [From and Into Proposal] designs one, and it waits for monomorphization. It does not cover the associated types this impl sets ([Associated Types Proposal] has a test for it). With a trait parameter the same impl is not possible when the trait has no parameter of its own (Rust `error[E0207]`); with an associated type it is. It also overlaps with a user's own `impl Iterable for Countdown`, so a type could not have both. (c) The loop accepts either: it uses `Iterable` if the type has it, and `Iterator` if not.
 
 (b) is the best fit and (a) is the way to start. (c) puts a second rule in the compiler for what a blanket impl would do in the library.
 
@@ -468,6 +469,7 @@ These are both technical and non-technical terms used throughout the proposal.
 [Primitive Impls Proposal]: ../primitive-impls/PROPOSAL.md
 [Trait Types Proposal]: ../trait-types/PROPOSAL.md
 [Map Proposal]: ../map/PROPOSAL.md
+[From and Into Proposal]: ../from-into/PROPOSAL.md
 [Set Proposal]: ../set/PROPOSAL.md
 [String Encoding Proposal]: ../string-encoding/PROPOSAL.md
 [Tooling Data Proposal]: ../tooling-support-data/PROPOSAL.md

@@ -192,6 +192,7 @@ The parts are in the order they can be built. Each is its own patch.
 - [Generic Traits Proposal] — built first. Its question "Does a generic trait
   need something other than parameters?" is answered by this proposal.
 - [Iterator Trait Proposal] — the first user. `Iterator` has `type Item` ([Q-item-or-parameter]), and what `iter` returns ([Q-iter-type]) uses a bound on an associated type ([Q-item-bounds], decided).
+- [From and Into Proposal] — designs an impl for a bare type parameter, which the general impl test here needs.
 - [Trait Types Proposal] — a trait with an associated type used as a type has to
   say what the type is, as Rust requires (`&dyn Src` is `error[E0191]: the value
   of the associated type Item in Src must be specified`).
@@ -300,7 +301,8 @@ impl[I: Walk] Describe for I {
 Compiles. Any type that implements `Walk` has `describe`. (The same impl with a
 trait parameter in `Walk` and no parameter in `Describe` is the error shown in
 the problem statement.) Whether a blanket impl is allowed at all is decided in
-the [Iterator Trait Proposal] ([Q-iterator-is-iterable]).
+the [Iterator Trait Proposal] ([Q-iterator-is-iterable]). An impl for a bare
+type parameter is designed in the [From and Into Proposal].
 
 ##### NEW: tests/run/associated_types/associated_type_bound.krb
 
@@ -541,6 +543,7 @@ These are both technical and non-technical terms used throughout the proposal.
 
 <!-- Related proposals -->
 
+[From and Into Proposal]: ../from-into/PROPOSAL.md
 [Generic Traits Proposal]: ../generic-traits/PROPOSAL.md
 [Iterator Trait Proposal]: ../iterator-trait/PROPOSAL.md
 [Q-one-impl]: ../iterator-trait/PROPOSAL.md#q-can-one-type-implement-iterator-for-more-than-one-item-type

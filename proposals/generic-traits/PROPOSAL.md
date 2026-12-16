@@ -207,6 +207,7 @@ the arguments open fall back to `Source.next`.
 - [Generic Supertraits Proposal] — was left out of this proposal.
 - [Trait Parameter Bounds Proposal] — was left out of this proposal.
 - [Repeated Trait Impls Proposal] — was left out of this proposal.
+- [From and Into Proposal] — declares `From[T]` and `Into[T]`, and allows several impls when the method is static.
 
 ### Testing Plan
 
@@ -334,6 +335,7 @@ Parts 1 to 4 are built ([PR #270], [PR #271], [PR #272]). The limits that were l
 | --- | --- |
 | A generic trait as a supertrait | [Generic Supertraits Proposal] |
 | Bounds on a trait's type parameters | [Trait Parameter Bounds Proposal] |
+| More than one impl of a generic trait with a static method | [From and Into Proposal] |
 | More than one impl of a generic trait for numbers, strings, `bool`, `unit`, lists, arrays and tuples | [Repeated Trait Impls Proposal] |
 
 Associated types are in the [Associated Types Proposal], and trait types in the [Trait Types Proposal].
@@ -403,6 +405,10 @@ Two impls that overlap, such as `impl[T] Source[T] for Box[T]` with
 The methods of each impl are stored under the trait's name with its arguments,
 as `Source[i64].next`, so each set of arguments has its own name in the compiled
 code.
+
+This was built for methods that take `self`. Two impls whose method is static, as
+`From[f64]` and `From[string]` have, are still an error. The
+[From and Into Proposal] changes that.
 
 ### **Q:** Does a trait impl on a generic struct keep taking its bounds from the struct?
 
@@ -479,6 +485,7 @@ These are both technical and non-technical terms used throughout the proposal.
 [Generic Supertraits Proposal]: ../generic-supertraits/PROPOSAL.md
 [Trait Parameter Bounds Proposal]: ../trait-parameter-bounds/PROPOSAL.md
 [Repeated Trait Impls Proposal]: ../repeated-trait-impls/PROPOSAL.md
+[From and Into Proposal]: ../from-into/PROPOSAL.md
 [Generic Types Proposal]: ../generic-types/PROPOSAL.md
 [Part 5]: ../generic-types/PROPOSAL.md#part-5--monomorphization
 [gt-4.7]: ../generic-types/PROPOSAL.md#47-a-primitive-fills-a-bound

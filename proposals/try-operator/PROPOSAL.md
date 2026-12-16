@@ -131,6 +131,7 @@ fun read_number(path: string): Result[i64, string] {
 ### Related Proposals
 
 - [Result Proposal] — Closed. Built `Result[T, E]`, its methods and the natives that return it.
+- [From and Into Proposal] — Declares `From[T]`, which converting an error type would use ([Q-try-mismatch]).
 - [Enums Proposal] — Closed. `Result[T, E]` is an enum in `stdlib/stdlib.krb`.
 - [Trait Types Proposal] — An error that any struct can implement is a use of a trait type ([Q-error-type]).
 - [Never Type Proposal] — Closed. `never` is the type of `?` leaving the function.
@@ -215,7 +216,7 @@ The scanner already treats a lone `?` as an error, so (a) needs no change to wha
 
 **Status:** Open
 
-Options: (a) They must be the same type. Easy to check and to read, and a function that calls two things with different error types must convert one by hand with `match`. (b) The error is converted automatically if the caller's error type can be built from the callee's (Rust's `From`). Convenient, and needs a trait for it and generics.
+Options: (a) They must be the same type. Easy to check and to read, and a function that calls two things with different error types must convert one by hand with `match`. (b) The error is converted automatically if the caller's error type can be built from the callee's (Rust's `From`). Convenient, and needs a trait for it and generics. The trait is designed in the [From and Into Proposal].
 
 (a) is the recommendation. It does not stop (b) later.
 
@@ -259,6 +260,7 @@ A script's statements are not in a function that returns a `Result`. Options: (a
 
 [Enums Proposal]: ../enums/PROPOSAL.md
 [Result Proposal]: ../result/PROPOSAL.md
+[From and Into Proposal]: ../from-into/PROPOSAL.md
 [Never Type Proposal]: ../never-type/PROPOSAL.md
 [Trait Types Proposal]: ../trait-types/PROPOSAL.md
 [Top-Level Declarations Proposal]: ../top-level-declarations/PROPOSAL.md

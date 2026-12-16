@@ -39,6 +39,7 @@ Grouped by category. See the [roadmap](/ROADMAP.md) for what each category means
 - [collection-methods](/proposals/collection-methods/PROPOSAL.md)
 - [default-in-place](/proposals/default-in-place/PROPOSAL.md)
 - [for-each](/proposals/for-each/PROPOSAL.md)
+- [from-into](/proposals/from-into/PROPOSAL.md)
 - [generic-trait-methods](/proposals/generic-trait-methods/PROPOSAL.md)
 - [iterator-trait](/proposals/iterator-trait/PROPOSAL.md)
 - [list-literals](/proposals/list-literals/PROPOSAL.md)

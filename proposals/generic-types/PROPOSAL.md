@@ -996,6 +996,9 @@ Building this part also removes these limits that earlier parts leave in place:
   through `cmp`, which sorts `NaN` below every number, so using it for numbers
   would make `NaN < 1.0` `true`.
 
+- The general impl `impl[T, U: From[T]] Into[U] for T` can be built, since each
+  copy knows which type's `from` to call. See the [From and Into Proposal].
+
 The [roadmap](../../ROADMAP.md) builds this before the standard library
 methods that rely on it.
 
@@ -1180,6 +1183,11 @@ for your own type. You may not implement someone else's trait for someone
 else's type. Because at least one side is always "yours," two different modules
 can never both be allowed to write the same conflicting impl, so conflicts
 cannot arise.
+
+A trait's arguments may need to count as well. `impl From[Meters] for f64` is in
+neither the module that defines `From` nor the one that defines `f64`, but only
+the module that defines `Meters` could sensibly write it. Rust allows it. See
+the [From and Into Proposal].
 
 When a programmer genuinely needs to implement a foreign trait for a foreign
 type, the standard workaround is the **newtype pattern**: wrap the foreign type
@@ -1716,3 +1724,4 @@ just build                 # produces build/debug/krb
 [Q-equality-tuples]: ../tuples/PROPOSAL.md#q-how-does-tuple-equality-compare-items
 [Q-equality-enums]: ../enums/PROPOSAL.md#q-how-does-equality-work-on-enums
 [Q-equality-payload]: ../enums/PROPOSAL.md#q-how-does-equality-work-on-variants-with-values
+[From and Into Proposal]: ../from-into/PROPOSAL.md

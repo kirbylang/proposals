@@ -54,9 +54,11 @@ This is a high level view of the proposals and how they relate to each other.
 | 3     | [Generic Supertraits]                                                     | generic-traits                                                                                           | Ready       | `trait Numbered: Source[i64]`                                                                                                                        |
 | 3     | [Trait Parameter Bounds]                                                  | generic-traits                                                                                           | Ready       | `trait Report[T: Display]`                                                                                                                           |
 | 3     | [Repeated Trait Impls]                                                    | generic-traits; primitive-impls                                                                          | Ready       | Several impls of one generic trait for numbers, strings, lists, arrays and tuples                                                                    |
+| 3     | [From and Into]: [Parts 1 and 2: the traits][fi-1]                        | generic-traits                                                                                           | Ready       | `From[T]` and `Into[T]` in the standard library, and several `From` impls on one type. `Into` is written by hand. Draft                              |
 | 4     | [Enums]: [Part C: type parameters][en-c]                                  | enums: variants that carry values; **generic-types: type parameters**                                    | Done        | [PR #275], [PR #276], [PR #277], [PR #279], [PR #280], [PR #281], [PR #282], [PR #290]: generic enums, `Option[T]`, `Result[T, E]`, `??` on an `Option`, and `nil` removed |
 | 4     | [Collection Methods]                                                      | primitive-impls                                                                                          | In progress | [PR #265]: `join`, `contains` and `index_of`, `Display`, `Eq` and `Ord` on lists and arrays, built before monomorphization ([Q-generics-order]). [PR #268]: `Display`, `Eq` and `Ord` on tuples of up to 8 items ([Q-tuple-traits]). Left: `sort`, array `map` and `filter`, `Map` and `Set` methods |
 | 4     | [Range Patterns]                                                          | pattern-matching; ranges                                                                                 | Not started | `0..13 => ...`. Whole numbers only, with the ends written                                                                                            |
+| 4     | [From and Into]: [Parts 3 and 4: the general impls][fi-3]                 | from-into: the traits; generic-types: monomorphization; repeated-trait-impls                             | Not started | `impl[T, U: From[T]] Into[U] for T`, and every type converts into itself                                                                             |
 | 4     | [Collection Variant Equality]                                             | enums: variants that carry values                                                                        | Ready       | `==` on a variant that holds a list or an array                                                                                                      |
 | 5     | [Result]                                                                  | enums: type parameters; pattern-matching                                                                 | Done        | [PR #279], [PR #284], [PR #285]: `Result[T, E]`, its methods and the natives that return an `Option` or a `Result`. The `?` operator and the functions that do not stop the program have their own rows |
 | 5     | [Map]                                                                     | enums: type parameters                                                                                   | Not started | `get` and `remove` return `Option[V]`. Written in Kirby ([where][Q-map-where]). String and number keys need only `Hash` impls ([4.7][gt-4.7])                |
@@ -124,7 +126,8 @@ Not in a track, and can be built any time their needs are done:
 [Try Operator], [Non-Stopping Functions], [Option Equality],
 [Comparison Type Inference], [Combined Type Arguments], [Never Variant Match],
 [Collection Variant Equality], [Native Enum Arguments], [Generic Supertraits],
-[Trait Parameter Bounds] and [Repeated Trait Impls]. The dispatch question for tuples and tuple structs
+[Trait Parameter Bounds], [Repeated Trait Impls] and [From and Into]'s first
+two parts. The dispatch question for tuples and tuple structs
 ([Q-category]) waited on Primitive Impls, which is done.
 
 ## Tooling
@@ -165,6 +168,7 @@ Not in a track, and can be built any time their needs are done:
 | [Destructuring]          | feature  | Done        |
 | [Enums]                  | feature  | Done        |
 | [For-Each]               | feature  | Not started |
+| [From and Into]          | feature  | Not started |
 | [Iterator Trait]         | feature  | Not started |
 | [Generic Traits]         | feature  | Done        |
 | [Generic Trait Methods]  | feature  | Not started |
@@ -322,6 +326,7 @@ proposal, and generic types doesn't reopen.
 [Linter]: ./proposals/linter/PROPOSAL.md
 [Style Guide]: ./proposals/style-guide/PROPOSAL.md
 [Trailing Commas]: ./proposals/trailing-commas/PROPOSAL.md
+[From and Into]: ./proposals/from-into/PROPOSAL.md
 [Generic Traits]: ./proposals/generic-traits/PROPOSAL.md
 [Generic Trait Methods]: ./proposals/generic-trait-methods/PROPOSAL.md
 [Generic Types]: ./proposals/generic-types/PROPOSAL.md
@@ -416,6 +421,8 @@ proposal, and generic types doesn't reopen.
 [en-a]: ./proposals/enums/PROPOSAL.md#part-a-enums-with-plain-variants
 [en-b]: ./proposals/enums/PROPOSAL.md#part-b-variants-that-carry-values
 [en-c]: ./proposals/enums/PROPOSAL.md#part-c-enums-with-type-parameters
+[fi-1]: ./proposals/from-into/PROPOSAL.md#part-1-several-impls-with-a-static-method
+[fi-3]: ./proposals/from-into/PROPOSAL.md#part-3-an-impl-for-a-bare-type-parameter
 [fe-a]: ./proposals/for-each/PROPOSAL.md#part-a-arrays
 [fe-c]: ./proposals/for-each/PROPOSAL.md#part-c-one-rule-for-everything-else
 [de-struct]: ./proposals/destructuring/PROPOSAL.md#2-struct-patterns

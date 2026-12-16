@@ -102,6 +102,7 @@ These types find a method by name at run time, under `Source.next`. Each impl ne
 - [Generic Traits Proposal] — Closed. Built several impls for structs and enums.
 - [Primitive Impls Proposal] — Closed. Impls for numbers, strings, lists and arrays.
 - [Iterator Trait Proposal] — Uses an associated type for `Iterator`, so it does not need this.
+- [From and Into Proposal] — Needs this, so that a number or a list can have an `Into` for each type that can be built from it. It also allows several impls when the method is static, which this proposal's types need too. Its general impl is compiled once per type, so those calls do not depend on [Q-bound-call].
 
 ### Testing Plan
 
@@ -164,6 +165,7 @@ A generic call through a bound can leave the trait's argument open, and then the
 
 <!-- Related proposals -->
 
+[From and Into Proposal]: ../from-into/PROPOSAL.md
 [Generic Traits Proposal]: ../generic-traits/PROPOSAL.md
 [Primitive Impls Proposal]: ../primitive-impls/PROPOSAL.md
 [Iterator Trait Proposal]: ../iterator-trait/PROPOSAL.md
