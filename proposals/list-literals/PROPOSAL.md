@@ -50,7 +50,7 @@ fun main(): unit {
 ```
 
 ```text
-[line 3] Error: Expected [_], got [i64; 3].
+[main.krb:3:16] Error: Expected [_], got [i64; 3].
 ```
 
 The fix is `let xs: [i64] = [1, 2, 3];`. The error shows `[_]` for the expected type, and says nothing about why the literal is not a list.
@@ -63,7 +63,7 @@ xs = [3, 4, 5];
 ```
 
 ```text
-[line 3] Error: Expected [i64; 2], got an array literal with 3 items. 'xs' is [i64; 2].
+[main.krb:3:10] Error: Expected [i64; 2], got an array literal with 3 items. 'xs' is [i64; 2].
 ```
 
 **Two literals of different lengths are different types.** These fail for the same reason:

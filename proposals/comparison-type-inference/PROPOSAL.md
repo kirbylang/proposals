@@ -48,7 +48,7 @@ fun main(): unit {
 ```
 
 ```
-[line 3] Error at 'Ok': Can't tell the type arguments of 'Result'. Give the variable a type, such as 'Result[i64, i64]'.
+[main.krb:3:31] Error at 'Ok': Can't tell the type arguments of 'Result'. Give the variable a type, such as 'Result[i64, i64]'.
 ```
 
 `seats == Option::None` fails the same way. The suggested type is also wrong: the error type here is `string`.

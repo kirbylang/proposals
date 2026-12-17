@@ -62,7 +62,7 @@ The program says three things (a counter, a limit, a step) for one idea ("each n
 
 ```kirby
 for (name in names) { @println(name); }
-// [line 1] Error at 'name': Expect ';' after expression.
+// [main.krb:1:6] Error at 'name': Expect ';' after expression.
 ```
 
 Other facts that shape the design:

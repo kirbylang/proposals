@@ -53,7 +53,7 @@ The loop is also awkward when the limit is not an `i64`. A whole number literal 
 ```kirby
 let n: u8 = 5;
 for (var i = 0; i < n; i = i + 1) { @println(i); }
-// [line 1] Error at '<': '<' needs two numbers of the same type, got i64 and u8.
+// [main.krb:1:19] Error at '<': '<' needs two numbers of the same type, got i64 and u8.
 ```
 
 The fix is to write `var i: u8 = 0`, which repeats the type.

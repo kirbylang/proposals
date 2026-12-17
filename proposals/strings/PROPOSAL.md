@@ -44,7 +44,7 @@ Each of these was verified against a build of `from_commit`.
 
 ```kirby
 @println("\u00e9");
-// [line 1] Error at '"\u00e9"': Invalid escape sequence: \u
+// [main.krb:1:10] Error at '"\u00e9"': Invalid escape sequence: \u
 ```
 
 A character that is not on the keyboard can only be written by pasting it into the file.
@@ -55,7 +55,7 @@ A character that is not on the keyboard can only be written by pasting it into t
 
 ```kirby
 @println("a" < "b");
-// [line 1] Error at '<': '<' needs two numbers of the same type, got string and string.
+// [main.krb:1:14] Error at '<': '<' needs two numbers of the same type, got string and string.
 ```
 
 `==` works. A range check such as "is this character a digit" has to be written as `@str_contains("0123456789", c)`.

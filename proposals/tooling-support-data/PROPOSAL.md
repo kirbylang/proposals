@@ -1,8 +1,8 @@
 ---
-status: Draft
+status: Closed
 category: epic
 created: 2026-09-19
-from_commit: 662d98b
+from_commit: 5e8d5435
 ---
 
 # Proposal: Additional Data For Tooling Support
@@ -13,17 +13,19 @@ editor needs the first to underline an error or jump to a definition. The
 debugger needs both to show a file, a line, and a variable name. Macros will
 need the first to point generated code back at the source that caused it.
 
-This proposal adds that data. Every piece of syntax gets a [Span]: its exact
-place in the source, stored as byte positions and as line and column. Generated
-syntax can point back at what produced it. The compiled output gains a file
-name, a way to get from any instruction back to its place in the source, and the
-names of local and captured variables. Nothing about what a program does
-changes.
+This proposal added that data. Every syntax node has a [Span]: its exact place
+in the source, stored as byte positions and as line and column. The compiled
+output records a file name, a way to get from any instruction back to its place
+in the source, and the names of local and captured variables. Errors show where
+they happened as `[path:line:column]`.
 
 It replaces the earlier Span Tracking proposal and takes over the "debug
 information" part of the [Debugger Proposal], so that the data is described in
-one place. The title and the folder name are working titles. The choices that
-are still open are listed as [Questions].
+one place.
+
+It was built in [PR #291] to [PR #298]. Spans that survive code generation, the
+former Part 3, moved to the [Macros Proposal], since nothing can generate code
+yet. The other parts keep their numbers.
 
 ---
 
@@ -31,9 +33,7 @@ are still open are listed as [Questions].
 
 ### Living Document
 
-This proposal is a living document while in Draft status. It's an ongoing
-process to understand the changes being proposed and what impacts they will
-have. That research is largely tracked in the form of [Questions].
+This proposal is Closed. It records what was built and why.
 
 ### Linking
 
@@ -46,13 +46,11 @@ defined in the [Glossary] below.
 
 ### Existing vs Proposed Behaviors
 
-- When the proposal text says Kirby "does" or "has" something, that is true for
-  the current implementation.
-- When the proposal text says Kirby "should" or "will" do something, that is
-  true after changes presented in this proposal.
-- Command lines in transcripts are the ones that worked at `from_commit`, when
-  `krb` took `-f FILE`, `-c CODE`, `-r` and `-l`. Today those are `krb run
-FILE`, `krb exec CODE`, `krb repl` and `krb lex FILE`.
+- When the proposal text says Kirby "does" or "has" something, that is true at
+  `from_commit`, except in the Problem Statement, the [Questions] as they were
+  asked, and the appendices, which describe Kirby at `662d98b`, before this work.
+- When the proposal text says Kirby "will" do something, another proposal plans
+  it.
 
 ### Code & Changes
 
@@ -67,9 +65,9 @@ Good tooling needs to answer, for any piece of a program, "where did this come
 from?" and "what is this called?" Kirby answers both only in part, and what it
 does answer is not always dependable.
 
-### What Kirby has today
+### What Kirby had before
 
-Checked at `from_commit` (see [Appendix A]):
+Checked at `662d98b` (see [Appendix A]):
 
 - **Tokens.** A `Token` (`src/token.h`) holds a type, a pointer into the source
   text, a length, and a line. Because it points into the text, its byte position
@@ -103,7 +101,7 @@ Checked at `from_commit` (see [Appendix A]):
    );              // line 9
    ```
 
-   the error trace says `[line 8] in script`, which is the line of the last
+   the error trace says `[a.krb:8] in script`, which is the line of the last
    argument. A string that runs over lines 1 to 3 puts its first instruction on
    line 3, so a breakpoint on line 1 can never be hit as written. Python, Node,
    Lua, Java, and C all put such a call on its first line ([Appendix B]).
@@ -141,18 +139,18 @@ Checked at `from_commit` (see [Appendix A]):
 | [Generic Types Proposal]                              | Each specialization of a generic keeps the generic's file and positions                                                                            |
 | [Formatter Proposal]                                  | A span on every node, to keep literal text, find blank lines between statements, and place comments. The AST side only                             |
 
-## Proposed Changes
+## What Is Built
 
 ### Goals and non-goals
 
-The first version should:
+The first version:
 
-- Give every AST node a span with byte offsets, line, and column for both its
+- Gives every AST node a span with byte offsets, line, and column for both its
   start and its end.
-- Let an instruction be traced back to a span, and a function to a file.
-- Save what the debugger needs: local variable names with the range of code each
+- Lets an instruction be traced back to a span, and a function to a file.
+- Saves what the debugger needs: local variable names with the range of code each
   is alive for, and captured variable names.
-- Change nothing about what a program does, and nothing about its bytecode.
+- Changes nothing about what a program does, or which instructions it runs.
 
 Left out of the first version. Each can be added later without redoing the parts
 below:
@@ -168,8 +166,6 @@ below:
   blank lines from the spans here, so nothing is added to the AST for them.
 - **Where a variable was declared.** A local variable record could hold the span
   of its declaration. The debugger does not need it, so it is not included.
-- **Changing the text of errors or traces.** Their format stays. The only change
-  they can see is which line is shown ([Q-line]).
 
 ### Part 1 — The span
 
@@ -190,10 +186,11 @@ typedef struct {
 - **Offsets** count bytes from the start of the file, exactly as `readFile`
   reads it. The end is one past the last byte, so `endOffset - startOffset` is
   the length. For the REPL and `krb exec`, the text is the line or argument given.
-- **Line and column** both start at 1, as `line` does today. A column counts
-  bytes from the start of the line, so a tab is one and a character outside
-  ASCII is several. An editor adapter converts to whatever unit its editor uses.
-  It has the line's text; the VM does not.
+- **Line and column** both start at 0. A column counts bytes from the start of
+  the line, so a tab is one and a character outside ASCII is several. Whatever
+  shows a position to a person adds 1. A position that is not known is `NO_LINE`
+  or `NO_COLUMN`, which are -1. An editor adapter converts a column to whatever
+  unit its editor uses. It has the line's text; the VM does not.
 - **The end** is the position just after the last byte, in both forms. That is,
   `endLine` and `endColumn` say where `endOffset` falls.
 - **Both forms are stored**, even though one can be worked out from the other.
@@ -202,58 +199,32 @@ typedef struct {
 - **`fileId`** says which file the span is in. What it indexes is [Part 5] and
   [Q-files].
 
-**Where the numbers come from.** The scanner already counts lines. It will also
-remember where the current line started, so a column is the token's start minus
-the line's start, plus one. `Token` gets a `column`, and its `line`
-becomes the line where the token _starts_. Today `line` is where it ends. The
-two differ only for a string that runs over several lines, and no test has one.
-A token's end is worked out from its text when a node's span is built: only a
-string can contain a newline, so for every other token the end is on the same
-line, one length further along. `Token` stays 24 bytes: the new field fits once
-its fields are reordered ([Appendix B]).
+**Where the numbers come from.** The scanner counts lines and remembers where
+the current line starts, so a column is the token's start minus the line's
+start. A `Token` has a `line` and a `column`, and both say where the
+token _starts_. Before, `line` was where the token ended. The two differ only for
+a string that runs over several lines. A token's end is worked out from its text
+when a node's span is built: only a string can contain a newline, so for every
+other token the end is on the same line, one length further along. `Token` is
+still 24 bytes, with its fields reordered ([Appendix B]).
 
 ### Part 2 — A span on every AST node
 
-`AstNode` swaps its `line` for a `Span`. The parser sets it as it builds the
-node. The start comes from the node's first token, and the end from the last
-token the parser consumed. An infix node such as `a + b` takes its start from
-its left operand. There are 34 kinds of node and 41 places in `src/parser.c`
-that create one, so this is done one kind at a time, each with a test
-([Part 8]).
+Every `AstNode` has a `Span` in place of its `line`. The parser sets it as it
+builds the node. The start comes from the node's first token, and the end from
+the last token the parser consumed. An infix node such as `a + b` takes its start
+from its left operand. A struct's field and an enum's variant are not nodes, so
+each holds its own span.
 
-The tokens a node already keeps (an operator, a name) stay. A tool can still get
-the position of just the operator, or just the name in a call.
+The tokens a node keeps (an operator, a name) stay. A tool can still get the
+position of just the operator, or just the name in a call.
 
-The scattered `endLine`, `declEndLine`, and `bodyEndLine` fields say what the
-span's end now says. They can be removed once the compiler reads the span, but
-nothing needs them removed first.
+The `endLine`, `declEndLine`, and `bodyEndLine` fields are gone. A span's end
+says what they said.
 
-**Cost.** `AstNode` goes from 136 to 160 bytes: 24 more, or 18%. The AST lives
+**Cost.** `AstNode` goes from 216 to 240 bytes: 24 more, or 11%. The AST lives
 in an arena that `compileSource` frees after every compile (`astFreeAll`), so
-this is memory used only while compiling. The tests average one node for every 8
-bytes of source, so a 100 KB program would use about 300 KB more while it
-compiles. See [Q-cost].
-
-### Part 3 — Spans that survive generation
-
-The essential requirement: when a macro (or any future step that produces
-syntax) generates syntax, the generated syntax carries a span that points back
-to the source the programmer actually wrote, which is the macro call. Through
-nested macros it points back through each layer.
-
-This means a span is not only "a range in a file". It can also carry an
-**origin**: a link to the span of the call or construct that produced it. A tool
-or error message can then always turn "this happened in generated code" into
-"here is the source line responsible." How origin is chained through nested
-expansion is [Q-origin]. The 160 bytes above do not include an origin. A field
-on every node adds 8 more, whether it is a 4-byte index or a pointer
-([Appendix B]).
-
-**Build it in from the start.** Span tracking has to be part of the AST from the
-beginning. Adding "where did this come from" to structures that were not built
-to carry it is a well-known source of pain, because every place that creates or
-rewrites syntax has to be revisited. So the generics and macro work should set
-spans as they create and rewrite syntax, and not leave that to be added later.
+this is memory used only while compiling. See [Q-cost].
 
 ### Part 4 — Where an instruction came from
 
@@ -261,30 +232,30 @@ Part 2 puts a span on every node. This part is about what survives into the
 compiled output, and how each instruction gets its location.
 
 **Each instruction gets the span of the code that produced it.** The compiler
-stops using one global `currentLine`. Each emit is handed the span of the node
-being compiled. An instruction that closes a construct (the pops at the end of a
+has no `currentLine`. Each instruction takes the span of the node being
+compiled. An instruction that closes a construct (the pops at the end of a
 block, a function's implicit return) gets the span of the closing token, so it
-stays on the `}` line, as it does today. The line of an instruction is its
+is on the `}` line. The line of an instruction is its
 span's start line ([Q-line]).
 
-**Readers ask one function.** Today the error trace reads `chunk.lines` directly
-in `runtimeError`, and the debugger will need the same answer. Instead, a single
-function answers "where did the instruction at this bytecode position come
-from?", and everything that wants a location calls it. How the answer is stored
-can then change without touching readers. That is [Q-compiled].
-
-**The loader always fills in `Chunk.lines`**, as it does today, because error
-traces need a line on every run. Anything beyond a line is Part 7.
+**Readers ask one function.** In a loaded function, `chunkSpan(chunk, offset)`
+(`src/chunk.h`) answers "where did the instruction at this bytecode position
+come from?". The error trace and the bytecode listing call it. A compiled
+function and a loaded one keep a `SpanTable` (`src/span_table.h`), with one
+entry each time the place changes ([Q-compiled]). A loaded function also still
+has one line for each byte in `Chunk.lines`.
 
 ### Part 5 — Source names
 
-**The path of the file.** `CompiledUnit` gets a list of the files its code came
-from, stored in the unit's string blob like function names are. Today the list
-has one entry. `parse()`, `compile()`, and `compileSource()` take a source name;
-the REPL and `krb exec` pass `<repl>` and `<code>`. An embedded host passes the name it likes ([Embedded Library Proposal]). For a file, the name is the path
-`krb` was given ([Q-paths]): `runFile` already has it, and passes it on. The
-loader puts an interned copy of the name on each `ObjFunction` as `sourcePath`,
-and the garbage collector marks it next to `name`.
+**The path of the file.** `CompiledUnit` has a list of the sources its code came
+from (`sources`). The names are stored in `toolingStrings`, apart from the string
+blob that holds function names. Today the list has one entry. `compile()` and
+`compileSource()` take a source name (`parse()` does not). The REPL and
+`krb exec` pass `<repl>` and `<code>`. An embedded host will pass the name it
+likes ([Embedded Library Proposal]). For a file, the name is the path `krb` was
+given ([Q-paths]). The loader puts an interned copy of the name on each
+`ObjFunction` as `sourcePath`, and the garbage collector marks it next to `name`.
+Compile errors get the name from `errorSetSourceName` (`src/error_position.h`).
 
 **A `fileId` belongs to its unit.** It is an index into the list of the unit it
 sits in, and has no meaning outside it. This matters because `krb run` loads two
@@ -294,177 +265,102 @@ compiler (see `interpret()` in `src/vm.h`), so the list has to travel inside the
 unit and cannot stay in the compiler. What the list holds is [Q-paths]. How
 files are told apart once programs have several is [Q-files].
 
-`parse` has about twenty callers in `unit/`. Giving it a source name means
-updating them, or adding a second function that takes the name.
-
 ### Part 6 — Local and captured variable names
 
-For each function, one record per named local:
+Each compiled function has one record for each named local, and a name for each
+captured variable (`src/compiled_unit.h`):
 
-```diff
- typedef struct {
-   bool isLocal;
-   uint8_t index;
-+  int nameOffset; // Offset in to the compiled unit's string blob
-+  int nameLength;
- } CompiledUpvalue;
-+
-+/**
-+ * A named local variable of a compiled function. Tooling data only.
-+ */
-+typedef struct {
-+  int nameOffset; // Offset in to the compiled unit's string blob
-+  int nameLength;
-+  uint8_t slot;   // The operand OP_GET_LOCAL uses for this variable
-+  int startPc;    // First bytecode position where the variable has a value
-+  int endPc;      // First bytecode position after the variable is gone
-+} CompiledLocal;
+```c
+typedef struct {
+  bool isLocal;
+  uint8_t index;
+  int nameOffset; // Offset in to the unit's tooling strings
+  int nameLength;
+} CompiledUpvalue;
+
+typedef struct {
+  int nameOffset; // Offset in to the unit's tooling strings
+  int nameLength;
+  uint8_t slot; // The operand OP_GET_LOCAL uses for this variable
+  int startPc;  // First bytecode position where the variable has a value
+  int endPc;    // First bytecode position after the variable is gone
+} CompiledLocal;
 ```
 
-and on `CompiledFn`:
+`CompiledFn` holds them in `upvalues` and `locals`.
 
-```diff
-   CompiledUpvalue *upvalues;
-   int upvalueDescCount;
-   int upvalueDescCapacity;
-+
-+  // Function Local Variables (tooling data)
-+
-+  CompiledLocal *locals;
-+  int localCount;
-+  int localCapacity;
-```
-
-The compiler already knows each of these facts. It only throws them away:
-
-- **The name** is copied into the string blob when the local is declared
-  (`addLocal` in `src/compiler.c`), before the source text is freed.
+- **The name** is copied into the unit's tooling strings when the variable is
+  recorded, before the source text is freed.
 - **The slot** is the local's index in `FnCompiler.locals`, the same number
-  `resolveLocal` puts in `OP_GET_LOCAL`. The record must always hold the number
-  the compiler put in the instruction. See the limit below.
-- **`startPc`** is the first position where the slot really holds the variable's
-  value. For a `var`, that is the position after its initializer, where
-  `defineVariable` runs. For a parameter, it is 0. For a local `fun` it is
-  _after_ the `OP_CLOSURE` that builds it, including its captured-variable
-  bytes. Today `markInitialized` runs for a local `fun` before its `OP_CLOSURE`
-  is emitted, so it cannot be used as it is. In the example in [Appendix A],
-  `helper` is marked at position 2 but only has a value from position 4.
+  `resolveLocal` puts in `OP_GET_LOCAL`. This also holds for a block used as an
+  expression with values already on the stack under it.
+- **`startPc`** is the first position where the slot holds the variable's value.
+  For a `var`, that is the position after its initializer. For a parameter, it is 0. For a local `fun` it is after the `OP_CLOSURE` that builds it, including its
+  captured-variable bytes.
 - **`endPc`** is the position after the instruction that removes the variable:
-  after its `OP_POP` or `OP_CLOSE_UPVALUE` in `captureOrCleanLocalsGoingOutOfScope`,
-  or after the `OP_CLOSE_BLOCK_EXPR` in `compileBlockExprClose`. Each local ends
-  after its own pop, so at a block's closing `}` the inner locals are already
-  gone. `emitPopsToDepth` (used by `break` and `continue`) does not stop
-  tracking anything. Parameters and other locals of a function's outermost scope
-  last until the end of the function, and `endCompiler` closes them.
-- **Slot 0** has an empty name in a plain function and `self` in a method. Empty
-  names are not recorded.
+  its `OP_POP` or `OP_CLOSE_UPVALUE`, or the `OP_CLOSE_BLOCK_EXPR` of its block.
+  Each local ends after its own pop, so at a block's closing `}` the inner locals
+  are already gone. The pops of `break` and `continue` do not end a record.
+  Locals of a function's outermost scope last until the end of the function.
+- **Hidden locals**, which the compiler makes for its own use, have no name and
+  are not recorded. So slot 0 is recorded only when it is `self`.
 
 A record has a range because slots are reused: two blocks can put different
 variables in the same slot at different times.
 
-**Captured variables.** `CompiledFn.upvalues` exists but is never filled in.
-The compiler will start filling it, calling `cuAddUpvalue` from `addUpvalue` in
-step with its own list, so that entry `i` describes closure upvalue `i`.
-`resolveUpvalue` has the name at hand, so the name can be stored as it goes in.
-With it, a closure's captured variables can be listed by name.
+**Captured variables.** Entry `i` of a compiled function's `upvalues` describes
+closure upvalue `i`, so a closure's captured variables can be listed by name.
 
 **Generated variables.** A local that a macro adds has a name the programmer
 never wrote. The record is expected to gain a way to say so, either a flag or
-the origin from Part 3. The [Macros Proposal] asks for it. Nothing needs it
-until macros exist, and its form waits on [Q-origin].
-
-**A known limit.** A block used as an expression gets the wrong slot numbers
-when values are already on the stack under it. `var r = 1 + 2 * { var b = 5; b +
-a };` gives 25 instead of 31, because the compiler numbers `b` as if nothing
-were on the stack ([Appendix A]). That is a bug in the compiler and is not part
-of this proposal. Until it is fixed the recorded slot matches the wrong number
-the instruction uses, so a debugger would show the wrong value for such a
-variable. Once the compiler numbers slots correctly, the records follow.
+an origin link. The [Macros Proposal] asks for it. Nothing needs it until
+macros exist, and its form waits on [Q-origin] there.
 
 ### Part 7 — What reaches the running VM
 
-A normal run needs a line for each instruction and a function name. It does not
-need the rest. The loader copies the extra data onto the function objects only
-when a tool asked for it: the file name, the variable records, the captured
-variable names, and anything in the location data beyond a line. Debugging is
-the first such tool, and `krb --debug` turns it on before anything is loaded
-(see the [Debugger Proposal]).
+Errors show a file, a line and a column, so the loader always gives a function
+its `sourcePath` and its span table. The names of local and captured variables
+are read only by tools. The loader copies them when a tool asked for them, by
+setting `vm.keepToolingData` before anything is loaded. No command line option
+sets it yet. The [Debugger Proposal]'s `krb --debug` will.
 
-Without it, a normal run keeps nothing extra once the unit is freed after
-loading. It still pays for producing the data while compiling. See [Q-strip].
+`krb build` writes the source name, and the line and column where each
+instruction's code starts. It does not write offsets, where the code ends, or
+variable names ([Q-strip]).
 
 ### Part 8 — Testing
 
-The repo uses snapshot tests, and this work follows the same TDD loop: write one
-failing test, see it fail, make it pass. Nothing here is visible to a running
-program, so most of the tests are C unit tests in `unit/`, in the style of
-`unit/parser.c`. One `unit/` test already calls `compile()`.
+Data that a running program cannot see has C unit tests in `unit/`: spans on
+each kind of node (`spans.c`), token positions (`lexer.c`), the compiled and
+loaded data (`tooling_data.c`), the span table (`span_table.c`), the built form
+(`unit_bytes.c`), and the format of a position (`error_position.c`). End-to-end
+snapshots cover which place an error names.
 
-- **Spans on nodes.** Parse a snippet, find a node, and check that the text
-  between its start and end offsets is what it should be, and that its line and
-  column match. The line and column are checked against a count made by the test
-  itself, from the source text, so they cannot silently drift from the offsets.
-  Each of the 34 node kinds gets its own test.
-- **Tokens.** A lexer test for start line and column, including a string over
-  several lines.
-- **Compiled data.** Compile a snippet and check the local variable records, the
-  captured variable names, and the source name in the unit. The local function,
-  block expression, and reused-slot cases above each get a test.
-- **`print_ast` does not change.** Its output is what the existing parser tests
-  compare against. A test that needs to see spans reads the node, not the
-  printed form.
-- **End-to-end snapshots.** `just test` must pass with no snapshot updates until
-  the step that changes which line an instruction has ([Q-line], Part 9 step 6).
-  That step has its own snapshot updates, each looked at before it is committed.
+### Part 9 — Order of the work
 
-### Part 9 — Suggested order
-
-Each step is small, starts with a failing test, and leaves what a program does
-unchanged:
-
-1. The scanner gives every token a start line and a column.
-2. The `Span` type, and spans on nodes one kind at a time, starting with
-   literals, variables, and binary expressions.
-3. Source names through `parse`, `compile`, and the loader, ending in
-   `sourcePath`. The debugger needs this for its step 2.
-4. Local variable records and captured variable names. The debugger needs this
-   for its step 3.
-5. The single function that answers "where did this instruction come from?", and
-   then the storage chosen for [Q-compiled].
-6. The change to which line an instruction has ([Q-line]). It is a step of
-   its own.
-7. The loader flag from Part 7.
-
-Origin (Part 3) waits for macros.
+1. A start line and column on every token ([PR #291]).
+2. The `Span` type, and a span on every node ([PR #291]).
+3. Source names through `compile` and the loader ([PR #292]).
+4. Local variable records and captured variable names ([PR #293]).
+5. The line each instruction has ([Q-line], [PR #294]), then the removal of
+   `AstNode.line` ([PR #295]).
+6. The span table ([Q-compiled], [PR #296]).
+7. The setting from Part 7 ([PR #297]).
+8. Positions in errors, and in built programs ([Q-format], [PR #298]).
 
 ## Impacts
 
 ### Existing Syntax Or Behavior
 
-- **No language change.** No syntax, opcode, or bytecode changes. A program does
-  the same thing.
-- **`Token`.** Gets a `column`. Its `line` becomes the line where the token
-  starts. Fields are reordered, and the size stays 24 bytes. No test has a
-  string over several lines, so no snapshot changes because of this.
-- **`AstNode`.** `line` becomes `span`, 136 to 160 bytes. `astAlloc` takes a
-  span in place of a line, and 41 call sites change. 77 places outside the
-  scanner read a `line`, and they read the span's start line instead
-  ([Q-line]). See [Q-cost] for the memory.
-- **The compiler** stops using `currentLine` ([Q-line]).
-  `addLocal`, `markInitialized`, the scope-closing functions, `endCompiler`, and
-  `addUpvalue` record the data in Part 6.
-- **`parse`, `compile`, and `compileSource`** take a source name. About twenty
-  callers in `unit/` change, unless `parse` keeps its form and a second function
-  is added.
-- **Bigger structures.** `CompiledUnit`, `CompiledFn`, `CompiledUpvalue`, and
-  `ObjFunction` gain fields. The garbage collector must mark `sourcePath` the way
-  it marks `name` (`src/gc.c`). See [Q-strip] for the cost of recording the data
-  at compile time.
-- **Snapshots.** Every `.err` snapshot (705 of 705) contains a bytecode listing
-  with lines in it. Some of them change ([Q-line]).
-  `print_ast` output is deliberately not changed, so the parser tests keep
-  passing as they are.
-- **Errors and traces** keep their text.
+- **No language change.** No syntax or opcode changes.
+- **Errors and traces** say `[path:line:column]` ([Q-format]).
+- **Which line is shown.** Code written over several lines is reported on the
+  line where it starts, in errors and in bytecode listings ([Q-line]).
+- **Built programs** carry the source name and the columns, and ones built before
+  have to be built again.
+- **`Token`** has a `column`, and its `line` is where it starts. The size is
+  still 24 bytes.
+- **`AstNode`** has a `span` in place of a `line`, 216 to 240 bytes ([Q-cost]).
 
 ### Related Proposals
 
@@ -472,9 +368,8 @@ Origin (Part 3) waits for macros.
   every instruction, local variable names with ranges, and captured variable
   names. Its Part 1 now points here, and [Q-paths] and [Q-strip] moved here from
   it. That proposal is updated to say so.
-- [Macros Proposal] — needs the origin in Part 3, which is the same per-syntax
-  information as Hygiene, and a way to mark generated variables (Part 6). That
-  proposal is updated to say so.
+- [Macros Proposal] — took over Part 3, spans that survive generation. It also needs
+  a way to mark generated variables (Part 6).
 - [Generic Types Proposal] — its Part 8 states the requirement that every piece
   of syntax carries a span. Each specialization must keep the generic's file and
   positions. That proposal is updated to point here.
@@ -485,7 +380,7 @@ Origin (Part 3) waits for macros.
   updated to say so.
 - [String Interpolation Proposal] — its lowered code is generated, so it should
   carry the span of the interpolated string. A string over several lines now has
-  a start line, which matters there. That proposal is updated to say so.
+  a start line and a span, which matter there. That proposal is updated to say so.
 - [Projects Proposal] — a project root is the base the recorded source path is
   meant to be relative to in the long run ([Q-paths]). That proposal does not
   say yet how a root is found, which is now a question there ([Q-root]). That
@@ -509,14 +404,29 @@ Origin (Part 3) waits for macros.
   are checked in one session, so it adds which unit a place is in. That
   interacts with [Q-files].
 - [Language Server Proposal] — an editor reads spans through it. It turns byte
-  columns into the encoding the editor asks for. Until spans exist, it uses the
-  token an error points at, or the whole line.
+  columns into the encoding the editor asks for. Spans exist now, so it does not
+  have to fall back to the token an error points at, or the whole line.
 - [Formatter Proposal] — needs Parts 1 and 2. It prints each literal as the
   source text between its span's offsets, and finds blank lines from where one
   statement's span ends and the next one's starts. It reads nothing from the
   compiled output.
 
 ## Questions
+
+The questions are kept as they were asked, with the answer under each.
+
+### **Q:** How does an error show where it happened?
+
+<!-- [Q-format]: #q-how-does-an-error-show-where-it-happened -->
+
+**Status:** Answered
+
+Errors and traces have to say where they happened.
+
+#### Answer
+
+`[path:line:column]`, for compile errors and runtime traces. Line and column are shown starting at 1, and the column counts bytes.
+The path is written as `krb` was given it. A part that is not known is left out.
 
 ### **Q:** What is the exact representation of a span?
 
@@ -547,7 +457,7 @@ The measured size of an `AstNode` for each choice ([Appendix B]):
 
 Store both, for the start and the end of every span: byte offsets, and line and
 column (the last row). The scanner works out the line and column while it scans
-(Part 1). Line and column both start at 1, and a column counts bytes.
+(Part 1). Line and column both start at 0, and a column counts bytes.
 
 Offsets are what a tool can rely on, and line and column are what an error
 message or a range in an editor needs. Both ends are stored because an editor
@@ -573,6 +483,9 @@ while compiling. The tests average one node for every 8 bytes of source, which
 puts a 100 KB program at about 300 KB extra for the time it takes to compile.
 The programs in the tests are small, so the ratio is what matters and not the
 totals. It leaves out an origin link, which is [Q-origin].
+
+The sizes above were measured before the work was built. When it was built, a
+node went from 216 to 240 bytes, still 24 more.
 
 ### **Q:** Which line does an instruction get?
 
@@ -625,76 +538,9 @@ closing token, and a method call is on the line of the method's name.
 
 `AstNode.line` does not stay next to the span. The compiler reads the span's
 start line, and `currentLine` goes away (Part 4). The snapshots that change are
-their own step (Part 9, step 6), and how many move will be counted there.
+their own step (Part 9, step 5), and how many move will be counted there.
 
-### **Q:** How is origin chained through nested macro expansion?
-
-<!-- [Q-origin]: #q-how-is-origin-chained-through-nested-macro-expansion -->
-
-**Status:** Open
-
-When a macro expands into a call to another macro, generated syntax has more
-than one layer of "where did this come from."
-
-Options: (a) each generated span points only at its immediate producer, and
-tools walk the chain; (b) spans carry a full chain of origins. (a) keeps one
-link on each node and leaves the walking to consumers; (b) keeps the whole chain
-ready to read. This is the same information Hygiene in the [Macros Proposal]
-needs, so the two should be decided together. The same answer decides how a
-generated local variable is marked (Part 6).
-
-**How much bigger is (b)?** Not much in memory. More in code.
-
-| Cost                 | (a) A link to the immediate producer                                            | (b) The whole chain                                                                                      |
-| -------------------- | ------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| Each node            | +8 bytes: one index or pointer                                                  | +8 bytes if the nodes of one expansion share one chain, +16 with a count next to the pointer             |
-| Each expansion       | Nothing new: the link points at the macro call's span, which exists already     | A list of every layer: about 28 bytes a layer if spans are copied, so 84 for three deep                  |
-| In the compiled unit | An index in each span row (+4 bytes)                                            | A second table for the chains, and a reference to it in each row                                         |
-| Code to write        | One field, one assignment where syntax is made, one loop that follows the links | The same, and a chain type, and a step at each expansion that copies the parent's chain and adds a layer |
-| Reading a chain      | Follow the links                                                                | Read the list                                                                                            |
-
-In the AST, (a) can point straight at the span of the macro call. The AST is
-freed after compiling (`astFreeAll`), and links inside a `CompiledUnit` are
-indexes and string offsets, never pointers, so in the unit the link has to be an
-index.
-
-A node grows by the same amount either way, and a chain is small next to the
-tree: a 100 KB program has about 12,500 nodes, and 8 bytes on each is 100 KB
-while it compiles. The difference is in the code and in the unit: (b) is more to
-write, more to get wrong, and needs a second table. The sizes are measured
-([Appendix B]). The per-expansion figure is worked out, and the code row is an
-estimate from the design, because none of it is built.
-
-A chain of single links holds every fact that a full chain does, so (b) adds no
-new information. It only saves the walk. An error message or a debugger stop
-walks once. Hygiene might look at the chain for every name it resolves, which is
-why this waits on the Macros proposal ([Q-syntax] there). Starting with (a)
-closes nothing off: going to (b) later would add storage for a ready-made chain,
-but nothing new that has to be recorded.
-
-**Testing before macros exist.** Nothing in Kirby makes generated syntax today.
-`src/parser.c` is the only code that creates a node, and nothing else writes
-into one (checked at `from_commit`, [Appendix A]). String interpolation, as
-implemented, is lowered straight to bytecode, so it makes none either. Until macros
-or generics arrive, chains can only be tested with a stand-in, in a C unit test
-in `unit/` in the style of `unit/parser.c`:
-
-- **A stand-in expander, written in the test file.** It takes a call node from a
-  parsed snippet and creates a few new nodes (a variable, a binary expression, a
-  call) whose origin is that call's span. It runs no macro. Handing one of the
-  new nodes to a second expansion as its call builds a chain of two, and a third
-  builds a chain of three.
-- **What the test checks.** A node from the parser has no origin. Following the
-  origin from the innermost node ends at the call the test wrote, with the right
-  offsets, line, and column, after as many steps as the depth. A node the
-  expander was handed and only moved into its output keeps its own origin, since
-  it came from where the programmer wrote it. Only the nodes the expander
-  creates are marked. If (b) is chosen, the same test also covers the step that
-  copies the parent's chain.
-- **The size.** The test asserts `sizeof(AstNode)`, so a field added by accident
-  is noticed.
-- **Afterwards.** The checks stay when the stand-in is replaced by a real macro
-  or a generic's specialization. Only the thing that creates the nodes changes.
+When it was built, 1,227 of the 2,932 `.err` snapshots changed.
 
 ### **Q:** How are multiple source files identified?
 
@@ -736,7 +582,8 @@ is [Q-naming] in the [Modules Proposal]:
   separately.
 
 Nothing in the first version waits on this. Every unit holds one source, so
-every `fileId` is 0.
+every `fileId` is 0. The first version is built as (a). The question stays open for
+the [Modules Proposal].
 
 ### **Q:** What form does the recorded source path take?
 
@@ -791,7 +638,7 @@ are.
 
 <!-- [Q-compiled]: #q-which-span-information-reaches-the-compiled-unit -->
 
-**Status:** Open
+**Status:** Answered
 
 Part 2 puts a span on every AST node. Part 4 asks what survives into the
 compiled output. Today a `CompiledFn` keeps one line for every byte of bytecode
@@ -815,7 +662,7 @@ instructions; [Appendix B]). The line changes 2,355 times.
 - **(b) A full span for every byte.** Allows precise run-time errors and
   column-level debugging. It is the largest by far.
 - **(c) A table of entries, each covering a range of bytecode and holding a
-  span** (proposed). Spans change more often than lines do, so the real size is
+  span**. Spans change more often than lines do, so the real size is
   between the two figures. It should be measured once spans are on nodes (Part 9,
   step 2). It carries offsets as well as line and column, which is what the
   spans in Part 1 are for.
@@ -823,11 +670,17 @@ instructions; [Appendix B]). The line changes 2,355 times.
 The size is only a cost while compiling, and, when a tool asked for the data, for
 as long as the function objects live (Part 7). It interacts with [Q-strip].
 
+#### Answer
+
+(c), a table. Each entry is 32 bytes: a bytecode position and a span. The byte
+form that `krb build` writes holds only the position, line and column of each
+entry where the line or column changes.
+
 ### **Q:** Is tooling data always recorded?
 
 <!-- [Q-strip]: #q-is-tooling-data-always-recorded -->
 
-**Status:** Open
+**Status:** Answered
 
 Parts 5 and 6 record names and ranges in every compiled unit, and Part 4 may
 record more than a line. The cost of the local variable records is not measured.
@@ -845,7 +698,7 @@ compile-time work. Options:
 An embeddable language may care about size, so this should be measured before
 being settled.
 
-**Since `from_commit`.** Compiled units are saved and shipped now, which option
+**Since `662d98b`.** Compiled units are saved and shipped now, which option
 (c) treats as still ahead: `krb build` writes the byte form of the stdlib and of
 the program into every executable it makes (`src/unit_bytes.c`, format version
 1, kirbylang #118). That form carries only what a `CompiledUnit` has today. A
@@ -860,6 +713,18 @@ that ships mod tools may want the most, so its answer is that the host chooses
 when it compiles. That is (b), with the choice made by the host and not by a
 command line flag. The sizes it measured are in that proposal's Appendix A.
 
+#### Answer
+
+(a). Every compiled unit records all of it. The VM always keeps the source name
+and the spans, which errors need, and keeps variable names only when a tool asked
+(Part 7).
+
+`krb build` writes the source name and each instruction's line and column, so a
+built program's errors read like any other. It does not write variable names. A
+closure's captured variables are now listed in a compiled unit, so the byte form
+is 2 bytes bigger for each. Carrying names in a built program, as (b) or (c), is
+left to the proposal that first needs it.
+
 ## Glossary
 
 These are both technical and non-technical terms used throughout the proposal.
@@ -867,13 +732,11 @@ These are both technical and non-technical terms used throughout the proposal.
 - **Changes**: Changes refer to the proposed changes in this document
 - **Span**: A record of where a piece of syntax came from in the original source:
   which file, and where it starts and ends, as byte offsets and as line and
-  column. For generated syntax, a span can also carry an origin.
+  column.
 - **Offset**: A position in a file counted in bytes from its start. The first
   byte is at offset 0.
 - **Column**: A position in a line counted in bytes from the start of the line.
-  The first byte is column 1.
-- **Origin**: A link from generated syntax to the span of the source that
-  produced it.
+  The first byte is column 0.
 - **Token**: One piece of source text as the scanner sees it, such as a name, a
   number, or `+`. In Kirby this is `Token` in `src/token.h`.
 - **AST**: The tree-shaped data structure the parser produces from source text.
@@ -907,6 +770,17 @@ These are both technical and non-technical terms used throughout the proposal.
 [Appendix A]: #appendix-a--reproducing-the-baseline-claims
 [Appendix B]: #appendix-b--measurements
 
+<!-- Pull requests -->
+
+[PR #291]: https://github.com/kirbylang/kirbylang/pull/291
+[PR #292]: https://github.com/kirbylang/kirbylang/pull/292
+[PR #293]: https://github.com/kirbylang/kirbylang/pull/293
+[PR #294]: https://github.com/kirbylang/kirbylang/pull/294
+[PR #295]: https://github.com/kirbylang/kirbylang/pull/295
+[PR #296]: https://github.com/kirbylang/kirbylang/pull/296
+[PR #297]: https://github.com/kirbylang/kirbylang/pull/297
+[PR #298]: https://github.com/kirbylang/kirbylang/pull/298
+
 <!-- Proposals -->
 
 [Debugger Proposal]: ../debugger/PROPOSAL.md
@@ -935,7 +809,8 @@ These are both technical and non-technical terms used throughout the proposal.
 [Q-repr]: #q-what-is-the-exact-representation-of-a-span
 [Q-cost]: #q-how-much-does-per-node-span-storage-cost-and-does-it-matter
 [Q-line]: #q-which-line-does-an-instruction-get
-[Q-origin]: #q-how-is-origin-chained-through-nested-macro-expansion
+[Q-format]: #q-how-does-an-error-show-where-it-happened
+[Q-origin]: ../macros/PROPOSAL.md#q-how-is-origin-chained-through-nested-macro-expansion
 [Q-files]: #q-how-are-multiple-source-files-identified
 [Q-paths]: #q-what-form-does-the-recorded-source-path-take
 [Q-compiled]: #q-which-span-information-reaches-the-compiled-unit
@@ -943,7 +818,7 @@ These are both technical and non-technical terms used throughout the proposal.
 
 ## Appendix A — Reproducing the baseline claims
 
-The claims marked "checked" can be tried on a clean build at `from_commit`:
+The claims marked "checked" can be tried on a clean build at `662d98b`:
 
 ```shell
 bash scripts/build.sh   # produces build/krb and build/kirby-test
@@ -963,7 +838,7 @@ var v = boom(
   2
 );
 EOF
-./build/krb -f /tmp/a.krb   # [line 2] in boom() then [line 8] in script; exit 70
+./build/krb -f /tmp/a.krb   # [/tmp/a.krb:2] in boom() then [/tmp/a.krb:8] in script; exit 70
 ```
 
 **A string over several lines puts its instruction on its last line.**

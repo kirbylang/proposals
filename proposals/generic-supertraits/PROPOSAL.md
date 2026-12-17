@@ -51,7 +51,7 @@ trait Numbered: Source[i64] {
 ```
 
 ```
-[line 5] Error at '[': Expect '{' before trait body.
+[main.krb:5:23] Error at '[': Expect '{' before trait body.
 ```
 
 ## Proposed Changes

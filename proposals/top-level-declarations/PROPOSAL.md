@@ -291,16 +291,16 @@ fun main(): unit {
 
 All of these are compile errors and exit with 65, the code the other
 compile errors use. Messages follow the two forms that exist today:
-`[line 2] Error: Can't return from top-level code.` and
-`[line 1] Error at 'struct': ... can only appear at the top level.`
+`[main.krb:2:1] Error: Can't return from top-level code.` and
+`[main.krb:1:1] Error at 'struct': ... can only appear at the top level.`
 
 | Mistake                              | Message                                                                             |
 | ------------------------------------ | ----------------------------------------------------------------------------------- |
-| Statement at the top level           | `[line 3] Error: Only declarations can appear at the top level of a file.`          |
-| Top-level `var` / `let` not comptime | `[line 5] Error at 'zoo': A top-level 'var' can only be assigned a comptime value.` |
-| Top-level `var` without a value      | `[line 6] Error at 'pending': A top-level 'var' must be assigned a comptime value.` |
+| Statement at the top level           | `[main.krb:3:1] Error: Only declarations can appear at the top level of a file.`          |
+| Top-level `var` / `let` not comptime | `[main.krb:5:5] Error at 'zoo': A top-level 'var' can only be assigned a comptime value.` |
+| Top-level `var` without a value      | `[main.krb:6:5] Error at 'pending': A top-level 'var' must be assigned a comptime value.` |
 | Entry file has no `main`             | `Error: No 'main' function. Running a file needs 'fun main(): unit'.`               |
-| `main` has the wrong shape           | `[line 2] Error at 'main': 'main' must be declared as 'fun main(): unit'.`          |
+| `main` has the wrong shape           | `[main.krb:2:5] Error at 'main': 'main' must be declared as 'fun main(): unit'.`          |
 
 The exact wording is settled by the E2E snapshots when this is implemented. All
 statement and initializer errors in a file are reported together, before any
@@ -479,12 +479,12 @@ the type checker, so both kinds of error appear in one run ([Q-check-where]):
    CompiledUnit *unit = hadError ? NULL : compile(ast, count, endLine);
 ```
 
-Statement nodes carry a line number but no token, so the message has the form
-`[line N] Error: ...`, like "Can't return from top-level code." Test first:
+Statement nodes carry a span but no token, so the message has the form
+`[path:line:column] Error: ...`, like "Can't return from top-level code." Test first:
 `tests/run/top_level/statements.krb`.
 
 The pass writes its own errors. Three small helpers in `src/top_level.c` each
-build one finished line (`[line N] Error at 'x': ...`, `[line N] Error: ...`,
+build one finished line (`[path:line:column] Error at 'x': ...`, `[path:line:column] Error: ...`,
 and `Error: ...` for a file with no `main`) and hand it to `writeError`, the
 only place the file writes to stderr. Each stage of the front end owns its error
 writers (`parse_error_at`, `compilerErrorAt`, `typchkErrorAtToken`), so the pass
@@ -826,7 +826,7 @@ fun main(): unit {}
 
 ###### Expected Outcome
 
-`[line 1] Error at 'pending': A top-level 'var' must be assigned a comptime
+`[./tests/run/top_level/comptime_no_value.krb:1:5] Error at 'pending': A top-level 'var' must be assigned a comptime
 value.` Exit code 65.
 
 ##### NEW: tests/run/top_level/comptime_division_by_zero.krb
@@ -844,7 +844,7 @@ The file loads and fails before `main` runs. This records the limit described in
 
 ```
 function / expects argument 1 to be a non-zero number but got 0.
-[line 1] in script
+[./tests/run/top_level/comptime_division_by_zero.krb:1:14] in script
 ```
 
 Exit code 70.
@@ -910,8 +910,8 @@ goes as proposed). Exit code 70.
 
 ```
 function / expects argument 1 to be a non-zero number but got 0.
-[line 1] in divide()
-[line 4] in main()
+[./tests/run/top_level/main_runtime_error.krb:1:35] in divide()
+[./tests/run/top_level/main_runtime_error.krb:4:12] in main()
 ```
 
 ##### CHANGED: tests/run/variable_reference.krb
@@ -1224,10 +1224,10 @@ grep -rniE "comptime|constant.?fold|fold(Constant|Const)|isConst|constExpr|compi
 
 ```
 $ printf '@println(1);\nreturn;\n@println(2);\n' > a.krb && krb run a.krb
-[line 2] Error: Can't return from top-level code.          (exit 65)
+[a.krb:2:1] Error: Can't return from top-level code.          (exit 65)
 
 $ printf '{ struct S { var a: f64; } }\n' > b.krb && krb run b.krb
-[line 1] Error at 'struct': 'struct', 'impl', 'trait', and 'type' are declarations and can only appear at the top level.   (exit 65)
+[b.krb:1:3] Error at 'struct': 'struct', 'impl', 'trait', and 'type' are declarations and can only appear at the top level.   (exit 65)
 ```
 
 The file from the Problem Statement (`var start = @clock();`,
@@ -1237,7 +1237,7 @@ The file from the Problem Statement (`var start = @clock();`,
 
 ```
 $ printf 'fun main() { @println("in main"); }\n@println("top");\n' > c.krb && krb run c.krb
-[line 1] Error at 'main': 'main' needs a return type.       (exit 65)
+[c.krb:1:5] Error at 'main': 'main' needs a return type.       (exit 65)
 ```
 
 With `fun main(): unit { @println("in main"); }` the file compiles, prints
@@ -1248,7 +1248,7 @@ With `fun main(): unit { @println("in main"); }` the file compiles, prints
 ```
 $ printf 'let a = 1 / 0;\n@println(a);\n' > d.krb && krb run d.krb
 function / expects argument 1 to be a non-zero number but got 0.
-[line 1] in script                                          (exit 70)
+[d.krb:1:14] in script                                          (exit 70)
 ```
 
 **A.5 The stdlib is loaded by running it, and snippets share the path.**
@@ -1266,10 +1266,10 @@ an unassigned `var` is refused at the top level but not inside a function:
 
 ```
 $ printf "let name: string;\n@println(1);\n" > e.krb && krb run e.krb
-[line 1] Error at 'string': 'let' binding requires an initializer.   (exit 65)
+[e.krb:1:11] Error at 'string': 'let' binding requires an initializer.   (exit 65)
 
 $ printf 'var x: f64;\n@println(x);\n' > f.krb && krb run f.krb
-[line 2] Error at 'x': 'x' might not be assigned yet.       (exit 65)
+[f.krb:2:10] Error at 'x': 'x' might not be assigned yet.       (exit 65)
 
 $ cat g.krb
 var counter: i64;
@@ -1389,7 +1389,7 @@ fails at load:
 ```
 $ printf 'var later = tail;\nlet tail = 1;\n@println(later);\n' > h.krb && krb run h.krb
 Undefined variable 'tail'.
-[line 1] in script                                          (exit 70)
+[h.krb:1:13] in script                                          (exit 70)
 ```
 
 **A.9 The samples in this proposal.** The migrated `fizzbuzz` and the
@@ -1403,7 +1403,7 @@ own today, on a plain build and a debug build, and prints nothing.
 **A.10 The Part 1 bug.** Save the file from Part 1 as `full.krb`.
 
 - A plain build: `krb run full.krb` prints `Expected 0 arguments but got 1.`
-  and `[line 332044] in script`, and exits with 70.
+  and `[full.krb:332044] in script`, and exits with 70.
 - A debug build (`build/kirby-test`): `Operands must be two numbers or two
 strings.` and a nonsense line number, exit 70. The bytecode listing of
   `<script>` ends with `OP_DEFINE_GLOBAL 11 'g'`, with no `OP_NIL` or

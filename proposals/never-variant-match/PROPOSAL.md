@@ -48,7 +48,7 @@ fun main(): unit {
 ```
 
 ```
-[line 3] Error: This match doesn't cover Result[i64, never]::Err(_). Add an arm for it or a '_' arm.
+[main.krb:3:3] Error: This match doesn't cover Result[i64, never]::Err(_). Add an arm for it or a '_' arm.
 ```
 
 The `Err` arm can never run. `Option[never]` is the same with `Some`.

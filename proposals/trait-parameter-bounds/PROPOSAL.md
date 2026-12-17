@@ -47,7 +47,7 @@ trait Report[T: Display] {
 ```
 
 ```
-[line 1] Error at ':': A trait's type parameters can't have bounds.
+[main.krb:1:15] Error at ':': A trait's type parameters can't have bounds.
 ```
 
 So a function that is bounded by the trait can't assume anything about `T`, and has to repeat the bound.

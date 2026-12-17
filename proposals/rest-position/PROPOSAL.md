@@ -492,8 +492,8 @@ The `.err` file is empty and the exit code is 0.
 The program, `let [a, .., ..] = values;`, is the same. The error is a different one, at the same place:
 
 ```diff
--[line 1] Error at '..': A '..' has to be the last item of an array pattern.
-+[line 1] Error at '..': A pattern can only have one '..'.
+-[./tests/parse/patterns/pattern_array_rest_twice_errors.krb:1:13] Error at '..': A '..' has to be the last item of an array pattern.
++[./tests/parse/patterns/pattern_array_rest_twice_errors.krb:1:13] Error at '..': A pattern can only have one '..'.
 ```
 
 ##### NEW: tests/parse/patterns/pattern_array_rest_twice_apart_errors.krb
@@ -504,7 +504,7 @@ let [a, .., b, ..] = values;
 
 ###### Expected Outcome
 
-`[line 1] Error at '..': A pattern can only have one '..'.` at the second `..`.
+`[./tests/parse/patterns/pattern_array_rest_twice_apart_errors.krb:1:16] Error at '..': A pattern can only have one '..'.` at the second `..`.
 
 ##### NEW: tests/parse/patterns/pattern_array_rest_middle_trailing_comma.krb
 

@@ -127,8 +127,8 @@ Checked at `from_commit` (see [Appendix A]):
   type as Kirby writes it, such as `Box[i64]` or `fun (i64) => Date`. Error
   messages use it.
 - **Positions are lines only.** That is the [Tooling Data Proposal]'s subject.
-  Its Parts 1 and 2 give every token a column and every node a span. Its first
-  version leaves out "a symbol index for go to definition and find references",
+  Its Parts 1 and 2, built after `from_commit`, give
+  every token a column and every node a span. It leaves out "a symbol index for go to definition and find references",
   which is what this proposal adds.
 
 ### What is missing
@@ -189,8 +189,8 @@ The following is intentionally left out of scope for this proposal:
   `types.h` and works out nothing from types today. Nothing here changes that.
 - **Files other than the stdlib and one program.** Declarations in other files
   wait for the [Modules Proposal] ([Q-units]).
-- **Macros.** A span in generated syntax carries an origin ([Tooling Data
-  Proposal] Part 3). A tool reading these tables follows it. Nothing here needs
+- **Macros.** A span in generated syntax carries an origin ([Macros
+  Proposal] Part 8). A tool reading these tables follows it. Nothing here needs
   macros to exist.
 
 ### Implementation Plan
@@ -818,7 +818,7 @@ EOF
 
 ```shell
 printf 'let x: i64 = "one";\nlet y = ;\nlet z: bool = 3;\n' > /tmp/p.krb
-./build/krb run /tmp/p.krb   # only "[line 2] Error at ';': Expect expression."
+./build/krb run /tmp/p.krb   # only "[/tmp/p.krb:2:9] Error at ';': Expect expression."
 ```
 
 **The session outlives each AST.** Read `sessionBegin` and `compileSource` in

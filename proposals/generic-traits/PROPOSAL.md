@@ -61,7 +61,7 @@ trait Source[T] {
 ```
 
 ```
-[line 1] Error at '[': Expect '{' before trait body.
+[main.krb:1:13] Error at '[': Expect '{' before trait body.
 ```
 
 A trait's `Type` has no list of parameters. It holds static methods, instance
@@ -79,10 +79,10 @@ with them it does not parse:
 
 ```kirby
 impl Display for Box { pub fun to_string(self): string = "box"; }
-// [line 2] Error at 'Box': Trait implementations on generic structs aren't supported yet.
+// [main.krb:2:18] Error at 'Box': Trait implementations on generic structs aren't supported yet.
 
 impl Display for Box[T] { pub fun to_string(self): string = "box"; }
-// [line 2] Error at '[': Expect '{' before impl body.
+// [main.krb:2:21] Error at '[': Expect '{' before impl body.
 ```
 
 The first message comes from `typecheck.c`. The second comes from the parser,
@@ -431,7 +431,7 @@ A plain impl already takes its bounds from the struct, and writing them on the
 impl is an error (`tests/run/errors/generic_bound_on_impl.krb`):
 
 ```
-[line 5] Error at ':': An impl's type parameters take their bounds from the struct.
+[./tests/run/errors/generic_bound_on_impl.krb:5:15] Error at ':': An impl's type parameters take their bounds from the struct.
 ```
 
 - The same rule for trait impls, so the struct has to declare the bound. Not chosen.

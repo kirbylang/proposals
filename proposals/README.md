@@ -17,6 +17,7 @@
 - ✅ [generic-traits](/proposals/generic-traits/PROPOSAL.md)
 - ✅ [enums](/proposals/enums/PROPOSAL.md)
 - ✅ [result](/proposals/result/PROPOSAL.md)
+- ✅ [tooling-support-data](/proposals/tooling-support-data/PROPOSAL.md)
 
 ## Draft
 
@@ -28,7 +29,6 @@ Grouped by category. See the [roadmap](/ROADMAP.md) for what each category means
 - [macros](/proposals/macros/PROPOSAL.md)
 - [modules](/proposals/modules/PROPOSAL.md)
 - [projects](/proposals/projects/PROPOSAL.md)
-- [tooling-support-data](/proposals/tooling-support-data/PROPOSAL.md)
 - [type-info](/proposals/type-info/PROPOSAL.md)
 
 ### Features

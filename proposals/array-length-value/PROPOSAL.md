@@ -59,8 +59,8 @@ fun main(): unit {
 
 ```
 Undefined variable 'N'.
-[line 5] in size()
-[line 3] in main()
+[main.krb:7:16] in size()
+[main.krb:13:16] in main()
 ```
 
 The error comes from the virtual machine, not the compiler, so it only shows when the method is called. The same number is available when the method has a `self`:

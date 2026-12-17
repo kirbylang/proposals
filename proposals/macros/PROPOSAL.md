@@ -68,9 +68,9 @@ and not fused with the generics system.
 
 - This proposal depends on macros being able to carry origin information on
   every piece of syntax they produce, so error messages and tools can point
-  back to the source the programmer actually wrote. That machinery is described
-  in the [Tooling Data Proposal]; this proposal assumes it exists and uses it
-  for Hygiene as well.
+  back to the source the programmer actually wrote. The [Tooling Data Proposal]
+  built the spans (`Span` in `src/span.h`). Carrying them through generated
+  syntax is Part 8 here, and Hygiene uses the same information.
 - This proposal is independent of the type-system proposal in the sense that
   expansion runs entirely before type checking (see [The Pipeline]). It does
   not touch generics, bounds, or monomorphization.
@@ -144,8 +144,7 @@ bare text.
 
 The practical implication: a syntax value is not just a name and a shape; it
 also carries where it came from. That is the same per-syntax origin information
-the [Tooling Data Proposal] introduces for error reporting, so the two are one
-design, not two.
+error reporting needs (Part 8), so the two are one design, not two.
 
 ### Part 5 — Where expansion sits in the pipeline
 
@@ -189,6 +188,27 @@ A sensible build order, smallest useful piece first:
 This is a capability the macro and reflection design should _enable_, not
 immediate work. The exact form Reflection takes, and whether it is shared with
 the module system's interface data, is [Q-reflect].
+
+### Part 8 — Spans that survive generation
+
+This was Part 3 of the [Tooling Data Proposal], and moved here when that proposal
+closed: nothing can generate code until macros exist.
+
+When a macro (or any future step that produces syntax) generates syntax, the
+generated syntax must carry a span that points back to the source the programmer
+actually wrote, which is the macro call. Through nested macros it points back
+through each layer.
+
+This means a span is not only "a range in a file". It can also carry an
+**origin**: a link to the span of the call or construct that produced it. A tool
+or error message can then always turn "this happened in generated code" into
+"here is the source line responsible." How origin is chained through nested
+expansion is [Q-origin].
+
+Every `AstNode` already has a span, set by the parser, at 240 bytes a node. That
+does not include an origin. A field on every node adds 8 more, whether it is a
+4-byte index or a pointer. Whatever creates or rewrites syntax has to set spans
+as it does so, and not leave that to be added later.
 
 ## Questions
 
@@ -238,6 +258,75 @@ reuses what exists; (b) is more work but decouples macro-facing code from the
 compiler's internal AST shape and is the natural home for the per-syntax scope
 information hygiene requires.
 
+### **Q:** How is origin chained through nested macro expansion?
+
+<!-- [Q-origin]: #q-how-is-origin-chained-through-nested-macro-expansion -->
+
+**Status:** Open
+
+When a macro expands into a call to another macro, generated syntax has more
+than one layer of "where did this come from."
+
+Options: (a) each generated span points only at its immediate producer, and
+tools walk the chain; (b) spans carry a full chain of origins. (a) keeps one
+link on each node and leaves the walking to consumers; (b) keeps the whole chain
+ready to read. This is the same information Hygiene (Part 4) needs, so
+the two should be decided together. The same answer decides how a generated
+local variable is marked ([Tooling Data Proposal], Part 6).
+
+**How much bigger is (b)?** Not much in memory. More in code.
+
+| Cost                 | (a) A link to the immediate producer                                            | (b) The whole chain                                                                                      |
+| -------------------- | ------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| Each node            | +8 bytes: one index or pointer                                                  | +8 bytes if the nodes of one expansion share one chain, +16 with a count next to the pointer             |
+| Each expansion       | Nothing new: the link points at the macro call's span, which exists already     | A list of every layer: about 28 bytes a layer if spans are copied, so 84 for three deep                  |
+| In the compiled unit | An index in each span row (+4 bytes)                                            | A second table for the chains, and a reference to it in each row                                         |
+| Code to write        | One field, one assignment where syntax is made, one loop that follows the links | The same, and a chain type, and a step at each expansion that copies the parent's chain and adds a layer |
+| Reading a chain      | Follow the links                                                                | Read the list                                                                                            |
+
+In the AST, (a) can point straight at the span of the macro call. The AST is
+freed after compiling (`astFreeAll`), and links inside a `CompiledUnit` are
+indexes and string offsets, never pointers, so in the unit the link has to be an
+index.
+
+A node grows by the same amount either way, and a chain is small next to the
+tree: a 100 KB program has about 12,500 nodes, and 8 bytes on each is 100 KB
+while it compiles. The difference is in the code and in the unit: (b) is more to
+write, more to get wrong, and needs a second table. The sizes were measured on
+the 160 byte node sketched before spans were built ([Tooling Data Appendix B]). The per-expansion figure is worked out, and the code row is an
+estimate from the design, because none of it is built.
+
+A chain of single links holds every fact that a full chain does, so (b) adds no
+new information. It only saves the walk. An error message or a debugger stop
+walks once. Hygiene might look at the chain for every name it resolves, which is
+why this is tied to [Q-syntax]. Starting with (a)
+closes nothing off: going to (b) later would add storage for a ready-made chain,
+but nothing new that has to be recorded.
+
+**Testing before macros exist.** Nothing in Kirby makes generated syntax today.
+`src/parser.c` is the only code that creates a node, and nothing else writes
+into one (checked at kirbylang `662d98b`, [Tooling Data Appendix A]). String
+interpolation, as implemented, is lowered straight to bytecode, so it makes none
+either. Until macros or generics make syntax, chains can only be tested with a stand-in, in a C unit test
+in `unit/` in the style of `unit/parser.c`:
+
+- **A stand-in expander, written in the test file.** It takes a call node from a
+  parsed snippet and creates a few new nodes (a variable, a binary expression, a
+  call) whose origin is that call's span. It runs no macro. Handing one of the
+  new nodes to a second expansion as its call builds a chain of two, and a third
+  builds a chain of three.
+- **What the test checks.** A node from the parser has no origin. Following the
+  origin from the innermost node ends at the call the test wrote, with the right
+  offsets, line, and column, after as many steps as the depth. A node the
+  expander was handed and only moved into its output keeps its own origin, since
+  it came from where the programmer wrote it. Only the nodes the expander
+  creates are marked. If (b) is chosen, the same test also covers the step that
+  copies the parent's chain.
+- **The size.** The test asserts `sizeof(AstNode)`, so a field added by accident
+  is noticed.
+- **Afterwards.** The checks stay when the stand-in is replaced by a real macro
+  or a generic's specialization. Only the thing that creates the nodes changes.
+
 ## Glossary
 
 These are both technical and non technical terms used throughout the proposal.
@@ -251,6 +340,10 @@ These are both technical and non technical terms used throughout the proposal.
   In Kirby this is the `AstNode` type in `src/ast.h`.
 - **Hygiene**: The property that names a macro introduces cannot accidentally
   clash with names in the code that used the macro, and vice versa.
+- **Origin**: A link from generated syntax to the span of the call or construct
+  that produced it.
+- **Span**: Where a piece of syntax is in the source: which file, and where it
+  starts and ends.
 - **The Pipeline**: The ordered stages a program passes through: parse, expand
   macros, type check, monomorphize, compile.
 - **Reflection**: Compile-time access to a concrete type's shape — for a struct,
@@ -282,4 +375,7 @@ These are both technical and non technical terms used throughout the proposal.
 [Q-resolve]: #q-will-macros-ever-need-resolved-names-during-expansion
 [Q-reflect]: #q-what-does-compile-time-reflection-look-like-and-is-it-shared-with-modules
 [Q-syntax]: #q-what-form-of-syntax-value-do-macros-receive-and-return
+[Q-origin]: #q-how-is-origin-chained-through-nested-macro-expansion
 [The Pipeline]: #part-5--where-expansion-sits-in-the-pipeline
+[Tooling Data Appendix A]: ../tooling-support-data/PROPOSAL.md#appendix-a--reproducing-the-baseline-claims
+[Tooling Data Appendix B]: ../tooling-support-data/PROPOSAL.md#appendix-b--measurements

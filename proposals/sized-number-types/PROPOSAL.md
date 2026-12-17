@@ -119,7 +119,7 @@ stops (`src/scanner.c`). Confirmed on a clean build:
 
 ```shell
 $ echo 'print 10u8;' > /tmp/suffix.krb && ./build/krb -f /tmp/suffix.krb
-[line 1] Error at 'u8': Expect ';' after value.
+[/tmp/suffix.krb:1:9] Error at 'u8': Expect ';' after value.
 ```
 
 `10` is scanned as a complete `NUMBER` token, `u8` is scanned separately as
@@ -134,7 +134,7 @@ and falls through to "Unknown type." for anything else:
 
 ```shell
 $ echo 'let x: u8 = 5;' > /tmp/u8type.krb && ./build/krb -f /tmp/u8type.krb
-[line 1] Error at 'u8': Unknown type.
+[/tmp/u8type.krb:1:8] Error at 'u8': Unknown type.
 ```
 
 **A third, independent enumeration of primitive kinds already exists** in

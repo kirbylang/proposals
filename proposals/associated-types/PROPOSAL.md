@@ -100,8 +100,8 @@ trait Source {
 ```
 
 ```
-[line 2] Error at 'type': Expect method signature in trait body.
-[line 3] Error at '::': Expect ';' after trait method signature.
+[main.krb:2:3] Error at 'type': Expect method signature in trait body.
+[main.krb:3:23] Error at '::': Expect ';' after trait method signature.
 ```
 
 Kirby already has `type Name = ...;` for aliases (`tests/run/types/type_alias_simple.krb`).

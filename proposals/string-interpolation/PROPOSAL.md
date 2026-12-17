@@ -70,7 +70,7 @@ in `src/scanner.c` and falls through to the error default:
 
 ```
 $ ./build/krb -f test.krb
-[line 2] Error: Unexpected character.
+[test.krb:2:7] Error: Unexpected character.
 ```
 
 The issue's acceptance criteria: "If it's possible to add the StringBuilder
@@ -362,8 +362,7 @@ Can't tell the type of this placeholder. Declare it before this line, or give it
   the line of the interpolated string.
 - [Tooling Data Proposal] — the generated code should carry the span of the
   interpolated string (or of the placeholder, for code inside `{...}`). A
-  string that runs over several lines is currently given the line where its
-  first piece _ends_; that proposal changes strings to where they start.
+  string that runs over several lines is on the line where it starts.
 - [Embedded Library Proposal] — interpolation no longer adds anything to the
   stdlib, so it costs new instances nothing.
 

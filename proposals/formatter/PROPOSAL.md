@@ -448,7 +448,7 @@ pass.
 8. `textDocument/formatting` in `krb lsp`, once that exists.
 
 Steps 1 and 2 need nothing that is not built yet. Step 3 needs the [Tooling
-Data Proposal]'s Parts 1 and 2, which are Ready.
+Data Proposal]'s Parts 1 and 2, which are built.
 
 #### Part 10: Settings
 
@@ -1062,7 +1062,7 @@ so the formatter prints one spelling for both.
 
 ```shell
 printf 'var a = ;\n' > /tmp/b.krb
-./build/krb parse /tmp/b.krb; echo $?   # [line 1] Error at ';': ...  then 0
+./build/krb parse /tmp/b.krb; echo $?   # [/tmp/b.krb:1:9] Error at ';': ...  then 0
 ```
 
 **Some lists allowed a trailing comma and some did not.** This was true at

@@ -55,7 +55,7 @@ fun show_all[I: Iterator](items: I): string where I::Item: Display { ... }
 ```
 
 ```
-[line 1] Error at 'where': Expect '{' before function body.
+[main.krb:1:45] Error at 'where': Expect '{' before function body.
 ```
 
 Three things `where` could add, each checked in Rust (rustc 1.97.0):

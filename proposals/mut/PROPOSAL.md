@@ -202,7 +202,7 @@ fun main(): unit {
 ```
 
 ```text
-[line 3] Error at 'numbers': Argument 1 of 'push' can be changed. Write 'mut numbers'.
+[main.krb:3:10] Error at 'numbers': Argument 1 of 'push' can be changed. Write 'mut numbers'.
 ```
 
 A value that was never `mut`:
@@ -215,7 +215,7 @@ fun main(): unit {
 ```
 
 ```text
-[line 3] Error at 'numbers': Can't pass 'numbers' as 'mut'. Its type is [u8], not 'mut [u8]'.
+[main.krb:3:14] Error at 'numbers': Can't pass 'numbers' as 'mut'. Its type is [u8], not 'mut [u8]'.
 ```
 
 A callee that changes what it was given only to read:
@@ -227,7 +227,7 @@ fun last[T](list: [T]): T {
 ```
 
 ```text
-[line 2] Error at 'pop': 'pop' changes its list, but 'list' is [T], not 'mut [T]'.
+[main.krb:2:17] Error at 'pop': 'pop' changes its list, but 'list' is [T], not 'mut [T]'.
 ```
 
 A struct and a method:
@@ -578,7 +578,7 @@ Compile error `Expect variable name.` or a message of its own on line 2. The `le
 
 ###### Expected Outcome
 
-The output is the same, `[line 3] Error: Expected i64, got string.`, because the list is `mut` and the wrong item is the only error left. Tests that push to a list with no annotation or with a plain `[T]` get the same change, found by running the suite after Part 4.
+The output is the same, `[./tests/run/primitive_methods/list_method_wrong_item_errors.krb:3:13] Error: Expected i64, got string.`, because the list is `mut` and the wrong item is the only error left. Tests that push to a list with no annotation or with a plain `[T]` get the same change, found by running the suite after Part 4.
 
 ## Questions
 

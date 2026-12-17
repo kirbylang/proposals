@@ -291,7 +291,8 @@ resolved and in what order specialization runs across it. It also includes
 whether a module's compiled artifact carries debug information (source paths,
 local variable names) and how a recorded source path is meant to be read on
 another machine; the [Tooling Data Proposal] raises this as [Q-paths] and
-[Q-strip]. This is a large area on its own and may warrant its own proposal once
+[Q-strip]. The byte form that `krb build` writes now holds source names, lines
+and columns, and no variable names. This is a large area on its own and may warrant its own proposal once
 the interface format is settled.
 
 ### **Q:** Can a declaration take a built-in type's name?

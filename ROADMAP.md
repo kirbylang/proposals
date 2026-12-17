@@ -7,15 +7,15 @@ This is a high level view of the proposals and how they relate to each other.
 | Stage | Proposal                                                                                   | Needs                                                             | Status      | Notes                                                                                                                |
 | ----- | ------------------------------------------------------------------------------------------ | ----------------------------------------------------------------- | ----------- | -------------------------------------------------------------------------------------------------------------------- |
 | 1     | [Top-Level Declarations]                                                                   |                                                                   | Done        | [PR #173]                                                                                                            |
-| 1     | [Tooling Data]: [Part 1: the span][td-1], [Part 2: a span on every node][td-2]             |                                                                   | Ready       |                                                                                                                      |
-| 1     | [Tooling Data]: [Part 4: instruction origins][td-4] to [Part 7: what reaches the VM][td-7] |                                                                   | Ready       | Source names, lines, local variable names                                                                            |
+| 1     | [Tooling Data]: [Part 1: the span][td-1], [Part 2: a span on every node][td-2]             |                                                                   | Done        | [PR #291], [PR #295]                                                                                                 |
+| 1     | [Tooling Data]: [Part 4: instruction origins][td-4] to [Part 7: what reaches the VM][td-7] |                                                                   | Done        | [PR #292], [PR #293], [PR #294], [PR #296], [PR #297], [PR #298]. Source names, lines, columns, local variable names |
 | 1     | [Generic Types]: [Part 3: type parameters][gt-3]                                           |                                                                   | Done        | [PR #169], [PR #170]                                                                                                 |
 | 1     | [Projects]                                                                                 |                                                                   | Ready       | Design with modules ([module naming][Q-naming]). Multi-file projects wait for modules                                |
 | 2     | [Generic Types]: [Part 4: trait bounds][gt-4]                                              | generic-types: type parameters                                    | Done        | [PR #176]                                                                                                            |
-| 2     | [Macros], with [Tooling Data]: [Part 3: spans that survive generation][td-3]               | tooling-data: spans                                               | Not started | Built together: macros need origins on spans. Builds on the comptime values of top-level-declarations ([Q-comptime]) |
-| 2     | [Type Info]                                                                                | tooling-data: spans                                               | Not started | Types, declarations and uses for tools. Its first step needs nothing                                                 |
+| 2     | [Macros], with [spans that survive generation][mc-8]                                       | tooling-data: spans                                               | Ready       | Macros need origins on spans. Builds on the comptime values of top-level-declarations ([Q-comptime])                 |
+| 2     | [Type Info]                                                                                | tooling-data: spans                                               | Ready       | Types, declarations and uses for tools. Its first step needs nothing                                                 |
 | 3     | [Generic Types]: [4.7: a primitive fills a bound][gt-4.7]                                  | generic-types: trait bounds; primitive-impls                      | Done        | [PR #262]. A number, string, bool, unit, list or array with an impl fills a bound. Generic code finds the method by name when it runs. [PR #265] gives lists and arrays `Display`, `Eq` and `Ord` |
-| 3     | [Generic Types]: [Part 5: monomorphization][gt-5]                                          | generic-types: type parameters, trait bounds; tooling-data: spans | Not started | Each specialized copy keeps its source spans. Calls on primitives in generic code become direct ([4.7][gt-4.7])                                                                         |
+| 3     | [Generic Types]: [Part 5: monomorphization][gt-5]                                          | generic-types: type parameters, trait bounds; tooling-data: spans | Ready       | Each specialized copy keeps its source spans. Calls on primitives in generic code become direct ([4.7][gt-4.7])                                                                         |
 | 4     | [Modules]                                                                                  | generic-types: monomorphization; top-level-declarations           | Not started | Must ship generic bodies ([body form][Q-bodyform])                                                                   |
 
 ## Features
@@ -90,10 +90,10 @@ in any of them.
 | L7   | [Map], [Iterator Trait]                      | L3a, L6 |
 | L8   | [Set]                                        | L7 ([Map]) |
 
-**Tooling.** Spans on every node, then the language server and formatter, then
-macros. Whether spans on the AST are enough for the formatter and macros, or a
-concrete syntax tree is needed, is not covered by a proposal yet. Settle it
-during T1, before T4 and T7.
+**Tooling.** Spans on every node are built. Then the language server and
+formatter, then macros. Whether spans on the AST are enough for the formatter
+and macros, or a concrete syntax tree is needed, is not covered by a proposal
+yet. Settle it before T4 and T7.
 
 | Step | Proposal                                                                                            | Needs                |
 | ---- | --------------------------------------------------------------------------------------------------- | -------------------- |
@@ -103,7 +103,7 @@ during T1, before T4 and T7.
 | T4   | [Formatter]: [Part 3: the style][fm-3] onwards                                                      | T1                   |
 | T5   | [Type Info]                                                                                         | T1                   |
 | T6   | [Language Server]: [Part 4: hover and go to definition][ls-4]                                       | T5                   |
-| T7   | [Macros], with [Tooling Data]: [Part 3: spans that survive generation][td-3]                        | T1                   |
+| T7   | [Macros], with [spans that survive generation][mc-8]                                                | T1                   |
 | T8   | [Linter]: the `var-never-reassigned` and `comma-after-rest` rules                                   |                      |
 
 **Modules.** Modules need monomorphization because they must ship generic
@@ -136,13 +136,13 @@ two parts. The dispatch question for tuples and tuple structs
 | ------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ | ----------- | --------------------------------------------------------------------------------------------------------------------- |
 | [Embedded Library]: [Part 9: compiled scripts][el-9]                                                          |                                                              | In progress | The `KRBC` format and `krb build` are built (kirbylang #118). `.krbc` files, `krb compile -o`, `krbLoadBytes` are not |
 | [Embedded Library]: [Part 1: runtime without the compiler][el-1] to [Part 8: public header and library][el-8] |                                                              | Ready       |                                                                                                                       |
-| [Language Server]: [Part 1: messages][ls-1] to [Part 3: diagnostics][ls-3], [Part 5: VS Code][ls-5]           |                                                              | Ready       | Shares the error record with [embedded-library Part 4][el-4]. Ranges are exact once tooling-data spans are Done       |
+| [Language Server]: [Part 1: messages][ls-1] to [Part 3: diagnostics][ls-3], [Part 5: VS Code][ls-5]           |                                                              | Ready       | Shares the error record with [embedded-library Part 4][el-4]. Spans are built, so ranges can be exact       |
 | [Language Server]: [Part 4: hover and go to definition][ls-4]                                                 | **type-info**                                                | Not started |                                                                                                                       |
 | [Lua Transpiler]                                                                                              |                                                              | Ready       |                                                                                                                       |
-| [Debugger]                                                                                                    | **tooling-data: instruction origins to what reaches the VM** | Not started |                                                                                                                       |
+| [Debugger]                                                                                                    | **tooling-data: instruction origins to what reaches the VM** | Ready       |                                                                                                                       |
 | [Testing]                                                                                                     | **top-level-declarations**                                   | Ready       | Easier after embedded-library                                                                                         |
 | [Formatter]: [Part 1: comments][fm-1] and [Part 5: the check][fm-5]                                           |                                                              | Ready       | Comment collection and `astEqual`                                                                                     |
-| [Formatter]: [Part 3: the style][fm-3] onwards                                                                | **tooling-data: spans**                                      | Not started | Literal text and blank lines come from spans. `textDocument/formatting` once [Language Server] exists                 |
+| [Formatter]: [Part 3: the style][fm-3] onwards                                                                | **tooling-data: spans**                                      | Ready       | Literal text and blank lines come from spans. `textDocument/formatting` once [Language Server] exists                 |
 
 ## Experimental
 
@@ -158,7 +158,7 @@ two parts. The dispatch question for tuples and tuple structs
 | [Macros]                 | epic     | Not started |
 | [Modules]                | epic     | Not started |
 | [Projects]               | epic     | Not started |
-| [Tooling Data]           | epic     | Not started |
+| [Tooling Data]           | epic     | Done        |
 | [Top-Level Declarations] | epic     | Done        |
 | [Type Info]              | epic     | Not started |
 | [Array Length Value]     | feature  | Not started |
@@ -410,14 +410,22 @@ proposal, and generic types doesn't reopen.
 [PR #281]: https://github.com/kirbylang/kirbylang/pull/281
 [PR #282]: https://github.com/kirbylang/kirbylang/pull/282
 [PR #284]: https://github.com/kirbylang/kirbylang/pull/284
+[PR #291]: https://github.com/kirbylang/kirbylang/pull/291
+[PR #292]: https://github.com/kirbylang/kirbylang/pull/292
+[PR #293]: https://github.com/kirbylang/kirbylang/pull/293
+[PR #294]: https://github.com/kirbylang/kirbylang/pull/294
+[PR #295]: https://github.com/kirbylang/kirbylang/pull/295
+[PR #296]: https://github.com/kirbylang/kirbylang/pull/296
+[PR #297]: https://github.com/kirbylang/kirbylang/pull/297
+[PR #298]: https://github.com/kirbylang/kirbylang/pull/298
 [gt-4]: ./proposals/generic-types/PROPOSAL.md#part-4--trait-bounds
 [gt-4.7]: ./proposals/generic-types/PROPOSAL.md#47-a-primitive-fills-a-bound
 [gt-5]: ./proposals/generic-types/PROPOSAL.md#part-5--monomorphization
 [td-1]: ./proposals/tooling-support-data/PROPOSAL.md#part-1--the-span
 [td-2]: ./proposals/tooling-support-data/PROPOSAL.md#part-2--a-span-on-every-ast-node
-[td-3]: ./proposals/tooling-support-data/PROPOSAL.md#part-3--spans-that-survive-generation
 [td-4]: ./proposals/tooling-support-data/PROPOSAL.md#part-4--where-an-instruction-came-from
 [td-7]: ./proposals/tooling-support-data/PROPOSAL.md#part-7--what-reaches-the-running-vm
+[mc-8]: ./proposals/macros/PROPOSAL.md#part-8--spans-that-survive-generation
 [en-a]: ./proposals/enums/PROPOSAL.md#part-a-enums-with-plain-variants
 [en-b]: ./proposals/enums/PROPOSAL.md#part-b-variants-that-carry-values
 [en-c]: ./proposals/enums/PROPOSAL.md#part-c-enums-with-type-parameters

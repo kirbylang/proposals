@@ -57,7 +57,7 @@ fun main(): unit {
 ```
 
 ```text
-[line 2] Error at 'default': 'default' is a static method of 'Default'. Call it on a type instead.
+[main.krb:2:29] Error at 'default': 'default' is a static method of 'Default'. Call it on a type instead.
 ```
 
 The same happens for a struct field, an argument or a return value, where the type is also known from the code around the call.
@@ -77,7 +77,7 @@ fun main(): unit {
 
 ```text
 Missing required field 'b'.
-[line 7] in main()
+[main.krb:7:22] in main()
 ```
 
 A struct that already says what its default is (`impl Default for P`) has no way to use it inside a literal. A struct with a private field is the sharper case. A program outside the struct can not write the field at all (`Field 'value' is private to 'SB'.`), so the only way to make one is a `pub` function that the struct's own author wrote.
@@ -99,7 +99,7 @@ fun main(): unit {
 ```
 
 ```text
-[line 10] Error at '..': Expect field name.
+[main.krb:10:35] Error at '..': Expect field name.
 ```
 
 **A list has no `Default`.** `impl Default for` exists for the primitives only. `let xs: [i64] = [];` is how an empty list is written, but a list can not be the result of `Default.default()`, and a struct with a list field can not use a default for that field.

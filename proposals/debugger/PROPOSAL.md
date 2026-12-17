@@ -64,8 +64,8 @@ and the trace Kirby prints when a runtime error happens:
 
 ```
 panic: boom
-[line 3] in area()
-[line 10] in script
+[main.krb:3:3] in area()
+[main.krb:10:3] in script
 ```
 
 There is no way to stop a program while it runs, look at its variables, or
@@ -111,7 +111,8 @@ Checked at `from_commit` (see [Appendix A]):
    `resetStack()`, so by the time anyone could look, the frames are gone.
 
 Gaps 1 and 2 are gaps in the data the compiler saves. The [Tooling Data
-Proposal] closes them (its Parts 5 and 6), and this proposal builds on that.
+Proposal] has closed them (its Parts 5 and 6, built after `from_commit`), and
+this proposal builds on that.
 
 The VS Code extension (`vsc/`) has only a hover provider and a "Run Kirby File"
 command.
@@ -146,8 +147,8 @@ parts below:
 - **Changing variable values.**
 - **The REPL (`krb repl`) and `krb exec`.** Only `krb run` is debugged.
 - **Column-precise breakpoints**, and choosing which call on a line to step
-  into. These need columns in the compiled output. The [Tooling Data Proposal]
-  leaves that open ([Q-compiled]).
+  into. The columns are in the compiled output now
+  ([Q-compiled]), so this can be added without new data.
 - **Debugging code that runs at compile time.** The [Macros Proposal] runs
   macros on the VM while compiling.
 
@@ -163,10 +164,11 @@ What the debugger needs from it:
 | A line for every instruction                                              | Part 4                          |
 | The name of each local variable, and where in the bytecode it has a value | Part 6                          |
 | The names of a closure's captured variables                               | Part 6                          |
-| Copying all of it onto function objects only when debugging is on         | Part 7                          |
+| Copying the variable names onto function objects when debugging is on     | Part 7                          |
 
-`krb --debug` turns on the copying in Part 7 before anything is loaded, so the
-stdlib's functions have their data too.
+`krb --debug` sets `vm.keepToolingData` (Part 7) before anything is loaded, so
+the stdlib's functions have their variable names too. The path, lines and
+columns are always copied.
 
 Two decisions in that proposal change how the debugger behaves:
 
@@ -635,8 +637,8 @@ native calls. Options:
 - **(a) Skip library files** (proposed for the first version). `main.c` already
   loads the stdlib through its own call, so it can mark that unit as library
   code. Step into passes over functions from it.
-- **(b) Also skip generated code**, once spans record where code came from (the
-  [Tooling Data Proposal], Part 3), for example macro output.
+- **(b) Also skip generated code**, once spans record where code came from ([Macros
+  Proposal], Part 8), for example macro output.
 - **(c) Never skip.** Simplest, but stepping through a program would keep
   dropping into the stdlib.
 

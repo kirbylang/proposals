@@ -44,12 +44,12 @@ A trait says what a type can do. A type is checked against a trait only where a 
 trait T { fun a(self): string; }
 
 fun f(x: T): string = x.a();
-// [line 3] Error at 'T': Unknown type.
+// [main.krb:3:10] Error at 'T': Unknown type.
 ```
 
 ```kirby
 fun f(x: Display): string = x.to_string();
-// [line 1] Error at 'Display': Unknown type.
+// [main.krb:1:10] Error at 'Display': Unknown type.
 ```
 
 The type resolver (`typchkResolveType` in `src/typecheck.c`) resolves function types and array types from their parts. For a plain name it knows only `unit`, `never` (as a return type or a type argument, [PR #253]), `bool`, `string`, the number kinds, `Self`, a struct, a type alias, and a generic parameter of the declaration it is in ([PR #169]) (and, while it reads a native's signature, the placeholder names those signatures use). Anything else ends in `typchkErrorAtToken(&t->name, "Unknown type.")`.
@@ -66,7 +66,7 @@ impl Shape for Circle { fun area(self): f64 = 3.14 * self.radius * self.radius; 
 impl Shape for Square { fun area(self): f64 = self.side * self.side; }
 
 let shapes = [Circle { radius: 1 }, Square { side: 2 }];
-// [line 9] Error: Expected Circle, got Square.
+// [main.krb:9:37] Error: Expected Circle, got Square.
 ```
 
 An array holds one type (`[Circle]`), and there is no type that both `Circle` and `Square` are. The workaround is a struct with a tag and every field any case needs, which is what the JSON example in the [Enums Proposal] Problem Statement describes. Enums are the right answer when the set of cases is closed and known in one place. A trait type is the answer when the set is open: any struct that implements the trait, including one written later or in another file.

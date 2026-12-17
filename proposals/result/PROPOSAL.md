@@ -45,7 +45,7 @@ A failure in Kirby stops the program. Each of these was verified against a build
 ```kirby
 @println(@parse_int("12x"));
 // function @parse_int expects argument 1 to be a whole number but got "12x".
-// [line 1] in script          (exit code 70)
+// [main.krb:1:10] in script          (exit code 70)
 
 @println(@read_file_to_string("/nonexistent"));
 // File does not exist: '/nonexistent'   (exit code 70)

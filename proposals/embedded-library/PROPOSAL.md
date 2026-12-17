@@ -531,7 +531,7 @@ until the next call.
 checker is written by one of five small functions: one in `parser.c`, two in
 `compiler.c`, two in `typecheck.c`. (`definite_assignment.c` uses the
 checker's.) Each writes to stderr with `fprintf` a piece at a time: first
-`[line 3] Error`, then ` at 'x'`, then the message. They change to build one line and give
+`[path:line:column] Error`, then ` at 'x'`, then the message. They change to build one line and give
 it to the same hook and buffer. The text and its order stay the same.
 
 The [Top-Level Declarations Proposal] adds a sixth place that writes compile
@@ -542,9 +542,10 @@ change there and the file needs no other.
 When the [Language Server Proposal] needs the same functions to hand over a
 record (line, the token's text, message) as well as text, so the two proposals
 share this change. In `src/top_level.c` the three helpers are where the record
-is built, since `writeError` only sees the finished line. When the
-[Tooling Data Proposal] adds spans, these functions are also where a structured
-record (file, line, column, message) can be handed over instead of only text.
+is built, since `writeError` only sees the finished line. The
+[Tooling Data Proposal] added spans and columns, so these functions are also
+where a structured record (file, line, column, message) can be handed over
+instead of only text.
 
 **Left alone:** the `DEBUG_*` build flags write with `fprintf` and `printf` from
 `debug.c`, `gc.c` and `object.c`. They are for people working on Kirby, not for
@@ -844,10 +845,11 @@ reader, is a complete library for running compiled scripts, about 73 KB of
 code against 216 KB for everything. `krbLoad` and `krbEval` from source are not built into
 it, and return an error saying so, selected by a build flag, `KRB_NO_FRONTEND`.
 
-**What the file carries** from the [Tooling Data Proposal] (names of files,
-local variables, and so on) is that proposal's [Q-strip]. The embedded library side of
-that question is that a shipped game wants the least, and a game that ships mod
-tools may want the most. So the host chooses when it compiles.
+**What the file carries** from the [Tooling Data Proposal]. The byte form holds
+the source name and the line and column of each instruction, and no variable
+names ([Q-strip]). The embedded library side of that question is that a shipped
+game wants the least, and a game that ships mod tools may want the most. So
+letting the host choose when it compiles is part of this proposal.
 
 **What `krb build` already does with it.** `krb build FILE -o OUT` compiles
 the stdlib and the file and attaches both units to a copy of `krb-runtime`, an
@@ -915,7 +917,7 @@ in `tests/`.
   proposal's compiled modules need ([Q-interface]), and its interface data would
   go beside the unit in the same file. Whether host functions become a module
   is [Q-host-names]. That proposal is updated to say so.
-- [Tooling Data Proposal] — its Part 5 adds a source name to `parse`, `compile`
+- [Tooling Data Proposal] — its Part 5 added a source name to `compile`
   and `compileSource`. For an embedded host the name is whatever the host passes
   to `krbLoad`, so it need not be a file. The diagnostic functions of
   [Part 4] are where structured spans would be reported. The size of shipped
@@ -1000,7 +1002,7 @@ wording is settled by the snapshot.
 
 ###### Expected Outcome
 
-`input() argument must be a string.`, then the trace line `[line 1] in script`,
+`input() argument must be a string.`, then the trace line `[./tests/run/native_functions/native_fn_stdin_call_non_string_arg.krb:1:10] in script`,
 and exit code 70. Today the same message is printed and the process then crashes
 with exit code 139.
 
@@ -1466,11 +1468,11 @@ Output. The lines `3`, `42` and `7` are the scripts' own `@println` output. The 
 3
 host: snippet 1 -> 0
 Array index out of bounds.
-[line 1] in script
+[<code>:1:23] in script
 host: snippet 2 (runtime error) -> 2
 42
 host: snippet 3 (after the error) -> 0
-[line 1] Error: Expected f64, got string.
+[<code>:1:14] Error: Expected f64, got string.
 host: snippet 4 (compile error) -> 1
 7
 host: snippet 5 (after compile error) -> 0
@@ -1502,32 +1504,32 @@ Each script is passed to the test program. Its last message, `host: script finis
 ```text
 $ ./t2_exit 'let a: [i64] = []; @list_pop(a);'
 Cannot pop empty array.
-[line 1] in script
+[<code>:1:20] in script
 [process exit code 70]
 
 $ ./t2_exit '@getenv("KIRBY_NOT_SET");'
 Environment variable not found: 'KIRBY_NOT_SET'
-[line 1] in script
+[<code>:1:1] in script
 [process exit code 70]
 
 $ ./t2_exit '@panic("boom");'
 panic: boom
-[line 1] in script
+[<code>:1:1] in script
 [process exit code 70]
 
 $ ./t2_exit '@assert(false, "nope");'
 assertion failed: nope
-[line 1] in script
+[<code>:1:1] in script
 [process exit code 70]
 
 $ ./t2_exit '@read_file_to_string("/no/such/file");'
 File does not exist: '/no/such/file'
-[line 1] in script
+[<code>:1:1] in script
 [process exit code 70]
 
 $ ./t2_exit '@println(@argv("x"));'
 function @argv expects argument 1 to be a number.
-[line 1] in script
+[<code>:1:10] in script
 [process exit code 70]
 
 $ ./t2_exit '@exit(3);'
@@ -1541,12 +1543,12 @@ They report and return:
 ```text
 $ ./t2_exit '@println(@stdin(1));'
 input() argument must be a string.
-[line 1] in script
+[<code>:1:10] in script
 [process exit code 139: segmentation fault]
 
 $ ./t2_exit '@println(@prompt(1));'
 prompt() argument must be a string.
-[line 1] in script
+[<code>:1:10] in script
 [process exit code 139: segmentation fault]
 ```
 
@@ -1616,7 +1618,7 @@ host: script calls the registered native -> 0
 
 $ ./t3_hostfn '@println(@nothing(1, 2));'
 Undefined variable '@nothing'.
-[line 1] in script
+[<code>:1:10] in script
 host: script calls the registered native -> 2
 ```
 
@@ -1628,7 +1630,7 @@ plain unknown name is the same, a runtime error and not a compile error:
 ```text
 $ ./krb exec '@println(somethingUndefined);'
 Undefined variable 'somethingUndefined'.
-[line 1] in script
+[<code>:1:10] in script
 [krb exit code 70]
 ```
 
@@ -1976,7 +1978,7 @@ direct call: 0.126 us per call (1000000 calls)
 1000001
 stack depth after all calls: 0 values, frames=0 (expect 0 and 0)
 Script interrupted.
-[line 0] in spin()
+[<code>:1:20] in spin()
 runaway loop: status=2 (2 = runtime error, host got control back)
 direct call, five more runs (us per call, sorted): 0.087 0.089 0.092 0.107 0.116
 ```
@@ -1984,9 +1986,7 @@ direct call, five more runs (us per call, sorted): 0.087 0.089 0.092 0.107 0.116
 The direct call took between 0.087 and 0.126 µs over these runs, against about
 3 µs for compiling a snippet ([A.6]). The stack was empty afterwards, no frame
 was left over, and the loop that never ends was stopped with a runtime error
-and the host got control back. (The trace line for that error says
-`[line 0]`, which is an existing quirk of the line recorded for a loop
-instruction. This proposal does not depend on it.)
+and the host got control back.
 
 **Cost of the check.** Two builds with `-O3 -DNDEBUG`, one from `$K/src` and one
 from the patched copy, each linked with `main.c`. The programs are the debugger
@@ -2079,8 +2079,8 @@ $ ./t8_side depth   (the trace of the last call is cut here)
 depth(60): 60
 depth(62): 62
 depth(63): Stack overflow.
-[line 1] in depth()
-[line 1] in depth()
+[<code>:1:63] in depth()
+[<code>:1:63] in depth()
 
 $ ./t8_side print   (stdout and stderr captured apart)
 stdout: hello from script
@@ -2164,8 +2164,8 @@ int main(void) {
 
 ```text
 load v1 -> 0
-[line 3] Error at 'tick': Already declared in this scope.
-[line 1] Error at 'Enemy': Already declared in this scope.
+[<code>:3:5] Error at 'tick': Already declared in this scope.
+[<code>:1:8] Error at 'Enemy': Already declared in this scope.
 load v2 (same names, same instance) -> 1
 tick() after reload: 1
 old Enemy instance, speed() after reload: 1
@@ -2201,7 +2201,7 @@ Run from `h/`, because it opens `enemies.krb` by a relative path:
 
 ```text
 Operands must be two numbers of the same type.
-[line 17891345] in script
+[<code>:17891345] in script
 load -> 2
 on_start -> 0
 after 60 frames: enemy0.x = 40.00, enemy1.x = 140.00 (expect about 40 and 140)

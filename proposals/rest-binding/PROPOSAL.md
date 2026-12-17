@@ -54,7 +54,7 @@ Technical terms are kept to a minimum. Where a term is unavoidable, it is define
 A pattern can take the first items of a list or array and ignore the rest ([Destructuring Proposal], section 4). It cannot keep the rest. The sketch above is a syntax error today:
 
 ```
-[line 4] Error at 'rest': A '..' has to be the last item of an array pattern.
+[main.krb:4:15] Error at 'rest': A '..' has to be the last item of an array pattern.
 ```
 
 The only way to get the leftover items is a second statement that slices the value. A slice of an array is a list, so the length that the array had in its type is lost:
@@ -446,7 +446,7 @@ let [..rest, a] = values;
 
 ###### Expected Outcome
 
-`[line 1] Error at 'a': A '..' has to be the last item of an array pattern.` The rest name is read, and then the `,` and `a` are the error. This test is removed when the [Rest Position Proposal] is built.
+`[./tests/parse/patterns/pattern_array_rest_name_not_last_errors.krb:1:14] Error at 'a': A '..' has to be the last item of an array pattern.` The rest name is read, and then the `,` and `a` are the error. This test is removed when the [Rest Position Proposal] is built.
 
 ##### NEW: tests/parse/patterns/pattern_array_rest_wildcard.krb
 
@@ -466,7 +466,7 @@ let [a, ..[b, c]] = values;
 
 ###### Expected Outcome
 
-`[line 1] Error at '[': A '..' has to be the last item of an array pattern.` Only a name can follow `..`.
+`[./tests/parse/patterns/pattern_array_rest_pattern_errors.krb:1:11] Error at '[': A '..' has to be the last item of an array pattern.` Only a name can follow `..`.
 
 ## Questions
 

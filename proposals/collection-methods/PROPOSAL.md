@@ -392,7 +392,7 @@ fun main(): unit {
 ```
 
 ```
-[line 3] Error at 'contains': Can't call 'contains' on [(i64, i64)]: (i64, i64) doesn't implement Eq, required by T.
+[main.krb:3:21] Error at 'contains': Can't call 'contains' on [(i64, i64)]: (i64, i64) doesn't implement Eq, required by T.
 ```
 
 Before [PR #265] this printed `false`, because two tuples that were written

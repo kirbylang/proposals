@@ -73,13 +73,19 @@ Checked at `from_commit` (see [Appendix A]):
   `parse_error_at` in `src/parser.c`, `compilerErrorAt` and
   `compilerErrorAtToken` in `src/compiler.c`, and `typchkErrorAtToken` and
   `typchkErrorAtNode` in `src/typecheck.c`. The format is
-  `[line N] Error at 'x': message`. An error written from a token knows the
-  token. An error written from a node knows only its line:
+  `[path:line:column] Error at 'x': message`. An error written from a token knows the
+  token. An error written from a node takes the start of its span:
 
   ```c
   static void typchkErrorAtNode(AstNode *node, const char *message) {
+    if (typchkMuteDepth > 0)
+      return;
+
     hadError = true;
-    fprintf(stderr, "[line %d] Error: %s\n", node->line, message);
+    typchkErrorCount++;
+    printErrorPosition(errorSourceName(), node->span.startLine,
+                       node->span.startColumn);
+    fprintf(stderr, " Error: %s\n", message);
   }
   ```
 
@@ -107,7 +113,7 @@ Checked at `from_commit` (see [Appendix A]):
 1. **No errors in the editor.** A mistake shows up only when the program is run.
 2. **No types or definitions in the editor.** The type checker knows them and
    no tool can ask. The [Type Info Proposal] adds tables for that.
-3. **Errors are text, not data.** A tool has to read `[line N]` back out of
+3. **Errors are text, not data.** A tool has to read `[path:line:column]` back out of
    stderr to know where an error is.
 4. **Support for one editor only.** The hover provider is VS Code code. An
    editor that speaks LSP gets nothing.
@@ -224,9 +230,9 @@ void setErrorSink(KirbyErrorSink sink, void *user); // NULL: stderr only
 
 This is the same change as Part 4 of the [Embedded Library Proposal], which
 already plans to send these five functions' output through a hook. Whichever
-proposal lands first makes the change, and the other uses it. When the
-[Tooling Data Proposal] gives nodes spans, the record carries the span in place
-of `line`, `at`, and `atLength`.
+proposal lands first makes the change, and the other uses it. Nodes
+have spans now ([Tooling Data Proposal]), so the record can carry the span in
+place of `line`, `at`, and `atLength`.
 
 The [Top-Level Declarations Proposal] adds a sixth writer, `writeError` in
 `src/top_level.c`. It only sees a finished line, so the record is built by the
@@ -334,7 +340,8 @@ the server stops cleanly.
    first.
 4. Diagnostics ([Part 3]), with ranges from tokens and lines.
 5. The VS Code client ([Part 5]). At this point the server is useful.
-6. Exact ranges once the [Tooling Data Proposal]'s Parts 1 and 2 are done.
+6. Exact ranges from the spans of the [Tooling Data Proposal]'s Parts 1 and 2,
+   which are built.
 7. Hover and go to definition once the [Type Info Proposal] is done.
 
 Steps 1 to 5 need nothing that is not built yet.
@@ -357,8 +364,8 @@ Steps 1 to 5 need nothing that is not built yet.
 - [Type Info Proposal] — needed for hover and go to definition ([Part 4]). Not
   needed for diagnostics.
 - [Tooling Data Proposal] — its spans give every error and every entry an exact
-  range. Until then, errors from a token get the token's range and errors from a
-  node get the whole line ([Part 3]). Its byte columns are turned into the
+  range, and they are built. Before step 6, errors from a token get the token's
+  range and errors from a node get the whole line ([Part 3]). Its byte columns are turned into the
   editor's position encoding by the server ([Q-encoding]).
 - [Embedded Library Proposal] — its Part 4 sends the five error functions'
   output through a hook. [Part 3] needs the same change, so the two share it.
@@ -643,6 +650,7 @@ These are both technical and non-technical terms used throughout the proposal.
 
 [Type Info Proposal]: ../type-info/PROPOSAL.md
 [Tooling Data Proposal]: ../tooling-support-data/PROPOSAL.md
+[Macros Proposal]: ../macros/PROPOSAL.md
 [Embedded Library Proposal]: ../embedded-library/PROPOSAL.md
 [Top-Level Declarations Proposal]: ../top-level-declarations/PROPOSAL.md
 [Debugger Proposal]: ../debugger/PROPOSAL.md
@@ -669,7 +677,7 @@ On a clean build at `from_commit` (`just build`):
 **The five error functions, and nothing else writes errors.**
 
 ```shell
-grep -n 'fprintf(stderr, "\[line' src/*.c
+grep -n 'printErrorPosition\|appendErrorPosition' src/*.c
 # parser.c (parse_error_at), compiler.c (compilerErrorAt, compilerErrorAtToken),
 # typecheck.c (typchkErrorAtToken, typchkErrorAtNode), and vm.c, which is the
 # runtime error trace and not a compile error

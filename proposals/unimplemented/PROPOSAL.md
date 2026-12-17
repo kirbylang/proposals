@@ -211,8 +211,8 @@ example produces:
 
 ```
 NotImplemented
-[line 2] in sum()
-[line 5] in script
+[main.krb:2:3] in sum()
+[main.krb:5:1] in script
 ```
 
 with exit code `70` (`EXIT_CODE_RUNTIME_ERR`). Note that `@panic` kills the

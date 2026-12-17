@@ -48,7 +48,7 @@ fun main(): unit {
 ```
 
 ```
-[line 3] Error at '==': Option[i64] needs 'impl Eq for Option[i64]' to support '==', because variant 'Some' holds a _, which doesn't implement Eq.
+[main.krb:3:18] Error at '==': Option[i64] needs 'impl Eq for Option[i64]' to support '==', because variant 'Some' holds a _, which doesn't implement Eq.
 ```
 
 The message also prints `_` where it should name the type.

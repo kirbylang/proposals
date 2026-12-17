@@ -1355,9 +1355,9 @@ macro systems in practice.
 ### 8.2 Spans, carried through expansion
 
 The fix is that every piece of syntax carries a **span**: a record of where in
-the original source it came from — which file, which line and columns. Kirby's
-tokens already carry line information (`Token` in `src/token.h`); this extends
-that idea to every AST node and every piece of syntax a macro produces.
+the original source it came from — which file, which line and columns. Every AST node has one (`Span` in
+`src/span.h`). What is left is the syntax a macro produces ([Macros Proposal],
+Part 8).
 
 The essential requirement: when a macro generates syntax, the generated syntax
 carries a span that points back to the macro call the programmer wrote (and,
@@ -1695,6 +1695,7 @@ just build                 # produces build/debug/krb
 [point.krb]: ./examples/point.krb
 [Debugger Proposal]: ../debugger/PROPOSAL.md
 [Tooling Data Proposal]: ../tooling-support-data/PROPOSAL.md
+[Macros Proposal]: ../macros/PROPOSAL.md
 [Type Info Proposal]: ../type-info/PROPOSAL.md
 [Tuples Proposal]: ../tuples/PROPOSAL.md
 [PR #178]: https://github.com/kirbylang/kirbylang/pull/178

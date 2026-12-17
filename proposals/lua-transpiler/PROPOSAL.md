@@ -148,7 +148,7 @@ Checked at `from_commit` ([Appendix A]):
    for a zero divisor, keeping an array's length, and most of the 73 natives
    need small Lua functions that ship with the output.
 7. **Errors and line numbers are different.** A Kirby runtime error prints its
-   message and `[line 3] in script`, and the process exits with 70. A Lua error
+   message and `[main.krb:3:1] in script`, and the process exits with 70. A Lua error
    has Lua's line numbers, which point into the generated file.
 8. **Order of evaluation.** Kirby evaluates operands left to right. The Lua
    manual does not say what order Lua uses. One of its authors wrote in 2001
@@ -330,8 +330,8 @@ them in a side table keyed by node, in the way `resolved_impl_targets.c` already
 records impl targets, filled at the point the checker settles each
 expression's type and cleared with the tree. Nothing about checking changes.
 
-The other way is a `Type *type` field on `AstNode`. The [Tooling Data Proposal]
-measured a node at 160 bytes and a pointer field as growing it to 168.
+The other way is a `Type *type` field on `AstNode`. A node is 240 bytes
+([Tooling Data Proposal]), and a pointer field would grow it to 248.
 
 Test first: a unit test checks `let a = 1 + 2; let b = "x" + "y";` and asks the
 table for the type of each `+`. It should answer `i64` for the first and `string`
@@ -654,7 +654,7 @@ is for the project to decide, and this document is meant to inform that.
 - **(a) A side table that the checker fills** (proposed). It is how impl targets
   are kept today. It changes no node.
 - **(b) A `Type *` on every node.** It is simpler to read, and it makes every node
-  8 bytes bigger (160 to 168 in the [Tooling Data Proposal]'s measurement).
+  8 bytes bigger (240 to 248).
 - **(c) The writer works out types again.** It duplicates the checker.
 
 ### **Q:** What happens to `pub`?
@@ -1022,7 +1022,7 @@ Kirby says:    -2
                                          5.4: -2
 === B: divide by zero
 Kirby program: @println(1.0 / 0.0);
-Kirby says:    function / expects argument 1 to be a non-zero number but got 0. | [line 1] in script [exit 70]
+Kirby says:    function / expects argument 1 to be a non-zero number but got 0. | [c.krb:1:10] in script [exit 70]
   obvious: 1 / 0                         5.1: inf
                                          JIT: inf
                                          5.4: inf
@@ -1070,7 +1070,7 @@ Kirby says:    3 | 3 | 3
                                          5.4: 3	3	3
 === G: integer overflow (no rule yet, Q-numbers)
 Kirby program: let x: i64 = 4611686018427387904; @println(x * 4);
-Kirby says:    Integer overflow: 4611686018427387904 * 4 doesn't fit in i64, which holds -9223372036854775808 to 9223372036854775807. | [line 1] in script [exit 70]
+Kirby says:    Integer overflow: 4611686018427387904 * 4 doesn't fit in i64, which holds -9223372036854775808 to 9223372036854775807. | [c.krb:1:44] in script [exit 70]
   obvious: 4611686018427387904 * 4       5.1: 1.844674407371e+19
                                          JIT: 1.844674407371e+19
                                          5.4: 0
@@ -1425,7 +1425,7 @@ $ krb exec '@println(@str_len("é"));'
 2
 
 $ krb exec 'if (0) { @println(1); } else { @println(2); }'
-[line 1] Error: Expected bool, got i64. [exit 65]
+[<code>:1:5] Error: Expected bool, got i64. [exit 65]
 
 $ krb exec '@println(!true);'
 false
@@ -1440,10 +1440,10 @@ Claim: a private field read from outside the struct compiles, and stops the prog
 
 ```text
 $ krb exec 'struct P { var secret: f64; pub var open: f64; } let p = P { secret: 1, open: 2 }; @println(p.open);'
-Field 'secret' is private to 'P'. | [line 1] in script [exit 70]
+Field 'secret' is private to 'P'. | [<code>:1:81] in script [exit 70]
 
 $ krb exec 'struct P { pub var open: f64; var secret: f64; } impl P { pub fun make(): P = P { open: 1, secret: 2 }; } let p = P.make(); @println(p.secret);'
-Field 'secret' is private to 'P'. | [line 1] in script [exit 70]
+Field 'secret' is private to 'P'. | [<code>:1:134] in script [exit 70]
 ```
 
 Both programs pass the type checker. The failure is `Field 'secret' is private to 'P'.` from the VM. The first program fails even though it only reads `open`, because the struct literal names `secret` from outside.
@@ -1619,7 +1619,7 @@ krt.println(krt.get(a, 5))
 ```
 
 ```text
-Kirby: Array index out of bounds. | [line 4] in script
+Kirby: Array index out of bounds. | [aligned.krb:4:12] in script
 lua5.1: aligned.lua:4: Array index out of bounds.
 luajit: aligned.lua:4: Array index out of bounds.
 lua5.4: aligned.lua:4: Array index out of bounds.

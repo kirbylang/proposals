@@ -44,7 +44,7 @@ A trait can not declare a method that has type parameters. Every example below w
 trait Sorting {
     fun sort[T: Ord](items: [T], direction: SortDirection): unit;
 }
-// [line 2] Error at '[': Expect '(' after function name.
+// [main.krb:2:13] Error at '[': Expect '(' after function name.
 ```
 
 The message is the parser's. `functionTail` in `src/parser.c` reads `(` straight after the name of a trait method, because the trait body loop calls it directly:
