@@ -425,9 +425,8 @@ because the program it makes runs, and `SOURCE_LIBRARY_FILE` for `krb compile`,
 because it runs nothing and so needs no `main`. This part changes no behavior,
 so it has no new test of its own: the existing suite is the test.
 
-The [Tooling Data Proposal] also adds a parameter to `compileSource`, a source
-name (its Part 5). The two parameters are separate, and either proposal can
-land first.
+The [Tooling Data Proposal] also added a parameter to `compileSource`, a source
+name (its Part 5). The two parameters are separate.
 
 #### Part 3: Reject top-level statements in files
 
@@ -633,12 +632,11 @@ the same way. The docs to update are `docs/CLI.md` and `book/src/cli.md`
   rejects placeholders whose type isn't known, which includes globals used in
   a function before they're declared; making globals known first removes that
   case. That proposal is updated to say so.
-- [Tooling Data Proposal] — also adds a parameter to `compileSource`, a source
-  name (its Part 5). The two parameters are separate, and either proposal can
-  land first. It also splits `runFile` into `loadFile` and `runFile`, and both
-  pass the path on. Its spans would also be handed over by the helpers of the
-  pass in Part 3, which write compile errors too. That proposal is updated to
-  say so.
+- [Tooling Data Proposal] — also added a parameter to `compileSource`, a source
+  name (its Part 5). The two parameters are separate. This proposal splits
+  `runFile` into `loadFile` and `runFile`, and both pass the path on. The helpers
+  of the pass in Part 3, which write compile errors too, take their positions
+  from the spans.
 - [Enums Proposal] — `enum` would join the declarations a top level may hold.
   A plain variant, written `Colors::Red` ([Q-variant-access]), only builds
   data, so it is a comptime value. A variant with values would be one when its

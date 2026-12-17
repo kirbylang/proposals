@@ -920,9 +920,7 @@ in `tests/`.
 - [Tooling Data Proposal] — its Part 5 added a source name to `compile`
   and `compileSource`. For an embedded host the name is whatever the host passes
   to `krbLoad`, so it need not be a file. The diagnostic functions of
-  [Part 4] are where structured spans would be reported. The size of shipped
-  scripts ([Part 9]) is evidence for its [Q-strip]. That proposal is updated to
-  say so.
+  [Part 4] are where structured spans would be reported. That proposal is updated to say so.
 - [Debugger Proposal] — the debugger's check before each instruction and this
   proposal's check at loops and calls are both in the loop of `run()`
   ([Q-check]). The output hook lets a debug session send a script's

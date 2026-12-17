@@ -360,7 +360,7 @@ Can't tell the type of this placeholder. Declare it before this line, or give it
 - [Debugger Proposal] — interpolated strings compile to native calls, so
   stepping into one never enters stdlib code. The generated instructions carry
   the line of the interpolated string.
-- [Tooling Data Proposal] — the generated code should carry the span of the
+- [Tooling Data Proposal] — the generated code carries the span of the
   interpolated string (or of the placeholder, for code inside `{...}`). A
   string that runs over several lines is on the line where it starts.
 - [Embedded Library Proposal] — interpolation no longer adds anything to the

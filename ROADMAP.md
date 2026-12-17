@@ -90,20 +90,18 @@ in any of them.
 | L7   | [Map], [Iterator Trait]                      | L3a, L6 |
 | L8   | [Set]                                        | L7 ([Map]) |
 
-**Tooling.** Spans on every node are built. Then the language server and
-formatter, then macros. Whether spans on the AST are enough for the formatter
-and macros, or a concrete syntax tree is needed, is not covered by a proposal
-yet. Settle it before T4 and T7.
+**Tooling.** The language server and formatter, then macros. Whether spans on
+the AST are enough for the formatter and macros, or a concrete syntax tree is
+needed, is not covered by a proposal yet. Settle it before T4 and T7.
 
 | Step | Proposal                                                                                            | Needs                |
 | ---- | --------------------------------------------------------------------------------------------------- | -------------------- |
-| T1   | [Tooling Data]: [Part 1: the span][td-1], [Part 2: a span on every node][td-2]                      |                      |
-| T2   | [Language Server]: [Part 1: messages][ls-1] to [Part 3: diagnostics][ls-3], [Part 5: VS Code][ls-5] | T1, for exact ranges |
+| T2   | [Language Server]: [Part 1: messages][ls-1] to [Part 3: diagnostics][ls-3], [Part 5: VS Code][ls-5] |                      |
 | T3   | [Formatter]: [Part 1: comments][fm-1], [Part 5: the check][fm-5]                                    |                      |
-| T4   | [Formatter]: [Part 3: the style][fm-3] onwards                                                      | T1                   |
-| T5   | [Type Info]                                                                                         | T1                   |
+| T4   | [Formatter]: [Part 3: the style][fm-3] onwards                                                      |                      |
+| T5   | [Type Info]                                                                                         |                      |
 | T6   | [Language Server]: [Part 4: hover and go to definition][ls-4]                                       | T5                   |
-| T7   | [Macros], with [spans that survive generation][mc-8]                                                | T1                   |
+| T7   | [Macros], with [spans that survive generation][mc-8]                                                |                      |
 | T8   | [Linter]: the `var-never-reassigned` and `comma-after-rest` rules                                   |                      |
 
 **Modules.** Modules need monomorphization because they must ship generic
@@ -114,7 +112,7 @@ Monomorphization will make those calls direct.
 
 | Step | Proposal                                          | Needs                                                         |
 | ---- | ------------------------------------------------- | ------------------------------------------------------------- |
-| M1   | [Generic Types]: [Part 5: monomorphization][gt-5] | T1. After L3 so generic traits are specialized from the start |
+| M1   | [Generic Types]: [Part 5: monomorphization][gt-5] |                                                               |
 | M2   | [Collection Methods]                              | L7 if methods go through `Iterator`                          |
 | M3   | [Modules], with [Projects]                        | M1                                                            |
 
