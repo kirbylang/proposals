@@ -88,7 +88,8 @@ This proposal exists to close that gap, but most of _how_ is still open.
   the type-system proposal.
 - **Tooling data.** Spans must identify which file they point into; modules and
   multi-file programs are what make that necessary. How files are named and
-  identified is shared with the [Tooling Data Proposal] ([Q-files] there), and
+  identified is shared with the [Tooling Data Proposal] ([Q-files] there, which
+  chose one id per file, unique for the whole session), and
   turns on whether a module is a file or a name ([Q-naming]).
 - **Editors.** The [Type Info Proposal] records where each name is declared, for
   go to definition, for one program and the stdlib. For a use of a name from

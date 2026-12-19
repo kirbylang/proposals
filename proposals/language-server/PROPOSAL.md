@@ -92,8 +92,9 @@ Checked at `from_commit` (see [Appendix A]):
 - **The VS Code extension** (`vsc/src/extension.ts`) starts it with
   `vscode-languageclient`, using the `kirby.executablePath` setting that "Run
   Kirby File" also uses. It still has its own hover provider, which shows
-  `vsc/hovers/<word>.md` for the word under the pointer. There are 86 of those
-  files, one per native. Colors come from a TextMate grammar
+  `vsc/hovers/<word>.md` for the word under the pointer. There are 91 of those
+  files: 81 for natives, two for the stdlib's `Option` and `Result`, and eight
+  for keywords. Colors come from a TextMate grammar
   (`vsc/syntaxes/kirby.tmLanguage.json`).
 - **Errors are records.** The parser, type checker, compiler and the top-level
   pass report through `src/source_error.c`. One error is one `SourceError`:
@@ -367,12 +368,16 @@ for, in order:
 3. Nothing.
 
 The text is a `kirby` code block in markdown. A native's type comes from its
-declaration in the tables ([Q-native-hover]).
+`native fun` declaration in `stdlib/stdlib.krb`, which the tables record like
+any other function ([Type Info Proposal], [Q-native-hover]). The four print
+natives, `@print`, `@println`, `@eprint` and `@eprintln`, have no declaration.
 
 **Go to definition** (`textDocument/definition`) finds the use that contains
 the offset and answers with its declaration's place. A declaration in the same
-document is answered with its range. A native or builtin has no place, and the
-answer is empty. A declaration in the stdlib is [Q-stdlib-definition].
+document is answered with its range. A builtin type or trait that no file declares has no
+place, and the answer is empty, as it is for the four print natives. A
+declaration in the stdlib, which includes every other native, is
+[Q-stdlib-definition].
 
 **One session at a time.** The checker keeps its state in file-level variables,
 so only one session can exist at once. The server keeps the session of the
@@ -618,19 +623,27 @@ anything else, if an editor is found where the conversion costs too much.
 
 <!-- [Q-parse-errors]: #q-what-does-the-server-show-while-the-file-does-not-parse -->
 
-**Status:** Open
+**Status:** Answered
 
 While someone types, the file often does not parse for a moment. Today a parse
 error means no type errors and no type tables at all.
 
-- **(a) Parse errors only, and keep the last tables** (proposed). The parse
-  errors are shown. Hover and go to definition keep answering from the last
-  check that parsed, as long as the positions they answer still fall inside the
-  document.
+- **(a) Parse errors only, and keep the last tables.** The parse errors are
+  shown. Hover and go to definition keep answering from the last check that
+  parsed, as long as the positions they answer still fall inside the document.
+  Only small projects do this, and one of them records that no other server
+  does.
 - **(b) Parse errors only, and no hover.** The simplest, and the editor goes
   quiet at the moments it would help most.
-- **(c) Check the statements that parsed.** Needs the checker to run after a
-  parse error, which is [Q-partial] in the [Type Info Proposal].
+- **(c) Resilient parse and check.** The parser keeps what it can and leaves
+  holes, and the checker runs on the result, which is [Q-partial] in the [Type
+  Info Proposal]. rust-analyzer and gopls work this way.
+
+#### Answer
+
+(c). The tables come from the file as it is, holes included, so hover and go to
+definition work while the file is broken. It is built as Part 8 of the [Type
+Info Proposal], after its tables and before hover ships.
 
 ### **Q:** Where do hovers for natives come from?
 
@@ -638,9 +651,13 @@ error means no type errors and no type tables at all.
 
 **Status:** Open
 
-The extension has 86 hand-written markdown files for the natives, and the
-server knows each native's type from `nativeSignatures`. `@print` and
-`@println` have no entry there ([Type Info Proposal]).
+The extension has 91 hand-written markdown files: 81 for natives, two for
+`Option` and `Result`, and eight for keywords such as `as` and `match`. The
+server knows each native's type from its `native fun` line in
+`stdlib/stdlib.krb`. The four print natives have no declaration ([Type Info
+Proposal]). Each native's file also starts with a copy of its signature, which
+can drift from the stdlib's. A keyword has no declaration, so only the
+markdown can say what it is.
 
 - **(a) Keep both for now** (proposed). The server shows the type and the
   extension shows the markdown. Whether VS Code shows the two together well
@@ -654,16 +671,24 @@ server knows each native's type from `nativeSignatures`. `@print` and
 
 <!-- [Q-stdlib-definition]: #q-where-does-go-to-definition-go-for-a-stdlib-declaration -->
 
-**Status:** Open
+**Status:** Answered
 
 The stdlib is built into `krb` as text (`scripts/generate_stdlib_c.sh`). An
 installed `krb` may have no `stdlib.krb` file next to it.
 
-- **(a) No answer** (proposed for the first version). Hover still works.
+- **(a) No answer.** Hover still works.
 - **(b) Write the stdlib to a file** in a cache folder and answer with that
   file.
 - **(c) A URI the server serves itself**, such as `kirby:stdlib.krb`. Needs the
   client to ask the server for the text, which not every client does.
+
+#### Answer
+
+(b). The server writes the stdlib to a file in a cache folder, and the file name
+includes the `krb` version, so two versions never share one file. A stdlib
+declaration is answered with that file and the span from the tables. The session's
+table of source names ([Q-units] in the [Type Info Proposal]) names the stdlib so
+the server knows a span is in it.
 
 ## Glossary
 
@@ -737,6 +762,7 @@ These are both technical and non-technical terms used throughout the proposal.
 <!-- Other proposals' questions -->
 
 [Q-partial]: ../type-info/PROPOSAL.md#q-does-the-checker-keep-going-past-a-parse-error
+[Q-units]: ../type-info/PROPOSAL.md#q-how-does-a-place-say-which-unit-it-is-in
 [Q-adapter]: ../debugger/PROPOSAL.md#q-where-does-the-debug-adapter-protocol-live
 [Q-root]: ../projects/PROPOSAL.md#q-how-is-the-project-root-found
 
@@ -788,7 +814,7 @@ printf 'let a = ;\nlet b = 1;\nlet c = ;\n' > /tmp/q.krb
 
 ```shell
 grep -n 'LanguageClient\|"lsp"' vsc/src/extension.ts
-ls vsc/hovers | wc -l        # 86
+ls vsc/hovers | wc -l        # 91
 ```
 
 **The server's files, and the tests.**

@@ -2,7 +2,7 @@
 status: Draft
 category: epic
 created: 2026-10-25
-from_commit: b41332d
+from_commit: e59a7af7
 ---
 
 # Proposal: Type And Definition Information For Tools
@@ -18,6 +18,11 @@ ask for. The tables are kept next to the AST, not inside it, and they record
 places as [spans][Span] from the [Tooling Data Proposal], not as pointers to
 nodes. A caller that does not ask for the tables gets exactly what it gets
 today. The first reader is the [Language Server Proposal].
+
+Patterns get their own table, because a pattern has a type that is not an
+expression's type. The tables also have to work while the code does not parse,
+since that is most of the time in an editor, so the parser and checker learn to
+keep going past a parse error ([Part 8]).
 
 The title and the folder name are working titles. The choices that are still
 open are listed as [Questions].
@@ -64,12 +69,13 @@ Checked at `from_commit` (see [Appendix A]):
 - **Types are worked out and returned, never stored.** Every expression's type
   comes back from one function, `typchkInfer` in `src/typecheck.c`, as a
   `Type *`. The caller compares it with what it expected and drops it. An
-  `AstNode` (`src/ast.h`) has a `kind`, a `line`, and its payload. It has no
+  `AstNode` (`src/ast.h`) has a `kind`, a `span`, and its payload. It has no
   place for a type.
-- **Five kinds of expression are typed without `typchkInfer`.**
+- **Six kinds of expression are typed without `typchkInfer`.**
   `typchkCheckInto` handles a lambda, an array literal with an expected type, a
-  generic function used as a value, and a generic struct initializer with an
-  expected type itself, and only falls through to `typchkInfer` for the rest:
+  tuple literal with an expected type (`typchkCheckTuple`), a generic function
+  used as a value, and a generic struct initializer with an expected type
+  itself, and only falls through to `typchkInfer` for the rest:
 
   ```c
   if (node->kind == NODE_FUNCTION && node->as.function.isLambda)
@@ -78,7 +84,7 @@ Checked at `from_commit` (see [Appendix A]):
   if (node->kind == NODE_ARRAY && expected != NULL) {
   ```
 
-  The fifth is the callee of a call by name, such as the `id` in `id(1)`.
+  The sixth is the callee of a call by name, such as the `id` in `id(1)`.
   `typchkInferCall` looks the name up itself:
 
   ```c
@@ -87,11 +93,14 @@ Checked at `from_commit` (see [Appendix A]):
     Type *calleeType = typchkTypeEnvLookup(env, *name);
   ```
 
-- **`@print` and `@println` have no type.** They are not in the
-  `nativeSignatures` table (`src/native_signatures.c`), because they take any
-  value. `typchkInferCall` finds nothing for them, checks the arguments, and
-  returns `NULL`, so a call to them has no type. `let v = @println(1);` compiles,
-  and `v` has no type either.
+- **`@print`, `@println`, `@eprint` and `@eprintln` have no type.** They take
+  any value, so `isPrintNative` in `src/typecheck.c` handles them as a special
+  case. `typchkInferCall` checks the arguments and returns `NULL`, so a call to
+  them has no type. `let v = @println(1);` compiles, and `v` has no type either.
+- **Every other native is a declaration with a span.** The natives are
+  `native fun @name(...)` lines in `stdlib/stdlib.krb` and are checked like any
+  function declaration. `src/native_signatures.c` now only holds argument
+  constraints. So a go to definition on `@abs` has a real place to go to.
 
 - **A name is looked up by its text, and the binding forgets where it was
   declared.** The checker's environment holds names and types only:
@@ -103,33 +112,48 @@ Checked at `from_commit` (see [Appendix A]):
   } TypeEnvBinding;
   ```
 
-  Struct fields and methods are kept the same way, as a `TypeMember` with a name
-  and a type (`src/types.h`). Nothing records which declaration a use of a name
-  found.
+  Struct fields and methods are kept the same way, as a `TypeMember` with a name,
+  a type and a trait (`src/types.h`). Nothing records which declaration a use of
+  a name found. `TypeEnvBinding` is private to `src/typecheck.c`.
 
 - **The checker's memory outlives each AST, not the other way round.** `krb run`
-  starts one checker session (`typchkSessionBegin`), compiles the stdlib, then
-  compiles the program, each with `compileSource` in `src/main.c`. Every
-  `compileSource` ends with `astFreeAll()`. The environment and every `Type`
-  stay until `typchkSessionEnd()` frees them with `typesFreeAll()`. So a `Type *`
-  is safe to keep for the whole session, and a pointer to a stdlib `AstNode` is
-  not safe once the program starts compiling.
+  starts one checker session (`typchkSessionBegin`), then compiles the stdlib
+  (checked by `typchkCheckStdlib`) and the program, each with `compileSource` in
+  `src/compile_source.c`. Every `compileSource` ends with `astFreeAll()`. The
+  environment and every `Type` stay until `typchkSessionEnd()` frees them with
+  `typesFreeAll()`. So a `Type *` is safe to keep for the whole session, and a
+  pointer to a stdlib `AstNode` is not safe once the program starts compiling.
+  The language server's entry point is `checkProgram` in `src/check_program.c`.
 - **A generic body is checked once.** `fun id[T](x: T): T` is checked one time
   with `T` as an unknown type, however many times it is called ([Generic Types
   Proposal] 3.3, and [Appendix A]). Monomorphization, when it lands, runs after
   checking ([Generic Types Proposal] 5.3), so it does not change what the checker
   sees.
-- **The checker keeps going after an error.** A file with three type errors in
-  two functions reports all three. Any parse error stops the checker from
+- **The checker keeps going after a type error.** A file with three type errors
+  in two functions reports all three. Any parse error stops the checker from
   running at all, because `compileSource` only calls `typchkCheckProgram` when
   parsing had no error.
+- **The parser keeps going after a parse error, but loses text.** `synchronize`
+  in `src/parser.c` skips ahead to the next statement. For
+  `let b = a +` followed by `let c = 3;` on the next line, the parser keeps `let
+  b` with a hole for the missing operand, and `let c = 3;` is gone, so a checker
+  that ran on the rest would report a `c` that does not exist.
+- **A pattern is not an expression.** Patterns in `match`, `let` destructuring
+  and parameters bind names and name variants, and have types, but they do not go
+  through `typchkInfer`.
 - **A type can already be printed.** `typeToString` (`src/types.c`) returns the
   type as Kirby writes it, such as `Box[i64]` or `fun (i64) => Date`. Error
   messages use it.
-- **Positions are lines only.** That is the [Tooling Data Proposal]'s subject.
-  Its Parts 1 and 2, built after `from_commit`, give
-  every token a column and every node a span. It leaves out "a symbol index for go to definition and find references",
-  which is what this proposal adds.
+- **Every node has a span.** Every `AstNode` has a `span` (`src/span.h`): file
+  id, byte offsets, and 0-based start and end line and column, where a column
+  counts bytes. The parser sets the file id to 0 everywhere. The [Tooling Data
+  Proposal] leaves out "a symbol index for go to definition and find
+  references", which is what this proposal adds.
+- **Spans of expressions do not collide.** Over every `.krb` file under `tests/`
+  (2,999 files, 85,480 nodes), no two expressions share a span. Some wrappers
+  share one with their child: a variant pattern with its variant, a literal
+  pattern with its literal, and an expression statement with its expression when
+  the `;` is missing. Those are patterns and statements, not expressions.
 
 ### What is missing
 
@@ -137,8 +161,12 @@ Checked at `from_commit` (see [Appendix A]):
    expression at line 4, column 9?"
 2. **No record of definitions.** A tool cannot ask "which declaration does this
    `x` refer to?" or "where is everything that refers to this `let x`?"
-3. **No safe way to keep either across units.** A pointer into the stdlib's AST
+3. **No safe way to keep either across files.** A pointer into the stdlib's AST
    is freed before the program is checked, and the stdlib is where `Date` lives.
+4. **No record of patterns.** A tool cannot ask what type a pattern matches or
+   which name a pattern introduces.
+5. **Nothing survives a parse error.** An editor that loses every type while the
+   code is briefly invalid is much less useful.
 
 ### How other languages do it
 
@@ -157,7 +185,27 @@ Checked at `from_commit` (see [Appendix A]):
   work nicely in the IDE" ([rust-analyzer architecture]).
 
 Kirby's checker is closest to Go's. It checks a whole program in one call and
-then stops, and its data is plain C structs. This proposal follows Go.
+then stops, and its data is plain C structs. This proposal follows Go for the
+tables themselves. Patterns, parent links, and parse errors are not in Go, so
+they follow other implementations:
+
+- **Patterns have types.** rust-analyzer answers `type_of_expr`, `type_of_pat`
+  and `type_of_binding` separately, and keeps `variant_resolutions` for the
+  variants a pattern names. rustc keeps one table of node types that holds both
+  expressions and patterns. Go has no patterns. The variable a type switch clause
+  introduces goes in its `Implicits` map ([go/types package]).
+- **Parent links are stored per node.** rustc stores the parent's index next to
+  each node (`ParentedNode`). rust-analyzer's tree has none, and its
+  `SyntaxNode` layer adds them. Go has none, and tools keep a stack while
+  walking, or search by position (`PathEnclosingInterval`).
+- **A broken file still gets an answer.** rust-analyzer's parser always produces
+  a tree, and the checker gives a missing expression an error type
+  (`Expr::Missing => self.err_ty()`). gopls keeps the tree `go/parser` returns
+  for an invalid file, with the broken parts as bad nodes ([rust-analyzer
+  syntax], [gopls parsego], [go/parser]).
+- **A file has one id for the whole session.** Go's `token.Pos` is unique across
+  a `FileSet` through non-overlapping ranges per file. rust-analyzer's `FileId`
+  is one `u32` for its whole virtual file system.
 
 ## Proposed Changes
 
@@ -167,12 +215,17 @@ What this proposal covers:
 
 - A table of expression types: for each expression the checker accepts, its
   span and its type.
-- A table of declarations: for each declared name, its span, what kind of
-  thing it declares, and its type.
+- A table of patterns: for each pattern, its span and the type it matches.
+- A table of declarations: for each declared name, its span, the span of the
+  whole declaration, what kind of thing it declares, and its type. A name a
+  pattern binds is a declaration.
 - A table of uses: for each name that refers to a declaration, its span and
-  which declaration it found.
-- Tables that cover every unit compiled in one checker session, so a use in the
-  program can point at a declaration in the stdlib.
+  which declaration it found. A variant named in a pattern is a use.
+- A parent index on every row, so a tool can walk from a place outward.
+- Tables that cover every file in one checker session, including the stdlib, so a
+  use in the program can point at a declaration in the stdlib.
+- A parser and checker that keep going past a parse error, so the tables exist
+  while the code does not parse.
 - No change for any caller that does not ask: no extra memory, no change in
   errors, no snapshot updates.
 - A `krb` command that prints the tables, so they can be tested with the
@@ -182,13 +235,15 @@ The following is intentionally left out of scope for this proposal:
 
 - **The language server itself.** That is the [Language Server Proposal].
 - **Completion.** Completion after `p.` needs the type of `p` while the code
-  around it does not parse, and a parse error stops the checker today.
+  around it does not parse. [Part 8] makes that possible, and completion itself
+  is separate work.
 - **Types in the compiled output.** `CompiledUnit` stores no types, and that
   stays with the [Modules Proposal]'s interface.
 - **The compiler reading the tables.** `src/compiler.c` does not include
   `types.h` and works out nothing from types today. Nothing here changes that.
-- **Files other than the stdlib and one program.** Declarations in other files
-  wait for the [Modules Proposal] ([Q-units]).
+- **How a program finds other files.** Which files exist and how they are named
+  wait for the [Modules Proposal]. The tables only need each file to have an id
+  ([Q-units]).
 - **Macros.** A span in generated syntax carries an origin ([Macros
   Proposal] Part 8). A tool reading these tables follows it. Nothing here needs
   macros to exist.
@@ -203,47 +258,56 @@ A new header, `src/type_info.h`:
 
 ```c
 typedef enum {
-  DEF_VARIABLE,   // let and var
+  DEF_VARIABLE,   // let, var, and a name a pattern binds
   DEF_PARAMETER,
-  DEF_FUNCTION,
+  DEF_FUNCTION,   // fun and native fun
   DEF_STRUCT,
+  DEF_ENUM,
+  DEF_VARIANT,
   DEF_FIELD,
   DEF_METHOD,
   DEF_TRAIT,
   DEF_TYPE_ALIAS,
   DEF_GENERIC_PARAM,
-  DEF_NATIVE,     // An @name function. It has no span.
-  DEF_BUILTIN,    // A builtin type or trait. It has no span.
+  DEF_BUILTIN,    // A builtin type or trait. It is declared in no file.
 } DefKind;
 
 typedef struct {
-  int unit;       // Which unit of the session, in the order compiled
-  Span span;      // Tooling Data Proposal, Part 1
-} InfoPlace;
-
-typedef struct {
-  InfoPlace place; // The whole expression
-  Type *type;
+  Span span;      // The whole expression
+  Type *type;     // NULL when the checker found no type
+  int parent;     // See Q-parent-target
 } InfoExpr;
 
 typedef struct {
-  InfoPlace place; // The declared name only, such as the `x` in `let x = 1;`
-  bool hasPlace;   // False for DEF_NATIVE and DEF_BUILTIN
+  Span span;      // The whole pattern
+  Type *type;     // The type the pattern matches
+  int parent;
+} InfoPat;
+
+typedef struct {
+  Span nameSpan;  // The declared name only, such as the `x` in `let x = 1;`
+  Span wholeSpan; // The whole declaration, such as all of `let x = 1;`
+  bool hasPlace;  // False for DEF_BUILTIN
   DefKind kind;
   InternedName name;
   Type *type;
-  int owner;       // For a field or method: its struct or trait. Else -1
+  int parent;
 } InfoDef;
 
 typedef struct {
-  InfoPlace place; // The name as written at the use
-  int def;         // Index into defs
+  Span span;      // The name as written at the use
+  int def;        // Index into defs
+  int parent;
 } InfoUse;
 
 typedef struct {
   InfoExpr *exprs;
   int exprCount;
   int exprCapacity;
+
+  InfoPat *pats;
+  int patCount;
+  int patCapacity;
 
   InfoDef *defs;
   int defCount;
@@ -260,18 +324,31 @@ void typeInfoFree(TypeInfo *info);
 
 Some rules that follow from what the checker does today:
 
-- **A place is a unit and a span.** A `fileId` belongs to its unit ([Tooling
-  Data Proposal] Part 5), and both the stdlib and the program have a file 0.
-  `unit` says which of them is meant: 0 for the stdlib, 1 for the program, and
-  counting up for each REPL line. See [Q-units].
-- **A use points at a declaration by index.** The declarations of every unit in
+- **A place is a span.** Every source file of a session gets one id, unique for
+  the whole session, and spans carry it ([Q-units]). The stdlib is file 0, the
+  program is file 1, and each REPL line is the next one. The session keeps one
+  table from id to source name, so a reader turns a span into a path. The parser
+  takes the id as an argument where it sets 0 today (`src/parser.c`). Lines and
+  columns in a span start at 0, and a column counts bytes.
+- **A declaration records two spans.** `nameSpan` is what go to definition lands
+  on and what rename would change. `wholeSpan` is what an outline shows as the
+  symbol's range. The name always lies inside the whole.
+- **A use points at a declaration by index.** The declarations of every file in
   the session are in one table, so a use in the program can point at the
   stdlib's `Date` without a pointer into a freed AST.
-- **An expression with no type has no entry.** When `typchkInfer` returns
-  `NULL` nothing is recorded, as Go leaves out invalid expressions. That covers
-  an expression with an error, and a call to `@print` or `@println`. A
-  declaration whose type is not known still gets an `InfoDef`, with a `NULL`
-  type.
+- **An expression with no type keeps its row.** The checker reserves the row when
+  it enters a node and fills it when it leaves, so children can name their
+  parent's index. When `typchkInfer` returns `NULL` the row stays with a `NULL`
+  type, and readers skip it, as Go leaves out invalid expressions. That covers an
+  expression with an error, and a call to `@print`, `@println`, `@eprint` or
+  `@eprintln`. A declaration whose type is not known still gets an `InfoDef`,
+  with a `NULL` type.
+- **A pattern has a type of its own.** In `match opt { Some(n) => n, None => 0 }`
+  the pattern `Some(n)` has the type of `opt`, and `n` is a `DEF_VARIABLE` with
+  the type inside `Some`. The `Some` in the pattern is a use of the variant. A
+  pattern is a different thing from an expression: a literal pattern shares its
+  span with its literal, and a variant pattern shares its span with its variant,
+  so putting both in one table would give two rows the same place.
 - **A generic body records its own parameters.** Inside
   `fun id[T](x: T): T { x }` the `x` has type `T`. At the call `id(1)` the call
   expression has type `i64`, and the callee `id` has the signature the call
@@ -283,17 +360,19 @@ Some rules that follow from what the checker does today:
   `Box[i64]`, a use of `value` points at the field declared in `struct Box[T]`.
   This is how the checker already finds members: "An instance holds no members
   of its own" (`src/types.h`).
-- **Types are borrowed.** `InfoExpr.type` and `InfoDef.type` point into the
-  checker's memory, and are valid until `typchkSessionEnd()`. A reader that wants
-  a type later keeps its `typeToString` text, which is also in that memory, or
-  copies it.
+- **Types are borrowed.** `type` in each row points into the checker's memory,
+  and is valid until `typchkSessionEnd()`. A reader that wants a type later keeps
+  its `typeToString` text, which is also in that memory, or copies it.
+- **The stdlib is recorded too.** `typchkCheckStdlib` runs with the same tables
+  as the program ([Q-stdlib]), so a use of `@abs` or `Date` points at a real
+  declaration.
 
-**Cost.** Only when asked. Worked out, not measured: an `InfoExpr` is about 40
-bytes (a 28 byte span, a unit, and a pointer, rounded). The tests average one
-node for every 8 bytes of source ([Tooling Data Proposal] Appendix B), and at
-most every node is an expression, so a 100 KB program would use at most about
-500 KB for this table while the session lasts. A caller that passes no
-`TypeInfo` uses none.
+**Cost.** Only when asked. Worked out, not measured: an `InfoExpr` is 48 bytes (a
+28 byte span, 4 bytes of padding, an 8 byte pointer, and a 4 byte index, rounded
+up to a multiple of 8). The tests average one node for every 8 bytes of source
+([Tooling Data Proposal] Appendix B), and at most every node is an expression, so
+a 100 KB program would use at most about 600 KB for this table while the session
+lasts. A caller that passes no `TypeInfo` uses none.
 
 #### Part 2: Asking the checker for them
 
@@ -310,13 +389,14 @@ most every node is an expression, so a 100 KB program would use at most about
 
 `typchkCheckProgram` calls it with `NULL`. The `TypeInfo *` sits on the
 `TypeEnv` while checking, and every recording helper does nothing when it is
-`NULL`. The one call in `src/main.c` and the four in `unit/` do not change.
+`NULL`. The calls in `src/compile_source.c` and the six in `unit/` do not
+change. `typchkCheckStdlib` takes the same pointer ([Q-stdlib]).
 
-The checker counts units itself: each call in a session is the next unit.
-`typchkSessionBegin` sets the count to 0.
+The language server reaches the checker through `checkProgram`
+(`src/check_program.c`), which is where it passes the tables.
 
-When the [Embedded Library Proposal]'s `FrontEnd` bundle lands (its Part 2),
-the unit count and the `TypeInfo *` are two more of its fields.
+When the [Embedded Library Proposal]'s `FrontEnd` bundle lands (its Part 2), the
+`TypeInfo *` and the table of source names are two more of its fields.
 
 #### Part 3: Recording expression types
 
@@ -330,8 +410,9 @@ own, and the wrapper records what comes back:
 +static Type *typchkInferInner(TypeEnv *env, AstNode *node);
 +
 +Type *typchkInfer(TypeEnv *env, AstNode *node) {
++  int row = typchkEnterExpr(env, node);
 +  Type *type = typchkInferInner(env, node);
-+  typchkRecordExpr(env, node, type);
++  typchkLeaveExpr(env, row, type);
 +  return type;
 +}
 +
@@ -339,17 +420,18 @@ own, and the wrapper records what comes back:
    switch (node->kind) {
 ```
 
-The four paths in `typchkCheckInto` that do not reach `typchkInfer` record the
+The five paths in `typchkCheckInto` that do not reach `typchkInfer` record the
 type they checked against: the lambda's type from `typchkCheckOrInferLambda`,
-and the expected type for the array literal, the generic function value, and
-the generic struct initializer, when they succeed. `typchkInferCall` records
-the callee of a call by name: the type it looked up, or for a generic function
-the signature with the call's type arguments filled in.
+and the expected type for the array literal, the tuple literal, the generic
+function value, and the generic struct initializer, when they succeed.
+`typchkInferCall` records the callee of a call by name: the type it looked up,
+or for a generic function the signature with the call's type arguments filled
+in.
 
 A unit test makes sure nothing is missed. It checks every program under
 `tests/run/` that has no error and walks its AST. Every expression node must
-have exactly one entry with its span, apart from a call to `@print` or
-`@println` and any expression whose value comes from one ([Part 6]).
+have exactly one row with its span, and every pattern node exactly one row in
+`pats` ([Part 6]).
 
 #### Part 4: Recording declarations and uses
 
@@ -371,11 +453,18 @@ trait's methods, remember their declarations. The struct and trait parts of a
 `Type` get one too, for the struct or trait itself. A generic parameter's
 binding (`_genericParams`) is a `TypeEnvBinding` already.
 
-The natives in the `nativeSignatures` table are declared through
-`typchkTypeEnvRegisterFunction` (`src/native_signatures.c`). They get
-`DEF_NATIVE` declarations with no place. `@print` and `@println` are not in the
-table, so they have none, and a use of them records nothing. Builtin traits and
-types get `DEF_BUILTIN`.
+The natives are `native fun` declarations in `stdlib/stdlib.krb`, so they are
+`DEF_FUNCTION` rows with a place like any other function. `@print`, `@println`,
+`@eprint` and `@eprintln` are the exception: they are special-cased and have no
+declaration, so a use of them records nothing. Builtin types and traits that no
+file declares get `DEF_BUILTIN` with no place. Enums and their variants get
+`DEF_ENUM` and `DEF_VARIANT`.
+
+**Patterns.** Every pattern node gets a row in `pats` with the type it matches.
+A name a pattern binds, in `match`, in `let` destructuring, or in a parameter, is
+a `DEF_VARIABLE` whose `nameSpan` is the name and whose `wholeSpan` is the
+pattern part that binds it. A variant a pattern names is a use of the variant's
+declaration.
 
 **Uses.** Every place that finds a name records a use with the declaration it
 found:
@@ -388,6 +477,7 @@ found:
 | A field or method after `.`        | the member lookup in `typchkInferGet` and friends |
 | A type name in an annotation       | `typchkResolveType` and the `typchkTypeEnvLookup*` functions |
 | A trait in `impl Trait for X`      | `typchkTypeEnvLookupTrait`                   |
+| A variant in a pattern or an expression | the variant lookups in the pattern checker and `typchkInfer` |
 
 A declaration is not also recorded as a use of itself. A name that is not found
 records nothing, because the error already says so.
@@ -397,39 +487,61 @@ records nothing, because the error already says so.
 <!-- [Part 5]: #part-5-printing-the-tables -->
 
 `krb` has `lex` and `parse` to print the tokens and the AST. A third command
-prints the tables for one file, after the stdlib ([Q-command]):
+prints the tables for one file ([Q-command]). Its output is shaped like
+rust-analyzer's `check_infer` test helper, which prints one line per range: the
+range, the source text between quotes, and the type ([rust-analyzer testing]).
+Kirby adds what the tables hold that rust-analyzer's helper does not show:
 
 ```kirby
 fun id[T](x: T): T { x }
 
-let n = id(1);
-@println(n);
+fun main(): unit { let n = id(1); @println(n); }
 ```
 
 ```
-def 1:5-1:7 function id: fun (T) => T
-def 1:8-1:9 generic-param T: T
-def 1:11-1:12 parameter x: T
-use 1:14-1:15 T -> 1:8
-use 1:18-1:19 T -> 1:8
-expr 1:22-1:23 T
-use 1:22-1:23 x -> 1:11
-def 3:5-3:6 variable n: i64
-expr 3:9-3:14 i64
-expr 3:9-3:11 fun (i64) => i64
-use 3:9-3:11 id -> 1:5
-expr 3:12-3:13 i64
-expr 4:10-4:11 i64
-use 4:10-4:11 n -> 3:5
+0:4-0:6 'id' def function whole 0:0-0:24 : fun (T) => T
+0:7-0:8 'T' def generic-param whole 0:7-0:8 : T
+0:10-0:11 'x' def parameter whole 0:10-0:14 : T
+0:13-0:14 'T' use 0:7-0:8
+0:17-0:18 'T' use 0:7-0:8
+0:19-0:24 '{ x }' expr : T
+0:21-0:22 'x' expr : T
+0:21-0:22 'x' use 0:10-0:11
+2:4-2:8 'main' def function whole 2:0-2:48 : fun () => unit
+2:12-2:16 'unit' use builtin
+2:17-2:48 '{ let n = id(1); @println(n); }' expr : unit
+2:23-2:24 'n' def variable whole 2:19-2:33 : i64
+2:27-2:32 'id(1)' expr : i64
+2:27-2:29 'id' expr : fun (i64) => i64
+2:27-2:29 'id' use 0:4-0:6
+2:30-2:31 '1' expr : i64
+2:43-2:44 'n' expr : i64
+2:43-2:44 'n' use 2:23-2:24
 ```
 
-Line 4 has entries only for `n`, because `@println` has no type and no
-declaration ([Part 4]). The exact text is [Q-command]. Positions are
-line:column, start and end, as spans store them. A use of a stdlib declaration
-says `stdlib` and the position.
+Reading a line: the first part is where the text is, as line:column to
+line:column, counted from 0. The quoted text is what is there. Then comes what
+the tables say about it:
+
+- `expr : TYPE` is a row of `exprs`.
+- `pat : TYPE` is a row of `pats`.
+- `def KIND whole RANGE : TYPE` is a declaration. The first range is the name.
+  `whole` is the range of the whole declaration.
+- `use RANGE` is a use. The range is the name span of the declaration it found,
+  and `stdlib:` goes before it when that declaration is in the stdlib. A use of
+  a builtin type prints `use builtin`.
+
+The call `@println(n)` has no line, only its argument `n` does, because
+`@println` has no type and no declaration ([Part 4]). The shape of an expression line follows rust-analyzer's.
+The `def`, `use`, and `pat` lines, and the `whole` range, are this proposal's
+own, because no tool in the research prints those. The exact text is
+[Q-command].
+
 Only the program's own entries are printed. Entries are sorted by where they
 start, with a longer range before a shorter one that starts at the same place,
-so the order does not depend on the order the checker visits things in.
+and rows that tie keep the order `expr`, `pat`, `def`, `use`, so the order does
+not depend on the order the checker visits things in. A row with no type is
+skipped.
 
 #### Part 6: Testing
 
@@ -440,9 +552,14 @@ change.
 
 - **Snapshot tests** of the command in [Part 5], in a folder of their own
   (`tests/types/`), one per kind of declaration and use ([Testing Plan]).
-- **Every expression has an entry.** The unit test described in [Part 3].
+- **Every expression and pattern has a row.** The unit test described in
+  [Part 3].
 - **Every use points at a declaration with the same name.** The same unit test
   checks it for every use.
+- **Every parent is an enclosing row.** The same unit test checks that a row's
+  span lies inside its parent's ([Q-parent-target]).
+- **Broken files.** Snapshot tests with a parse error in the middle, one per
+  recovery rule in [Part 8].
 - **Nothing changes without the tables.** `just test` passes with no snapshot
   updates at every step.
 
@@ -450,14 +567,40 @@ change.
 
 <!-- [Part 7]: #part-7-suggested-order -->
 
-1. The `TypeInfo` type and `typchkCheckProgramWithInfo`, recording nothing.
-2. Expression types ([Part 3]), and the print command with only `expr` lines.
-3. Local variables and parameters as declarations and uses.
-4. Functions, structs, fields, and methods.
-5. Traits, type aliases, generic parameters, natives, and builtins.
+1. File ids for the whole session ([Q-units]): the parser takes the id, and the
+   session keeps the table of names.
+2. The `TypeInfo` type and `typchkCheckProgramWithInfo`, recording nothing.
+3. Expression types ([Part 3]), and the print command with only `expr` lines.
+4. Local variables and parameters as declarations and uses.
+5. Functions, structs, enums, variants, fields, and methods.
+6. Patterns, and the names and variants they bind and use.
+7. Traits, type aliases, generic parameters, and builtins.
+8. The stdlib's own rows ([Q-stdlib]).
+9. A parser and checker that keep going past a parse error ([Part 8]). This
+   comes before hover ships in the language server, because hover on a file that
+   is mid-edit depends on it.
 
-Steps 2 to 5 need spans, so they come after the [Tooling Data Proposal]'s Parts
-1 and 2. Step 1 does not.
+Steps 3 to 8 need spans, which exist today.
+
+#### Part 8: Keeping going past a parse error
+
+<!-- [Part 8]: #part-8-keeping-going-past-a-parse-error -->
+
+While someone types, the file is usually not valid. Today one parse error means
+no tables at all ([Q-partial]). The parser and checker change so they have
+something to say anyway:
+
+- **The parser keeps what it can.** It already stops a broken statement and goes
+  on to the next one (`synchronize` in `src/parser.c`), and keeps a partial node
+  with a hole where the missing piece was. Today a declaration that follows a
+  broken one on the following line can be lost with it. The change is that a
+  declaration that is not part of the broken text is kept.
+- **A hole has no type.** The checker gives a hole no type, as rust-analyzer
+  gives a missing expression an error type, and does not report an error for it.
+  A use of a name whose declaration was lost reports nothing either, because the
+  error would not be real.
+- **Errors are the same as today.** The parse error is reported once. Type
+  errors from text that parsed are reported as they are today.
 
 ## Impacts
 
@@ -466,9 +609,12 @@ Steps 2 to 5 need spans, so they come after the [Tooling Data Proposal]'s Parts
 - **No language change.** No syntax, errors, opcodes, or output change.
 - **`typchkInfer`** becomes a wrapper around the current switch.
 - **`TypeEnvBinding` and `TypeMember`** gain a declaration index. The struct and
-  trait parts of `Type` gain one too. Each of the first two is 16 bytes today
-  (an 8 byte `InternedName` and a pointer), and padding makes it 24. Worked out,
-  not measured.
+  trait parts of `Type` gain one too. `TypeEnvBinding` is 16 bytes today (an 8
+  byte `InternedName` and a pointer), and padding makes it 24. `TypeMember`
+  already has a `trait` field and is 24 bytes, and the index would make it 32.
+  Worked out, not measured.
+- **The parser** takes a file id instead of setting 0 ([Q-units]), and keeps
+  declarations after a broken statement ([Part 8]).
 - **`krb`** gains one command ([Q-command]).
 - **Snapshots.** None change.
 
@@ -476,12 +622,13 @@ Steps 2 to 5 need spans, so they come after the [Tooling Data Proposal]'s Parts
 
 - [Tooling Data Proposal] — depends on it. Every place in the tables is a span
   from its Parts 1 and 2. Its first version leaves out "a symbol index for go to
-  definition and find references", and this proposal is that index. A file id
-  only means something inside its unit, so the tables add which unit
-  ([Q-units]), which interacts with [Q-files] there. That proposal is updated to
-  point here.
-- [Language Server Proposal] — the first reader. Hover reads `exprs` and
-  `defs`, go to definition and find references read `uses`.
+  definition and find references", and this proposal is that index. [Q-units]
+  here answers [Q-files] there: one id per file, unique for the whole session.
+  That proposal is updated to point here and to record the answer.
+- [Language Server Proposal] — the first reader. Hover reads `exprs`, `pats`
+  and `defs`, go to definition and find references read `uses`. Go to
+  definition into the stdlib opens a cache file the server writes ([Q-stdlib-definition]
+  there).
 - [Generic Types Proposal] — a generic body is checked once with its parameters
   unknown (3.3), so its entries show `T`. Monomorphization runs after checking
   (5.3) and does not add entries. That proposal's Part 8 is updated to point
@@ -489,15 +636,18 @@ Steps 2 to 5 need spans, so they come after the [Tooling Data Proposal]'s Parts
 - [Trait Types Proposal] — its Part 4 asks for hover and completion data that
   list a trait's methods. Hover is this proposal. Completion is left out here.
   That proposal is updated to point here.
-- [Modules Proposal] — a declaration in another module has no unit in the
-  session until modules decide how files are named ([Q-naming] there). The
+- [Modules Proposal] — a declaration in another module has a file id once the
+  session has loaded that file. How modules are named is [Q-naming] there. The
   module interface would need a span for each public declaration for go to
   definition to reach into a module. That proposal is updated to say so.
 - [Embedded Library Proposal] — its `FrontEnd` bundle (Part 2) is where the
-  unit count and the `TypeInfo *` would live. That proposal is updated to say so.
+  table of source names and the `TypeInfo *` would live. That proposal is updated
+  to say so.
 - [Macros Proposal] — a span in generated syntax carries an origin. The tables
   store spans as they are, and tools follow the origin.
 - [Mut Proposal] — a `mut` type is a type of its own, so the type records have to say it.
+- [Pattern Matching Proposal] and [Destructuring Proposal] — their patterns are
+  what the `pats` table covers, and the names they bind are declarations.
 
 ### Testing Plan
 
@@ -525,8 +675,15 @@ let b = a + 2;
 
 ###### Expected Outcome
 
-Two `def` lines, for `a` and `b`, both `i64`. A `use` of `a` on line 2 that
-points at line 1, column 5. `expr` lines for `1`, `a`, `2`, and `a + 2`.
+```
+0:4-0:5 'a' def variable whole 0:0-0:10 : i64
+0:8-0:9 '1' expr : i64
+1:4-1:5 'b' def variable whole 1:0-1:14 : i64
+1:8-1:13 'a + 2' expr : i64
+1:8-1:9 'a' expr : i64
+1:8-1:9 'a' use 0:4-0:5
+1:12-1:13 '2' expr : i64
+```
 
 ##### NEW: tests/types/struct_field_and_method.krb
 
@@ -539,15 +696,18 @@ impl Point {
   pub fun get_x(self): i64 = self.x;
 }
 
-let p = Point { x: 1 };
-@println(p.get_x());
+fun main(): unit {
+  let p = Point { x: 1 };
+  @println(p.get_x());
+}
 ```
 
 ###### Expected Outcome
 
-`def` lines for `Point`, its field `x`, and its method `get_x`. On line 9, `Point`
-is a use of the struct and `x` is a use of the field. On line 10, `get_x` is a
-use of the method. On line 6, `x` after `self.` is a use of the field.
+`def` lines for `Point`, its field `x`, and its method `get_x`. In `let p = Point
+{ x: 1 };`, `Point` is a use of the struct and `x` is a use of the field. In
+`p.get_x()`, `get_x` is a use of the method. In the method body, `x` after
+`self.` is a use of the field.
 
 ##### NEW: tests/types/generic_function.krb
 
@@ -564,28 +724,80 @@ struct Box[T] {
   pub var value: T;
 }
 
-let b: Box[i64] = Box { value: 1 };
-@println(b.value);
+fun main(): unit {
+  let b: Box[i64] = Box { value: 1 };
+  @println(b.value);
+}
 ```
 
 ###### Expected Outcome
 
-`Box[i64]` on line 5 is a use of the struct. The `value` on line 6 is a use of
-the field declared on line 2, and its `expr` line says `i64`.
+`Box[i64]` in the annotation is a use of the struct. The `value` in
+`b.value` is a use of the field declared in `struct Box[T]`, and its `expr`
+line says `i64`.
 
 ##### NEW: tests/types/stdlib_struct.krb
 
 ```kirby
-let d: Date = Date.new(0);
-@println(d.get_year());
+fun main(): unit {
+  let d: Date = Date.new(0);
+  @println(d.get_year());
+}
 ```
 
 ###### Expected Outcome
 
-Both `Date`s are uses that point at `stdlib` and the position of `struct Date`
+Both `Date`s are uses that point at `stdlib:` and the position of `struct Date`
 in `stdlib/stdlib.krb`. `new` and `get_year` are uses of the methods declared
 there. No `def` line is printed for any of them, because they are not in the
 program.
+
+##### NEW: tests/types/native_function.krb
+
+```kirby
+fun main(): unit {
+  let n = @abs(-3.5);
+}
+```
+
+###### Expected Outcome
+
+`@abs` is a use that points at `stdlib:` and the position of `native fun @abs`
+in `stdlib/stdlib.krb`.
+
+##### NEW: tests/types/match_pattern.krb
+
+```kirby
+fun main(): unit {
+  let o: Option[i64] = Option::Some(1);
+  let r = match (o) {
+    Option::Some(n) => n,
+    Option::None => 0,
+  };
+}
+```
+
+###### Expected Outcome
+
+`pat` lines for `Option::Some(n)`, `n` and `Option::None`, with the types
+`Option[i64]`, `i64`, and `Option[i64]`. `n` is a `def variable`. `Option::Some`
+and `Option::None` in the patterns are uses that point at the variants in the
+stdlib. The `n` in the arm is a use of that `def`.
+
+##### NEW: tests/types/parse_error_keeps_later_declarations.krb
+
+```kirby
+let a = 1;
+let b = a +
+let c = 3;
+let d = c;
+```
+
+###### Expected Outcome
+
+The parse error is printed once. `a` and `d` have `def` lines. The `c` in
+`let d = c;` is a use that points at `let c`, and no error says `c` is
+undefined. `b` has a `def` line with no type.
 
 ##### NEW: tests/types/type_error_has_no_entry.krb
 
@@ -598,7 +810,7 @@ let b = 2;
 
 The error `'+' needs two numbers of the same type or two strings, got i64 and
 string.` is printed as it is today, and the exit code is 65. `1` and `"x"` have
-`expr` lines. `1 + "x"` has none. `a` has a `def` line with no type. The `def`
+`expr` lines. `1 + "x"` has a row with no type, so nothing is printed for it. `a` has a `def` line with no type. The `def`
 and `expr` lines for line 2 are there, because the checker keeps going after an
 error.
 
@@ -608,11 +820,11 @@ error.
 
 <!-- [Q-shape]: #q-are-the-tables-separate-from-the-ast-or-fields-on-each-node -->
 
-**Status:** Open
+**Status:** Answered
 
-- **(a) Tables next to the AST** (proposed). Places are spans and indexes. They
-  survive `astFreeAll()`, cover every unit in a session, and cost nothing when
-  no one asks.
+- **(a) Tables next to the AST.** Places are spans and indexes. They survive
+  `astFreeAll()`, cover every file in a session, and cost nothing when no one
+  asks.
 - **(b) Fields on `AstNode`**: a `Type *type` and a `AstNode *decl`. The
   simplest to write, and a reader gets the type straight from the node. A node
   grows by 16 bytes for every caller. A `decl` that points into the stdlib is
@@ -622,28 +834,32 @@ error.
   scopes again after it finished, and Kirby's checker pops a scope when it
   leaves one. It would need a second way to walk the program.
 
-### **Q:** How does a place say which unit it is in?
+#### Answer
+
+(a). Tables next to the AST, keyed by span.
+
+### **Q:** How does a place say which file it is in?
 
 <!-- [Q-units]: #q-how-does-a-place-say-which-unit-it-is-in -->
 
-**Status:** Open
+**Status:** Answered
 
-A span's `fileId` is an index into its unit's own list of files ([Tooling Data
-Proposal] Part 5), so file 0 of the stdlib and file 0 of the program are not the
-same file.
+A span's `fileId` is 0 for everything today, because the parser sets it
+(`src/parser.c`). The stdlib and the program would both be file 0.
 
-- **(a) The order the unit was checked in the session** (proposed). 0 is the
-  stdlib, 1 is the program, and each REPL line is the next one. It needs nothing
-  from other proposals. A reader that wants a path asks the session which source
-  name each unit had.
+- **(a) The order the unit was checked in the session.** 0 is the stdlib, 1 is
+  the program, and each REPL line is the next one. A place is a unit and a span.
 - **(b) A file id unique in the whole session.** This is option (b) of [Q-files]
-  in the [Tooling Data Proposal]. If that is chosen, `unit` goes away and the
-  span alone is enough.
+  in the [Tooling Data Proposal]. The `unit` goes away and the span alone is
+  enough.
 - **(c) The source name on each place.** An interned string, so 8 bytes each.
-  The same answer [Q-files] gives for (c): it saves nothing once ids exist.
 
-(a) can change to (b) later without changing any reader except the one that
-turns a place into a path.
+#### Answer
+
+(b). Each source file gets one id, unique for the whole session, and one table
+for the session turns an id into a source name. Go does this with non-overlapping
+position ranges per file, and rust-analyzer with one `FileId` for its whole file
+system. It also answers [Q-files] in the [Tooling Data Proposal].
 
 ### **Q:** What is the print command called, and what does it print?
 
@@ -651,28 +867,115 @@ turns a place into a path.
 
 **Status:** Open
 
-`krb lex FILE` and `krb parse FILE` exist. Options for the name: `krb types
-FILE`, `krb check --info FILE`, or `krb parse --types FILE`. The output in
-[Part 5] is one line per entry, sorted by position. Should it print the stdlib's
-entries too, behind an option?
+`krb lex FILE` and `krb parse FILE` exist. The name used in this proposal is
+`krb types FILE`. Other options: `krb info FILE`, `krb check --info FILE`, or
+`krb parse --types FILE`. `info` matches the name of the tables and covers
+declarations and uses as well as types. `types` matches most of what is printed.
+
+The shape of an `expr` line follows rust-analyzer's `check_infer`: range, quoted
+source text, type. The owner finds that easier to read than a line that starts
+with a word. The `def`, `use` and `pat` lines are new, because no tool in the
+research prints them, so their exact words are open. Should the command print the
+stdlib's entries too, behind an option?
 
 ### **Q:** Does the checker keep going past a parse error?
 
 <!-- [Q-partial]: #q-does-the-checker-keep-going-past-a-parse-error -->
 
+**Status:** Answered
+
+Today any parse error means there are no tables at all. While someone types, the
+code is often not valid for a moment, and an editor that loses every type for
+that moment is less useful.
+
+- **(a) No.** A reader keeps the tables from the last check that worked. This is
+  rare in the implementations researched: it appears only in small projects.
+- **(b) Check the statements that parsed.** The parser already recovers at the
+  next statement. Errors that only exist because a declaration is missing would
+  need to be kept out, or a user sees errors that are not real.
+- **(c) Resilient parsing and checking.** The parser always produces a tree, with
+  holes where text is missing, and the checker treats a hole as unknown. This is
+  what rust-analyzer does (`Expr::Missing => self.err_ty()`), and what `go/parser`
+  and gopls do with a broken file.
+
+#### Answer
+
+(c). The parser keeps later declarations and leaves holes, and the checker treats
+a hole as unknown and reports nothing for it ([Part 8]). It is built after the
+tables and before hover ships. The [Language Server Proposal] asks the same
+question from the other side ([Q-parse-errors] there).
+
+### **Q:** Do patterns get types?
+
+<!-- [Q-patterns]: #q-do-patterns-get-types -->
+
+**Status:** Answered
+
+A pattern has a type, binds names, and names variants, but it is not an
+expression, and some patterns share a span with the expression inside them.
+
+- **(a) A table of their own.** `pats` holds each pattern and its type. A name a
+  pattern binds is a declaration, and a variant it names is a use.
+- **(b) Put patterns in `exprs`.** rustc keeps one table for both. Two rows would
+  share a span for a literal pattern and its literal.
+- **(c) Leave patterns out.** Hover and go to definition would not work on a
+  `match` arm or on a destructured name.
+
+#### Answer
+
+(a). rust-analyzer also answers expression and pattern types separately.
+
+### **Q:** Do rows have parent links?
+
+<!-- [Q-parent]: #q-do-rows-have-parent-links -->
+
+**Status:** Answered
+
+A tool that has a row often wants the one around it: the function a variable is
+in, or the call an argument belongs to. Options: derive it from the spans, build
+a map when it is first asked for (clang's `ParentMapContext`), or store a parent
+next to each node (rustc's `ParentedNode`). Go has none and tools keep a stack.
+
+#### Answer
+
+Store a parent index on every row, as rustc does. What a parent index points at
+is [Q-parent-target].
+
+### **Q:** What does a parent index point at?
+
+<!-- [Q-parent-target]: #q-what-does-a-parent-index-point-at -->
+
 **Status:** Open
 
-Today any parse error means there are no tables at all. While someone types,
-the code is often not valid for a moment, and an editor that loses every type
-for that moment is less useful.
+Each table has its own rows, so a row's parent can be in the same table or in
+another one.
 
-- **(a) No** (proposed for the first version). A reader keeps the tables from
-  the last check that worked. The [Language Server Proposal] asks the same
-  question from the other side ([Q-parse-errors] there).
-- **(b) Check the statements that parsed.** The parser already recovers at the
-  next statement (`synchronize` in `src/parser.c`). The checker could run on the
-  rest. Errors that only exist because a declaration is missing would need to be
-  kept out, or a user sees errors that are not real.
+- **(a) The nearest enclosing row of the same table.** A declaration's parent is
+  the declaration around it, such as a method's struct or a local's function. An
+  expression's parent is the expression around it. Simple, but a pattern's or a
+  use's parent says nothing about the expression it sits in.
+- **(b) An index into `exprs` for patterns and uses, into `defs` for
+  declarations.** A use or a pattern then says which expression it is in.
+
+### **Q:** Do the tables cover the stdlib?
+
+<!-- [Q-stdlib]: #q-do-the-tables-cover-the-stdlib -->
+
+**Status:** Open
+
+The stdlib is checked by `typchkCheckStdlib` before the program. Natives, `Date`,
+`Option` and `Result` are declared there, so a use in the program can only point
+at them if the stdlib's declarations are in the tables.
+
+- **(a) All four tables for the stdlib.** The same code path records it. Worked
+  out, not measured: the stdlib is 42,546 bytes, about 5,300 nodes at one per 8
+  bytes, about 250 KB at 48 bytes a row, only when asked.
+- **(b) Declarations only.** Less memory, and enough for go to definition. Hover
+  on a stdlib name still works because the use has a declaration with a type.
+
+The stdlib file itself is written to a cache file so go to definition has
+something to open. That is the language server's part ([Q-stdlib-definition] in the
+[Language Server Proposal]).
 
 ## Glossary
 
@@ -686,10 +989,14 @@ These are both technical and non-technical terms used throughout the proposal.
 - **Declaration**: The place where a name is introduced, such as `let x`,
   `fun f`, a parameter, or a struct field.
 - **Use**: A place where a name refers to a declaration.
-- **Unit**: What one call to `compileSource` compiles: the stdlib, the program,
-  or one REPL line.
+- **File id**: A number given to each source file in a session: the stdlib, the
+  program, and each REPL line.
 - **Session**: Everything between `typchkSessionBegin()` and
-  `typchkSessionEnd()`. Its units share one checker environment.
+  `typchkSessionEnd()`. Its files share one checker environment.
+- **Pattern**: The left side of a `match` arm, a destructuring `let`, or a
+  parameter, which names the shape of a value and binds names.
+- **Hole**: The place in a tree where text was missing, because the code did not
+  parse.
 - **Hover**: An editor feature that shows information, such as a type, when the
   pointer rests on some code.
 - **Go to definition**: An editor feature that moves to the declaration of the
@@ -713,6 +1020,7 @@ These are both technical and non-technical terms used throughout the proposal.
 [Part 5]: #part-5-printing-the-tables
 [Part 6]: #part-6-testing
 [Part 7]: #part-7-suggested-order
+[Part 8]: #part-8-keeping-going-past-a-parse-error
 
 <!-- Questions -->
 
@@ -720,6 +1028,10 @@ These are both technical and non-technical terms used throughout the proposal.
 [Q-units]: #q-how-does-a-place-say-which-unit-it-is-in
 [Q-command]: #q-what-is-the-print-command-called-and-what-does-it-print
 [Q-partial]: #q-does-the-checker-keep-going-past-a-parse-error
+[Q-patterns]: #q-do-patterns-get-types
+[Q-parent]: #q-do-rows-have-parent-links
+[Q-parent-target]: #q-what-does-a-parent-index-point-at
+[Q-stdlib]: #q-do-the-tables-cover-the-stdlib
 
 <!-- Related proposals -->
 
@@ -732,12 +1044,15 @@ These are both technical and non-technical terms used throughout the proposal.
 [Embedded Library Proposal]: ../embedded-library/PROPOSAL.md
 [Macros Proposal]: ../macros/PROPOSAL.md
 [Mut Proposal]: ../mut/PROPOSAL.md
+[Pattern Matching Proposal]: ../pattern-matching/PROPOSAL.md
+[Destructuring Proposal]: ../destructuring/PROPOSAL.md
 
 <!-- Other proposals' questions -->
 
 [Q-files]: ../tooling-support-data/PROPOSAL.md#q-how-are-multiple-source-files-identified
 [Q-naming]: ../modules/PROPOSAL.md#q-is-a-module-named-by-its-file-path-or-by-a-namespace
 [Q-parse-errors]: ../language-server/PROPOSAL.md#q-what-does-the-server-show-while-the-file-does-not-parse
+[Q-stdlib-definition]: ../language-server/PROPOSAL.md#q-where-does-go-to-definition-go-for-a-stdlib-declaration
 
 <!-- Outside references -->
 
@@ -745,6 +1060,10 @@ These are both technical and non-technical terms used throughout the proposal.
 [go/types package]: https://pkg.go.dev/go/types@go1.26.6
 [TypeScript checker API]: https://tessl.io/registry/tessl/npm-typescript/5.9.0/files/docs/type-checker.md
 [rust-analyzer architecture]: https://git.peppe.rs/languages/rust-analyzer/plain/docs/dev/architecture.md
+[rust-analyzer syntax]: https://github.com/rust-lang/rust-analyzer/blob/642572e08c39b7108e9dba45edfad95cb8966a0c/docs/book/src/contributing/syntax.md
+[rust-analyzer testing]: https://rust-analyzer.github.io/book/contributing/testing.html
+[gopls parsego]: https://go.googlesource.com/tools/+/2debfbeabeb17bde7da3503ad2e35aee2918ee3d/gopls/internal/cache/parsego/parse.go
+[go/parser]: https://pkg.go.dev/go/parser
 
 ## Appendix A — Reproducing the baseline claims
 
@@ -757,16 +1076,17 @@ sed -n '/^struct AstNode {/,/^};/p' src/ast.h   # kind, line, and the union
 grep -n "^Type \*typchkInfer(" src/typecheck.c  # the one place types come from
 ```
 
-**Five kinds of expression skip `typchkInfer`.** Read `typchkCheckInto` in
-`src/typecheck.c`. The lambda, array, generic function value, and generic struct
-initializer cases return before the `typchkInfer` call at its end. In
+**Six kinds of expression skip `typchkInfer`.** Read `typchkCheckInto` in
+`src/typecheck.c`. The lambda, array, tuple (`typchkCheckTuple`), generic
+function value, and generic struct initializer cases return before the
+`typchkInfer` call at its end. In
 `typchkInferCall`, a callee that is a name is looked up with
 `typchkTypeEnvLookup`.
 
 **`@println` has no type.**
 
 ```shell
-grep -c '"@println"' src/native_signatures.c       # 0
+grep -n "isPrintNative" src/typecheck.c            # the special case
 ./build/krb exec 'let v = @println(1); let w: bool = v;'   # prints 1, exit 0
 ```
 
@@ -776,7 +1096,7 @@ grep -c '"@println"' src/native_signatures.c       # 0
 ./build/krb exec 'fun id[T](x: T): T { x } let c: fun (i64) => bool = id;'
 # Expected fun (i64) => bool, got fun (i64) => i64.
 ./build/krb exec 'fun id[T](x: T): T { let q: bool = x; x }'
-# Expected bool, got T.
+# Expected bool, got type parameter T.
 ```
 
 **The compiler does not use types.**
@@ -793,9 +1113,12 @@ fun id[T](x: T): T {
   let y: i64 = "s";
   x
 }
-@println(id(1));
-@println(id("a"));
-@println(id(true));
+
+fun main(): unit {
+  @println(id(1));
+  @println(id("a"));
+  @println(id(true));
+}
 EOF
 ./build/krb run /tmp/g.krb   # one error, on line 2. Exit 65.
 
@@ -810,6 +1133,8 @@ fun b(): string {
   let z: bool = 3;
   "b"
 }
+
+fun main(): unit {}
 EOF
 ./build/krb run /tmp/t.krb   # three errors: lines 2, 3 and 8
 ```
@@ -817,11 +1142,12 @@ EOF
 **A parse error stops the checker.**
 
 ```shell
-printf 'let x: i64 = "one";\nlet y = ;\nlet z: bool = 3;\n' > /tmp/p.krb
+printf 'let x: i64 = "one";\nlet y = ;\nlet z: bool = 3;\n\nfun main(): unit {}\n' > /tmp/p.krb
 ./build/krb run /tmp/p.krb   # only "[/tmp/p.krb:2:9] Error at ';': Expect expression."
 ```
 
-**The session outlives each AST.** Read `sessionBegin` and `compileSource` in
-`src/main.c`: one `typchkSessionBegin()`, then `compileSource` for the stdlib and
-for the program, each ending in `astFreeAll()`, then `typchkSessionEnd()` in
+**The session outlives each AST.** Read `sessionBegin` in `src/main.c` and
+`compileSource` in `src/compile_source.c`: one `typchkSessionBegin()`, then
+`compileSource` for the stdlib (checked by `typchkCheckStdlib`) and for the
+program, each ending in `astFreeAll()`, then `typchkSessionEnd()` in
 `sessionEnd`.

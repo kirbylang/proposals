@@ -399,10 +399,9 @@ snapshots cover which place an error names.
   the compiled scripts it ships ([Embedded Lbrary Part 9]) is evidence for [Q-strip].
   That proposal is updated to say so.
 - [Type Info Proposal] — the symbol index left out above. It records the types,
-  declarations, and uses the checker finds, each at a span from Parts 1 and 2. A
-  `fileId` only means something inside its unit, and the stdlib and the program
-  are checked in one session, so it adds which unit a place is in. That
-  interacts with [Q-files].
+  declarations, and uses the checker finds, each at a span from Parts 1 and 2.
+  The stdlib and the program are checked in one session, so it needs a `fileId`
+  that is unique across the session. That answers [Q-files].
 - [Language Server Proposal] — an editor reads spans through it. It turns byte
   columns into UTF-16 positions, and every diagnostic's range comes from a span.
   Spans exist now, so it does not have to fall back to the token an error points
@@ -547,7 +546,7 @@ When it was built, 1,227 of the 2,932 `.err` snapshots changed.
 
 <!-- [Q-files]: #q-how-are-multiple-source-files-identified -->
 
-**Status:** Open
+**Status:** Answered
 
 A span must say _which_ file it points into. Today Kirby compiles from a single
 source at a time, but `krb run` already loads two units, and once modules and
@@ -583,8 +582,18 @@ is [Q-naming] in the [Modules Proposal]:
   separately.
 
 Nothing in the first version waits on this. Every unit holds one source, so
-every `fileId` is 0. The first version is built as (a). The question stays open for
-the [Modules Proposal].
+every `fileId` is 0. The first version is built as (a).
+
+#### Answer
+
+(b), for the checker's tables and the parser. The [Type Info Proposal] covers the
+stdlib and the program in one session, and a use in the program has to point at a
+declaration in the stdlib, so ids that mean something only inside one unit cannot
+tell the two apart. Each source file gets one id, unique for the whole session, and
+one table for the session turns an id into a source name. Go does this with
+non-overlapping position ranges per file, and rust-analyzer with one `FileId` for
+its whole file system. The compiled unit keeps the spans it has today. How the
+ids are given to modules is still [Q-naming] in the [Modules Proposal].
 
 ### **Q:** What form does the recorded source path take?
 
