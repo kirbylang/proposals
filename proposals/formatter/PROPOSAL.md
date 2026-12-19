@@ -335,12 +335,13 @@ A new `krb` command:
      {"init", cmdInit},     {"run", cmdRun},   {"example", cmdExample},
      {"repl", cmdRepl},     {"exec", cmdExec}, {"compile", cmdCompile},
      {"build", cmdBuild},   {"lex", cmdLex},   {"parse", cmdParse},
--    {"config", cmdConfig}, {"docs", cmdDocs}};
-+    {"config", cmdConfig}, {"docs", cmdDocs}, {"format", cmdFormat}};
+-    {"config", cmdConfig}, {"docs", cmdDocs}, {"lsp", cmdLsp}};
++    {"config", cmdConfig}, {"docs", cmdDocs}, {"lsp", cmdLsp},
++    {"format", cmdFormat}};
 ```
 
-The [Language Server Proposal] adds `{"lsp", cmdLsp}` to the same table.
-Either can land first.
+The [Language Server Proposal] already added `{"lsp", cmdLsp}` to the same
+table.
 
 | Command                      | What it does                                                                |
 | ---------------------------- | --------------------------------------------------------------------------- |
@@ -404,8 +405,8 @@ document with stdout if the exit code is 0. On any other code it changes
 nothing and shows stderr in the output panel. "Format Document" and format on
 save then work.
 
-**The language server.** Once the [Language Server Proposal]'s `krb lsp`
-exists, it can answer `textDocument/formatting` by calling `formatSource` on the
+**The language server.** The [Language Server Proposal]'s `krb lsp`
+exists, and it can answer `textDocument/formatting` by calling `formatSource` on the
 open document's text, with one edit that replaces it all. The VS Code provider
 is then removed, so there is one path. Other editors use the server, or run
 `krb format --stdin` themselves.
@@ -520,8 +521,8 @@ Tests: `tests/format/number_suffix_lower.krb`, `number_suffix_upper.krb` and
   proposal is updated to point here.
 - [Language Server Proposal] — left formatting out of its first version. Its
   server can answer `textDocument/formatting` with `formatSource` ([Part 7]).
-  Both proposals add a row to the `commands` table in `src/main.c`. That
-  proposal is updated to say so.
+  Its row in the `commands` table in `src/main.c` is built. That proposal is
+  updated to say so.
 - [Style Guide Proposal] — holds the style this proposal prints: names, layout
   and the number suffix rule. Its rules moved there from [Part 3].
 - [Trailing Commas Proposal] — the language change that lets a comma follow the

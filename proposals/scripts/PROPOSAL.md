@@ -225,7 +225,8 @@ is answered with a change, that change is described there.
   script. A host's script is a script in every sense above, and the table says
   how it differs from `krbLoad`'s file.
 - [Language Server Proposal] — checks a document by its kind of source. An
-  editor never opens the REPL, but it does open script files. The server gets
+  editor never opens the REPL, but it does open script files. Today the server
+  checks every document as a library file. The server gets
   only the document's text and path, so it has to be able to tell a script from
   a file from them. A command line flag is not visible there, and a first line
   or a file extension is ([Q-script-marker]). It needs Part 2.

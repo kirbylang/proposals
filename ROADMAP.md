@@ -134,13 +134,13 @@ two parts. The dispatch question for tuples and tuple structs
 | ------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ | ----------- | --------------------------------------------------------------------------------------------------------------------- |
 | [Embedded Library]: [Part 9: compiled scripts][el-9]                                                          |                                                              | In progress | The `KRBC` format and `krb build` are built (kirbylang #118). `.krbc` files, `krb compile -o`, `krbLoadBytes` are not |
 | [Embedded Library]: [Part 1: runtime without the compiler][el-1] to [Part 8: public header and library][el-8] |                                                              | Ready       |                                                                                                                       |
-| [Language Server]: [Part 1: messages][ls-1] to [Part 3: diagnostics][ls-3], [Part 5: VS Code][ls-5]           |                                                              | Ready       | Shares the error record with [embedded-library Part 4][el-4]. Spans are built, so ranges can be exact       |
+| [Language Server]: [Part 1: messages][ls-1] to [Part 3: diagnostics][ls-3], [Part 5: VS Code][ls-5]           |                                                              | Done        | [PR #305], [PR #307], [PR #308], [PR #309]. A library file is checked without the libraries listed before it |
 | [Language Server]: [Part 4: hover and go to definition][ls-4]                                                 | **type-info**                                                | Not started |                                                                                                                       |
 | [Lua Transpiler]                                                                                              |                                                              | Ready       |                                                                                                                       |
 | [Debugger]                                                                                                    | **tooling-data: instruction origins to what reaches the VM** | Ready       |                                                                                                                       |
 | [Testing]                                                                                                     | **top-level-declarations**                                   | Ready       | Easier after embedded-library                                                                                         |
 | [Formatter]: [Part 1: comments][fm-1] and [Part 5: the check][fm-5]                                           |                                                              | Ready       | Comment collection and `astEqual`                                                                                     |
-| [Formatter]: [Part 3: the style][fm-3] onwards                                                                | **tooling-data: spans**                                      | Ready       | Literal text and blank lines come from spans. `textDocument/formatting` once [Language Server] exists                 |
+| [Formatter]: [Part 3: the style][fm-3] onwards                                                                | **tooling-data: spans**                                      | Ready       | Literal text and blank lines come from spans. `textDocument/formatting` now that `krb lsp` exists                |
 
 ## Experimental
 
@@ -209,7 +209,7 @@ two parts. The dispatch question for tuples and tuple structs
 | [Debugger]               | tooling  | Not started |
 | [Embedded Library]       | tooling  | In progress |
 | [Formatter]              | tooling  | Not started |
-| [Language Server]        | tooling  | Not started |
+| [Language Server]        | tooling  | In progress |
 | [Linter]                 | tooling  | Not started |
 | [Lua Transpiler]         | tooling  | Not started |
 | [Style Guide]            | tooling  | Not started |
@@ -416,6 +416,10 @@ proposal, and generic types doesn't reopen.
 [PR #296]: https://github.com/kirbylang/kirbylang/pull/296
 [PR #297]: https://github.com/kirbylang/kirbylang/pull/297
 [PR #298]: https://github.com/kirbylang/kirbylang/pull/298
+[PR #305]: https://github.com/kirbylang/kirbylang/pull/305
+[PR #307]: https://github.com/kirbylang/kirbylang/pull/307
+[PR #308]: https://github.com/kirbylang/kirbylang/pull/308
+[PR #309]: https://github.com/kirbylang/kirbylang/pull/309
 [gt-4]: ./proposals/generic-types/PROPOSAL.md#part-4--trait-bounds
 [gt-4.7]: ./proposals/generic-types/PROPOSAL.md#47-a-primitive-fills-a-bound
 [gt-5]: ./proposals/generic-types/PROPOSAL.md#part-5--monomorphization

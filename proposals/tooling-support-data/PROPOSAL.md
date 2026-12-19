@@ -404,8 +404,9 @@ snapshots cover which place an error names.
   are checked in one session, so it adds which unit a place is in. That
   interacts with [Q-files].
 - [Language Server Proposal] — an editor reads spans through it. It turns byte
-  columns into the encoding the editor asks for. Spans exist now, so it does not
-  have to fall back to the token an error points at, or the whole line.
+  columns into UTF-16 positions, and every diagnostic's range comes from a span.
+  Spans exist now, so it does not have to fall back to the token an error points
+  at, or the whole line.
 - [Formatter Proposal] — needs Parts 1 and 2. It prints each literal as the
   source text between its span's offsets, and finds blank lines from where one
   statement's span ends and the next one's starts. It reads nothing from the

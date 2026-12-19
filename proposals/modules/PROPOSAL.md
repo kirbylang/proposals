@@ -94,7 +94,8 @@ This proposal exists to close that gap, but most of _how_ is still open.
   go to definition, for one program and the stdlib. For a use of a name from
   another module to point at its declaration, the module interface would need
   the place of each public declaration: its file and span. Until then the
-  [Language Server Proposal] checks each open file on its own.
+  [Language Server Proposal] checks each open file on its own, with the
+  project's libraries when it belongs to a project.
 - **Macros.** Compile-time reflection over a struct's shape reads the same
   information a module's public interface records. Whether they share one body
   of data is an open question in both proposals.

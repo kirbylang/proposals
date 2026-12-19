@@ -49,9 +49,11 @@ Checked at `a097505`:
   it is given no path, and `examples`, the folder `krb example NAME` runs
   `NAME.krb` from (`examples` by default).
 - `krb config` prints the file, and `krb config KEY` prints one setting.
-- The file is read from the current folder only. `krb` does not look in the
+- `krb` reads the file from the current folder only. It does not look in the
   folders above it, and `krb run path/to/file.krb` does not read it at all
-  ([Q-root]).
+  ([Q-root]). The language server does look above: `projectFindRoot` in
+  `src/project.c` finds the nearest folder at or above a file that holds a
+  `kirby.project.toml`, and the server uses it for every open document.
 - The file is named `kirby.project.toml`, not the `kirby.toml` of the
   [Conventions] below, and there is no setting for a source folder.
 - The [Formatter Proposal] adds a `[format]` table for the style's settings, such as
@@ -83,9 +85,11 @@ the same on every machine. That needs answers this proposal does not give yet:
   (`src/main.krb` or `main.krb`)? Is it written with `/` on every system?
 - **Files or names.** Whether a module is a file or a name is [Q-naming] in the
   [Modules] proposal, and decides how much the path matters.
-- **Editors.** The [Language Server Proposal] checks each open file on its own
-  for now. Once programs have several files, it needs to find the root from any
-  file the editor opens, the same way `krb` does.
+- **Editors.** The [Language Server Proposal] finds the root of each open file
+  with `projectFindRoot`, which walks up from the file, and checks the file with
+  the project's libraries. `krb` does not do that yet, so the two can disagree
+  about which project a file belongs to. Once programs have several files, the
+  server needs the same answer as `krb`.
 
 ## Glossary
 

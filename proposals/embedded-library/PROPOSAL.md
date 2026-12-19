@@ -527,25 +527,20 @@ a buffer on the instance, then calls an error hook (`KrbWriteFn` again, and the
 default is stderr). The host can read the same text with `krbErrorMessage(k)`
 until the next call.
 
-**Compile errors.** Every message from the parser, the compiler and the type
-checker is written by one of five small functions: one in `parser.c`, two in
-`compiler.c`, two in `typecheck.c`. (`definite_assignment.c` uses the
-checker's.) Each writes to stderr with `fprintf` a piece at a time: first
-`[path:line:column] Error`, then ` at 'x'`, then the message. They change to build one line and give
-it to the same hook and buffer. The text and its order stay the same.
+**Compile errors.** Every message from the parser, the compiler, the type
+checker and the top-level pass is reported by one of three functions in
+`src/source_error.c`: `sourceErrorAtToken`, `sourceErrorAtSpan` and
+`sourceErrorWithoutPosition`. Each builds a `SourceError` (the file, the start
+and end line and column, the token's text and the message) and gives it to a
+sink set with `sourceErrorSetSink`. With no sink it writes the line to stderr,
+which `sourceErrorFormat` builds. The sink is a global function, as the
+[Language Server Proposal] uses it.
 
-The [Top-Level Declarations Proposal] adds a sixth place that writes compile
-errors, `writeError` in `src/top_level.c`. Three small helpers in that file
-build a finished line each and pass it to `writeError`, so the hook is one
-change there and the file needs no other.
-
-When the [Language Server Proposal] needs the same functions to hand over a
-record (line, the token's text, message) as well as text, so the two proposals
-share this change. In `src/top_level.c` the three helpers are where the record
-is built, since `writeError` only sees the finished line. The
-[Tooling Data Proposal] added spans and columns, so these functions are also
-where a structured record (file, line, column, message) can be handed over
-instead of only text.
+The hook here would be that sink: it formats each record with
+`sourceErrorFormat` and gives the text to the same hook and buffer, so the text
+and its order stay the same. A host that wants the structured record instead of
+the text takes it from the sink. The sink is one global today, not one per
+instance.
 
 **Left alone:** the `DEBUG_*` build flags write with `fprintf` and `printf` from
 `debug.c`, `gc.c` and `object.c`. They are for people working on Kirby, not for
@@ -911,8 +906,8 @@ in `tests/`.
   rules. The compile-only
   mode of [Part 9] (`krb compile` today, which would gain `-o`) and the
   check-only question ([Q-check-only]) should be settled together. Its pass
-  over the top level is a sixth place that writes compile errors ([Part 4]).
-  That proposal is updated to say so.
+  over the top level reports its errors through `SourceError` like the rest
+  ([Part 4]). That proposal is updated to say so.
 - [Modules Proposal] — the bytecode file of [Part 9] is the container that
   proposal's compiled modules need ([Q-interface]), and its interface data would
   go beside the unit in the same file. Whether host functions become a module
@@ -954,9 +949,8 @@ in `tests/`.
   none at run time, which is what one would expect. Not edited.
 - [Projects Proposal] — no change. A host decides where its scripts come from,
   and a script's source name can be a path in the game's own asset system.
-- [Language Server Proposal] — needs the error functions of [Part 4] to
-  hand over a record, not only text, so whichever proposal lands first makes
-  that change. It checks a document once per edit, so it starts and ends many
+- [Language Server Proposal] — built the error record and sink that [Part 4]
+  uses for compile errors (`SourceError`, `sourceErrorSetSink`). It checks a document once per edit, so it starts and ends many
   checker sessions in one process. The `FrontEnd` bundle of [Part 2] would let
   it keep one per open document. That proposal is updated to say so.
 - [Type Info Proposal] — adds two pieces of front-end state, a unit count and a

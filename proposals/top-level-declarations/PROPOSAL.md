@@ -482,15 +482,13 @@ Statement nodes carry a span but no token, so the message has the form
 `[path:line:column] Error: ...`, like "Can't return from top-level code." Test first:
 `tests/run/top_level/statements.krb`.
 
-The pass writes its own errors. Three small helpers in `src/top_level.c` each
-build one finished line (`[path:line:column] Error at 'x': ...`, `[path:line:column] Error: ...`,
-and `Error: ...` for a file with no `main`) and hand it to `writeError`, the
-only place the file writes to stderr. Each stage of the front end owns its error
-writers (`parse_error_at`, `compilerErrorAt`, `typchkErrorAtToken`), so the pass
-does not borrow the type checker's. Those also set the checker's private error
-flag, which the checker resets when it starts. Keeping the write in one function
-means the hook that the [Embedded Library Proposal] plans for compile errors is
-one change here ([Related Proposals]).
+The pass reports its own errors. Three small helpers in `src/top_level.c`
+(at a token, at a span, and with no location, for a file with no `main`) call
+`sourceErrorAtSpan` and `sourceErrorWithoutPosition` from `src/source_error.c`,
+the same place the parser, the compiler and the type checker report through.
+The sink that the [Embedded Library Proposal] plans for compile errors is
+therefore one change in `source_error.c`, and the pass needs none
+([Related Proposals]).
 
 #### Part 4: Check that top-level initializers are comptime
 
@@ -663,14 +661,12 @@ the same way. The docs to update are `docs/CLI.md` and `book/src/cli.md`
   function of its own ([Q-call-main]). The interface follows the rules of
   [Q-snippets]: `krbLoad` takes a file and `krbEval` takes a snippet. Its
   compile-only mode (`krb compile`, which that proposal would give an output
-  file) overlaps with [Q-check-only]. The pass of Part 3 is a sixth place that
-  writes compile errors, next to the five in that proposal's Part 4.
-  `writeError` already receives a whole line, so only its write changes. That
+  file) overlaps with [Q-check-only]. The pass of Part 3 reports its errors through
+  `SourceError`, as the other stages do, so that proposal's Part 4 needs no
+  change for it. That proposal is updated to say so.
+- [Language Server Proposal] — each source error is handed to a sink as a
+  `SourceError`, and the pass of Part 3 reports through the same functions. That
   proposal is updated to say so.
-- [Language Server Proposal] — each compile error is handed to a sink as a
-  record by the functions that write them. The pass of Part 3 is another writer.
-  Its three helpers hold the line, the token and the message, so they are where
-  its record is built. That proposal is updated to say so.
 - [Map Proposal] — a map literal only builds data, so it would be a comptime
   value when its keys and values are. That proposal is updated to say so.
 - [Set Proposal] — a set literal only builds data, so it would be a comptime
@@ -1141,8 +1137,8 @@ Option (a). `topLevelCheck` in `src/top_level.c` runs from `compileSource` in
 `src/main.c` after parsing and before type checking, for entry files and
 library files, so both kinds of error show in one run. `compileSource` takes a
 `SourceKind` (entry file, library file or snippet) to say which. The pass writes
-its own errors, through three small helpers (token, line, and no location),
-which makes it a sixth place that writes compile errors.
+its own errors, through three small helpers (token, span, and no location),
+which report through `SourceError` like the other stages.
 
 ### **Q:** How are tests that only check compilation written?
 

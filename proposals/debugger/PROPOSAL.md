@@ -541,8 +541,8 @@ Each step is small, starts with a failing test, and leaves behavior without
   binary ([Embedded Lbrary Part 2]) has a source name of its own, which is what would
   mark it as library code for [Q-library]. That proposal is updated to say so.
 - [Language Server Proposal] — `krb lsp` speaks a JSON protocol over stdin and
-  stdout from C. The JSON code it adds is what option (b) of [Q-adapter] would
-  need. Both tools are started by the same VS Code extension.
+  stdout from C, with cJSON in `lib/cjson/`. That library is what option (b) of
+  [Q-adapter] would need. Both tools are started by the same VS Code extension.
 
 ## Questions
 
@@ -564,8 +564,8 @@ VS Code speaks the Debug Adapter Protocol, which is JSON. Options:
 The debugger core (Parts 2 and 3) does not depend on the protocol, so (b) could
 be added later on top of it.
 
-The [Language Server Proposal] adds a JSON reader and writer in C for `krb lsp`
-([Q-json] there). If it lands first, (b) no longer needs one of its own.
+The [Language Server Proposal] added a JSON reader and writer in C for `krb lsp`
+(cJSON, [Q-json] there). So (b) does not need one of its own.
 
 ### **Q:** What carries the debugger messages?
 
