@@ -54,6 +54,7 @@ Grouped by category. See the [roadmap](/ROADMAP.md) for what each category means
 - [print-through-display](/proposals/print-through-display/PROPOSAL.md)
 - [rest-binding](/proposals/rest-binding/PROPOSAL.md)
 - [rest-position](/proposals/rest-position/PROPOSAL.md)
+- [scripts](/proposals/scripts/PROPOSAL.md)
 - [set](/proposals/set/PROPOSAL.md)
 - [string-encoding](/proposals/string-encoding/PROPOSAL.md)
 - [strings](/proposals/strings/PROPOSAL.md)
