@@ -581,12 +581,15 @@ is [Q-naming] in the [Modules Proposal]:
   source name that may not be a path, and the module's own name is kept
   separately.
 
-Nothing in the first version waits on this. Every unit holds one source, so
-every `fileId` is 0. The first version is built as (a).
+Nothing in the first version waited on this. Every unit holds one source, so
+every `fileId` was 0. The checker's tables and the parser now use (b), which is
+built ([PR #310]).
 
 #### Answer
 
-(b), for the checker's tables and the parser. The [Type Info Proposal] covers the
+(b), for the checker's tables and the parser. Built as `SourceFileSet`
+(`src/source_file_set.h`): the caller owns the list, a file's id is its position,
+and the parser takes the id. The [Type Info Proposal] covers the
 stdlib and the program in one session, and a use in the program has to point at a
 declaration in the stdlib, so ids that mean something only inside one unit cannot
 tell the two apart. Each source file gets one id, unique for the whole session, and
@@ -790,6 +793,7 @@ These are both technical and non-technical terms used throughout the proposal.
 [PR #296]: https://github.com/kirbylang/kirbylang/pull/296
 [PR #297]: https://github.com/kirbylang/kirbylang/pull/297
 [PR #298]: https://github.com/kirbylang/kirbylang/pull/298
+[PR #310]: https://github.com/kirbylang/kirbylang/pull/310
 
 <!-- Proposals -->
 

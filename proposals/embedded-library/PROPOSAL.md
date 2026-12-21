@@ -952,10 +952,13 @@ in `tests/`.
 - [Language Server Proposal] — built the error record and sink that [Part 4]
   uses for compile errors (`SourceError`, `sourceErrorSetSink`). It checks a document once per edit, so it starts and ends many
   checker sessions in one process. The `FrontEnd` bundle of [Part 2] would let
-  it keep one per open document. That proposal is updated to say so.
+  it keep one per open document, which it does not need today because hover and
+  go to definition check the file again on each request. That proposal is updated
+  to say so.
 - [Type Info Proposal] — adds two pieces of front-end state, a table from file id to
-  source name and a pointer to the tables being filled in. They belong in the `FrontEnd` bundle of
-  [Part 2]. That proposal is updated to say so.
+  source name (`SourceFileSet`) and a pointer to the tables being filled in
+  (`TypeInfo`). Both are built, and both are passed as arguments, so neither has to
+  go in the `FrontEnd` bundle of [Part 2]. That proposal is updated to say so.
 - [Mut Proposal] — `mut` is checked by the type checker only. A native called from C still changes a list, however the program that holds it was written.
 
 ### Testing Plan

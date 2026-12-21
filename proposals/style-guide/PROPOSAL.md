@@ -335,7 +335,7 @@ be a rule in the [Linter Proposal], and no rule is proposed there yet.
   Proposal], [Result Proposal], [Set Proposal] and others — their code samples
   still use the old camelCase names. They are renamed in a follow up patch.
   Closed proposals keep the names that were current when they were written.
-- [Language Server Proposal] — its VS Code hovers and snippets use the renamed
+- [Language Server Proposal] — its hover pages in `docs/hovers/` and the VS Code snippets use the renamed
   natives.
 
 ### Testing Plan

@@ -230,7 +230,7 @@ This part is only needed if [Q-literal-syntax] keeps a literal.
 
 #### Part 5: Docs and tooling
 
-- `docs/TYPES.md`, the changelog, `book/src/reference/builtin-functions.md` and `standard-library.md`, the VS Code grammar (the new bar token) and hovers for the natives.
+- `docs/TYPES.md`, the changelog, `book/src/reference/builtin-functions.md` and `standard-library.md`, the VS Code grammar (the new bar token) and `docs/hovers/` pages for the natives.
 
 ## Impacts
 

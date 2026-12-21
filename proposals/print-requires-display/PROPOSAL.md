@@ -105,7 +105,7 @@ The branch is based on `6083c710` (Simple Enums). Merging `main` into it conflic
 - **Breaking.** A program that prints a struct, a function, or a type parameter with no `Display` bound stops compiling. The fix is an `impl Display`.
 - Programs that print only numbers, strings, `bool`, enums that already need `Display`, and lists of those, are unchanged.
 - The tests that print a struct without `Display` change. The branch changes 17 existing tests, among them `print_uses_display`, `print_lists`, `native_fns`, `struct_self` and `enum_many_variants`.
-- Docs: `book/src/basics.md`, `book/src/reference/builtin-functions.md`, `docs/TYPES.md`, `docs/CHANGELOG.md`, and the four `vsc/hovers` pages for the print functions.
+- Docs: `book/src/basics.md`, `book/src/reference/builtin-functions.md`, `docs/TYPES.md`, `docs/CHANGELOG.md`, and the four `docs/hovers` pages for the print functions.
 
 ### Related Proposals
 

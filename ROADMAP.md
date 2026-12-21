@@ -13,7 +13,7 @@ This is a high level view of the proposals and how they relate to each other.
 | 1     | [Projects]                                                                                 |                                                                   | Ready       | Design with modules ([module naming][Q-naming]). Multi-file projects wait for modules                                |
 | 2     | [Generic Types]: [Part 4: trait bounds][gt-4]                                              | generic-types: type parameters                                    | Done        | [PR #176]                                                                                                            |
 | 2     | [Macros], with [spans that survive generation][mc-8]                                       | tooling-data: spans                                               | Ready       | Macros need origins on spans. Builds on the comptime values of top-level-declarations ([Q-comptime])                 |
-| 2     | [Type Info]                                                                                | tooling-data: spans                                               | Ready       | Types, declarations, uses and patterns for tools, and a parser that keeps going past a parse error. Its first step, one file id per source file, needs nothing                                                 |
+| 2     | [Type Info]                                                                                | tooling-data: spans                                               | In progress | Parts 1 to 7 are built ([PR #310], [PR #312], [PR #314]): types, declarations, uses and patterns for tools, and `krb types`. A parser and checker that keep going past a parse error ([Part 8][ti-8]) and the gaps in what is recorded ([Part 9][ti-9]) are not built |
 | 3     | [Generic Types]: [4.7: a primitive fills a bound][gt-4.7]                                  | generic-types: trait bounds; primitive-impls                      | Done        | [PR #262]. A number, string, bool, unit, list or array with an impl fills a bound. Generic code finds the method by name when it runs. [PR #265] gives lists and arrays `Display`, `Eq` and `Ord` |
 | 3     | [Generic Types]: [Part 5: monomorphization][gt-5]                                          | generic-types: type parameters, trait bounds; tooling-data: spans | Ready       | Each specialized copy keeps its source spans. Calls on primitives in generic code become direct ([4.7][gt-4.7])                                                                         |
 | 4     | [Modules]                                                                                  | generic-types: monomorphization; top-level-declarations           | Not started | Must ship generic bodies ([body form][Q-bodyform])                                                                   |
@@ -135,7 +135,8 @@ two parts. The dispatch question for tuples and tuple structs
 | [Embedded Library]: [Part 9: compiled scripts][el-9]                                                          |                                                              | In progress | The `KRBC` format and `krb build` are built (kirbylang #118). `.krbc` files, `krb compile -o`, `krbLoadBytes` are not |
 | [Embedded Library]: [Part 1: runtime without the compiler][el-1] to [Part 8: public header and library][el-8] |                                                              | Ready       |                                                                                                                       |
 | [Language Server]: [Part 1: messages][ls-1] to [Part 3: diagnostics][ls-3], [Part 5: VS Code][ls-5]           |                                                              | Done        | [PR #305], [PR #307], [PR #308], [PR #309]. A library file is checked without the libraries listed before it |
-| [Language Server]: [Part 4: hover and go to definition][ls-4]                                                 | **type-info**                                                | Not started |                                                                                                                       |
+| [Language Server]: [Part 4: hover and go to definition][ls-4]                                                 | **type-info**                                                | Done        | [PR #310], [PR #312], [PR #314]. Hover and go to definition work in the checked file, the project's libraries and the stdlib. They answer nothing while the file does not parse |
+| [Language Server]: [what is left of Part 7][ls-7]                                                             | **type-info**                                                | Not started | Check only the newest text and the documents of one project, a tooling page in the book, find references, document symbols, and completion, which waits for [Type Info Part 8][ti-8] |
 | [Lua Transpiler]                                                                                              |                                                              | Ready       |                                                                                                                       |
 | [Debugger]                                                                                                    | **tooling-data: instruction origins to what reaches the VM** | Ready       |                                                                                                                       |
 | [Testing]                                                                                                     | **top-level-declarations**                                   | Ready       | Easier after embedded-library                                                                                         |
@@ -158,7 +159,7 @@ two parts. The dispatch question for tuples and tuple structs
 | [Projects]               | epic     | Not started |
 | [Tooling Data]           | epic     | Done        |
 | [Top-Level Declarations] | epic     | Done        |
-| [Type Info]              | epic     | Not started |
+| [Type Info]              | epic     | In progress |
 | [Array Length Value]     | feature  | Not started |
 | [Binding Patterns]       | feature  | Not started |
 | [Collection Methods]     | feature  | In progress |
@@ -420,6 +421,9 @@ proposal, and generic types doesn't reopen.
 [PR #307]: https://github.com/kirbylang/kirbylang/pull/307
 [PR #308]: https://github.com/kirbylang/kirbylang/pull/308
 [PR #309]: https://github.com/kirbylang/kirbylang/pull/309
+[PR #310]: https://github.com/kirbylang/kirbylang/pull/310
+[PR #312]: https://github.com/kirbylang/kirbylang/pull/312
+[PR #314]: https://github.com/kirbylang/kirbylang/pull/314
 [gt-4]: ./proposals/generic-types/PROPOSAL.md#part-4--trait-bounds
 [gt-4.7]: ./proposals/generic-types/PROPOSAL.md#47-a-primitive-fills-a-bound
 [gt-5]: ./proposals/generic-types/PROPOSAL.md#part-5--monomorphization
@@ -446,6 +450,9 @@ proposal, and generic types doesn't reopen.
 [ls-3]: ./proposals/language-server/PROPOSAL.md#part-3-diagnostics
 [ls-4]: ./proposals/language-server/PROPOSAL.md#part-4-hover-and-go-to-definition
 [ls-5]: ./proposals/language-server/PROPOSAL.md#part-5-the-vs-code-extension
+[ls-7]: ./proposals/language-server/PROPOSAL.md#part-7-suggested-order
+[ti-8]: ./proposals/type-info/PROPOSAL.md#part-8-keeping-going-past-a-parse-error
+[ti-9]: ./proposals/type-info/PROPOSAL.md#part-9-gaps-in-what-is-recorded
 [fm-1]: ./proposals/formatter/PROPOSAL.md#part-1-the-scanner-can-keep-comments
 [fm-3]: ./proposals/formatter/PROPOSAL.md#part-3-the-style
 [fm-5]: ./proposals/formatter/PROPOSAL.md#part-5-the-check

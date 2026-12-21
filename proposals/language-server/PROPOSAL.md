@@ -2,7 +2,7 @@
 status: Draft
 category: tooling
 created: 2026-10-25
-from_commit: e59a7af7
+from_commit: 36f011b3
 ---
 
 # Proposal: Language Server (`krb lsp`)
@@ -16,8 +16,7 @@ This proposal adds `krb lsp`, a small language server written in C inside
 `krb`. It does not have a parser or checker of its own. On every change to a
 file it runs Kirby's real parser, type checker, and compiler on the text, and
 turns what they report into LSP messages. It gives diagnostics, hover, and go to
-definition. Diagnostics are built, and hover and go to definition are not yet.
-Any editor with an LSP client can use it: VS Code through the extension in
+definition. All three are built. Any editor with an LSP client can use it: VS Code through the extension in
 `vsc/`, and Neovim, Helix, and Zed by pointing them at the command.
 
 What is built and what is not is listed in [What is built]. The title and the
@@ -61,8 +60,9 @@ defined in the [Glossary] below.
 
 ### What is built
 
-Parts 1, 2, 3 and 5 are built and merged, and so is most of Part 6. Hover and
-go to definition ([Part 4]) are not. They wait for the [Type Info Proposal].
+Parts 1 to 5 are built and merged, and so is most of Part 6. Hover and go to
+definition ([Part 4]) were built on the [Type Info Proposal]. What is left is in
+[Part 7].
 
 | Part | What                                                       | Merged                             |
 | ---- | ---------------------------------------------------------- | ---------------------------------- |
@@ -72,6 +72,9 @@ go to definition ([Part 4]) are not. They wait for the [Type Info Proposal].
 | 2, 3 | Documents and diagnostics, with the project's libraries    | kirbylang #307, #308               |
 | 3    | Finding the project from the file, `projectFindRoot`       | kirbylang #309                     |
 | 5    | The VS Code client                                         | kirbylang #307                     |
+| —    | `SourceFileSet`, one file id per source file               | kirbylang #310                     |
+| —    | The type tables ([Type Info Proposal])                     | kirbylang #312                     |
+| 4    | Hover and go to definition                                 | kirbylang #314                     |
 
 ### What Kirby has today
 
@@ -82,19 +85,20 @@ Checked at `from_commit` (see [Appendix A]):
   as diagnostics. The JSON is read and written with cJSON 1.7.19 in
   `lib/cjson/`. The server's files are listed apart from the rest in
   `CMakeLists.txt` (`KIRBY_LSP_SOURCES`), and `krb-runtime` does not have them.
-  Its capabilities are whole-text sync and nothing else:
+  Its capabilities are whole-text sync, hover and go to definition:
 
   ```c
   checkAllocation(cJSON_AddBoolToObject(sync, "openClose", true));
   checkAllocation(cJSON_AddNumberToObject(sync, "change", 1));
+  checkAllocation(cJSON_AddBoolToObject(capabilities, "hoverProvider", true));
+  checkAllocation(
+      cJSON_AddBoolToObject(capabilities, "definitionProvider", true));
   ```
 
 - **The VS Code extension** (`vsc/src/extension.ts`) starts it with
   `vscode-languageclient`, using the `kirby.executablePath` setting that "Run
-  Kirby File" also uses. It still has its own hover provider, which shows
-  `vsc/hovers/<word>.md` for the word under the pointer. There are 91 of those
-  files: 81 for natives, two for the stdlib's `Option` and `Result`, and eight
-  for keywords. Colors come from a TextMate grammar
+  Kirby File" also uses. It has no hover provider of its own: hover text comes
+  from the server ([Part 4]). Colors come from a TextMate grammar
   (`vsc/syntaxes/kirby.tmLanguage.json`).
 - **Errors are records.** The parser, type checker, compiler and the top-level
   pass report through `src/source_error.c`. One error is one `SourceError`:
@@ -146,12 +150,18 @@ Checked at `from_commit` (see [Appendix A]):
 
 ### What is missing
 
-1. **No types or definitions in the editor.** The type checker knows them and
-   no tool can ask. The [Type Info Proposal] adds tables for that.
+1. **Hover and go to definition need a file that parses.** While the file does
+   not parse, the server shows the parse error and answers `null` to both. The
+   [Type Info Proposal] Part 8 changes that, and completion waits for it.
 2. **A library file is checked alone.** Opening a library of a project checks it
    without the libraries listed before it, so a name from one of them is
    reported as undefined ([Part 3]).
-3. **Support for other editors is not written down.** The server works with any
+3. **Every change checks every open document again.** The re-check is not
+   limited to the documents of one project, and when changes queue up, each is
+   checked, not only the newest ([Part 7]).
+4. **No find references, document symbols or completion.** The type tables hold
+   what the first two need ([Part 7]).
+5. **Support for other editors is not written down.** The server works with any
    client that speaks LSP, and the book has no page that shows how.
 
 ## Proposed Changes
@@ -167,9 +177,9 @@ What this proposal covers:
   after every change. Built.
 - The project's libraries: a document is checked with them, and with the text
   the editor holds for any of them that are open. Built.
-- Hover: the type of the expression or declaration under the cursor.
+- Hover: the type of the expression or declaration under the cursor. Built.
 - Go to definition: the declaration of the name under the cursor, in the same
-  document.
+  document, in a library of the project, or in the stdlib. Built.
 - The VS Code extension starting `krb lsp`. Built.
 - Tests in the existing snapshot runner. Built, with the limit in [Part 6].
 
@@ -355,36 +365,86 @@ old ones. `didClose` sends an empty list without a version.
 
 <!-- [Part 4]: #part-4-hover-and-go-to-definition -->
 
-Not built. These need the [Type Info Proposal]. The check in [Part 3] passes a
-`TypeInfo` to `typchkCheckProgramWithInfo`, and the server keeps the session
-open, so the types in the tables stay valid until the next check.
+Built, in `src/lsp_hover.c` and `src/lsp_definition.c`. Both read the
+[Type Info Proposal]'s tables. `lspCheckWithInfo` (`src/lsp_check_info.c`) checks
+the file as `lspCollectErrors` does, with the open documents and the project's
+libraries, and calls a reader with the tables while the checker's session is
+open, since the `Type` pointers in them are not valid afterwards. The server
+keeps nothing between requests: every request checks the file again, so the
+answer always matches the text the editor holds. The position is turned into a
+byte offset with the document's text, as in [Part 3].
 
-**Hover** (`textDocument/hover`) turns the cursor into a byte offset and looks
-for, in order:
+**Hover** (`textDocument/hover`) asks the tables what is at the offset
+(`typeInfoFindAt`), which looks for, in order:
 
-1. A declaration whose name contains the offset. It shows `name: type`, for
-   example `x: i64`, or the signature for a function.
-2. The smallest expression that contains the offset. It shows its type.
-3. Nothing.
+1. A declaration whose name contains the offset.
+2. A use of a declaration that contains the offset.
+3. The smallest expression or pattern that contains the offset.
 
-The text is a `kirby` code block in markdown. A native's type comes from its
-`native fun` declaration in `stdlib/stdlib.krb`, which the tables record like
-any other function ([Type Info Proposal], [Q-native-hover]). The four print
-natives, `@print`, `@println`, `@eprint` and `@eprintln`, have no declaration.
+The answer is a `kirby` code block in markdown, and a `range` that is the
+declaration's name, the use, or the expression. When nothing is there, or the
+file did not parse, or the document is not open, the answer is `null`. A
+declaration and a use of it read the same:
 
-**Go to definition** (`textDocument/definition`) finds the use that contains
-the offset and answers with its declaration's place. A declaration in the same
-document is answered with its range. A builtin type or trait that no file declares has no
-place, and the answer is empty, as it is for the four print natives. A
-declaration in the stdlib, which includes every other native, is
-[Q-stdlib-definition].
+| What is hovered                       | The text                                      |
+| ------------------------------------- | --------------------------------------------- |
+| A variable, parameter or pattern name | `price: i64`                                  |
+| A function or a native                | `fun with_tax: fun (i64) => i64`, `fun @max: fun (f64, f64) => f64` |
+| A struct, enum or trait               | `struct Counter`, `enum Option`, `trait Display` |
+| A variant                             | `variant Shape::Dot`                          |
+| A field                               | `field balance: i64`                          |
+| A method                              | `method Counter::next: fun () => i64`         |
+| A method of a built-in type           | `method string::len: fun () => i64`, `method [T]::len: ...`, `method [T; N]::reverse: ...`, `method (A, B)::to_string: ...` |
+| A type alias                          | `type alias Tally = Counter`                  |
+| A type parameter                      | `type parameter Item: Priced`, `const parameter N` |
+| A built-in type                       | `builtin type i64`                            |
+| Any other expression or pattern       | the type alone, such as `i64` or `(i64, i64)` |
 
-**One session at a time.** The checker keeps its state in file-level variables,
-so only one session can exist at once. The server keeps the session of the
-document it checked last. A request about another document checks that one
-first, which [Appendix B] says is a few milliseconds for files of the size in
-the tests. When the [Embedded Library Proposal]'s `FrontEnd` bundle lands (its
-Part 2), the server can keep one bundle per document instead.
+The first word names the kind of declaration. A method of a list, array or tuple
+impl names its owner as the impl writes it ([Type Info Proposal] Part 1,
+`owner`). A native's type comes from its `native fun` declaration in
+`stdlib/stdlib.krb`, which the tables record like any other function. The four
+print natives, `@print`, `@println`, `@eprint` and `@eprintln`, have no
+declaration and no entry of their own, so hover on one shows its description
+alone (below).
+
+**Descriptions.** The markdown files in `docs/hovers/` hold the text for a
+native function (`@max.md`, without its signature, which the declaration
+gives), for `Option` and `Result`, and for the keywords `as`, `break`, `const`,
+`continue`, `enum`, `match`, `native` and `self`. `scripts/generate_hovers_c.sh`
+builds them into `krb` the way `scripts/generate_stdlib_c.sh` builds the stdlib,
+and `hoverDocFor` (`src/hover_docs.c`) finds one by name. The server finds the
+word at the offset with the scanner, so a word inside a string or a comment has
+no description. When the word has a description:
+
+- and the tables found a declaration, a use or an expression with exactly the
+  word's span, the answer is that text, a rule (`---`), and the description;
+- otherwise the answer is the description alone, with the word as its range.
+  This is what `match` and a print native show, since the nearest entry is the
+  whole `match` or the block around the call.
+
+`unit/hover_docs.c` fails when a native that `stdlib/stdlib.krb` declares has no
+file, or a file names a native that does not exist.
+
+**Go to definition** (`textDocument/definition`) finds the use that contains the
+offset (`typeInfoFindUsesAt`) and answers with the declaration's place. A
+declaration is not a use of itself, so on one the answer is `null`. The answer is
+a `Location`, a list of two when the name refers to two declarations, and `null`
+when there is none:
+
+- **In the checked file:** the range of the name, counted in the text of the
+  document the editor holds.
+- **In a library of the project:** the library's file, and a range in the text
+  the editor holds for it, if it is open.
+- **In the stdlib:** a copy of it that the server writes ([Q-stdlib-definition]).
+- **Two declarations:** the `x` in `Point { x }` is a variable and a field, so
+  the answer has both places.
+- **A builtin type**, which no file declares, answers `null`, as do the four
+  print natives.
+- **A type alias** answers with the alias, not with the type behind it.
+
+The tables, the position conversion and the check are the same for both
+requests. A range from another file is converted to UTF-16 with that file's text.
 
 #### Part 5: The VS Code extension
 
@@ -395,13 +455,13 @@ Built. `vsc/` has the `vscode-languageclient` package and starts
 folder. The default of `kirby.executablePath` is `/usr/local/bin/krb`, and a
 relative path is resolved against the workspace folder. The client handles
 `file` and `untitled` documents with the language `kirby`. If the server cannot
-start, the extension shows a message that names the setting. The hover provider
-for `vsc/hovers/*.md` stays until [Q-native-hover] is settled, and runs next to
-the server's hover once there is one.
+start, the extension shows a message that names the setting. The extension had its own hover provider
+for `vsc/hovers/*.md`. It was removed when the files moved into `krb`
+([Q-native-hover]), so VS Code shows one hover.
 
 Other editors are configured by their users to run `krb lsp` for `.krb` files.
-The book's tooling page should show how for Neovim, Helix, and Zed. It does not
-exist yet.
+The book's tooling page should show how for Neovim, Helix, and Zed, and what the
+VS Code extension does. It does not exist yet ([Part 7]).
 
 #### Part 6: Testing
 
@@ -413,7 +473,7 @@ There are two kinds of test.
 to stdin and compares stdout with `.out` (`tests/README.md`). A test is a
 `NAME.jsonl` file with one JSON message on each line, and the files made from it:
 `NAME.jsonl.in` (the messages with their headers), `NAME.jsonl.argv` (one line,
-`lsp`), `.out`, `.err` and `.exit`. Header lengths must match the body byte for
+`lsp`), `.out`, `.err` and `.exit`, and an optional `.env`. Header lengths must match the body byte for
 byte, which is easy to get wrong by hand, so `scripts/new-lsp-test.sh` writes the
 `.in` file from the `.jsonl` file. Every test ends with `shutdown` and `exit`,
 so the `.exit` snapshot checks that the server stops cleanly.
@@ -424,6 +484,13 @@ server therefore finds no project file, no libraries and no other file on the
 disk. What a document is checked against, and the effect of the project folder,
 cannot be tested this way.
 
+Hover and go to definition have 91 of these tests (`tests/lsp/hover_*` and
+`definition_*`), each with one request in a small program that shows one kind of
+declaration or use. A definition into a library, or one in the stdlib that
+cannot be written, runs in `tests/fixtures/types_project` or with
+`KRB_LSP_CACHE_DIR` set to `/dev/null/cache` in its `.env`. No test writes to the
+user's real cache folder.
+
 **Unit tests** in `unit/lsp.c`. These call `lspServeOn` with streams in memory
 and a `FileSource` over a folder that exists only in memory, so a test can have a
 project file, libraries and several open documents. They cover a program checked
@@ -433,7 +500,9 @@ folder around the project, or none, and with the nearest of two nested projects.
 `unit/lsp_documents.c` covers the matching of paths through a symbolic link and
 `..` on real folders, `unit/lsp_text_range.c` the conversion to UTF-16,
 `unit/lsp_file_uri.c` the URIs, `unit/lsp_collect_errors.c` the collected errors
-and `unit/project.c` `projectFindRoot`.
+and `unit/project.c` `projectFindRoot`. `unit/lsp.c` also covers a definition in
+a library and in the stdlib, with a cache folder of its own, and
+`unit/lsp_stdlib_cache.c` covers where the cache file goes.
 
 #### Part 7: Suggested order
 
@@ -446,9 +515,23 @@ and `unit/project.c` `projectFindRoot`.
 4. Diagnostics ([Part 3]), with exact ranges from the spans of the
    [Tooling Data Proposal]. Done.
 5. The VS Code client ([Part 5]). Done. At this point the server is useful.
-6. A library file checked with the libraries before it ([Part 3]).
-7. Checking only the newest text when several changes are waiting.
-8. Hover and go to definition once the [Type Info Proposal] is done.
+6. Hover and go to definition ([Part 4]), once the [Type Info Proposal] had its
+   tables. Done.
+7. A library file checked with the libraries before it ([Part 3]). Not built.
+8. Checking only the newest text when several changes are waiting. Not built.
+   Each change runs a full check, so a burst of changes costs one check each.
+9. Checking again only the open documents of the same project. Not built. Today
+   every change checks every open document, which is 3 ms with one document, 16
+   ms with five, and 67 ms with twenty ([Appendix B]).
+10. Native hover in one place ([Q-native-hover]). Done.
+11. A tooling page in the book that covers the VS Code extension and the
+    setup for Neovim, Helix and Zed ([Part 5]). Not written.
+12. Closing the gaps in [Type Info Proposal] Part 9, with a hover and a go to
+    definition test where an editor would show each one.
+13. Find references and document symbols, which read the same tables. Not
+    started.
+14. Completion, after [Type Info Proposal] Part 8 lets the checker run on a file
+    that does not parse. Not started.
 
 ## Impacts
 
@@ -469,15 +552,17 @@ and `unit/project.c` `projectFindRoot`.
 
 ### Related Proposals
 
-- [Type Info Proposal] — needed for hover and go to definition ([Part 4]). Not
-  needed for diagnostics.
+- [Type Info Proposal] — the tables hover and go to definition read ([Part 4]).
+  Not needed for diagnostics. Its Part 8 (keep going past a parse error) and Part
+  9 (gaps) are not built, and the server answers `null` where they would help.
 - [Tooling Data Proposal] — its spans give every error and every entry an exact
   range, and they are built. The server turns its byte columns into UTF-16
   positions ([Part 3]).
 - [Embedded Library Proposal] — its Part 4 sends the error output through a
   hook. `SourceError` and its sink are that hook for source errors, and they are
   built. Its `FrontEnd` bundle (Part 2) would let the server keep a session per
-  document. That proposal is updated to say so.
+  document, which it does not need today because it checks again on every request.
+  That proposal is updated to say so.
 - [Top-Level Declarations Proposal] — its pass over the top level reports its
   errors through `SourceError` as well. That proposal is updated to say so.
 - [Debugger Proposal] — [Q-adapter] there asks whether the Debug Adapter
@@ -502,17 +587,26 @@ How do we know the implemented proposal works?
 #### E2E Tests
 
 Server tests are `tests/lsp/NAME.jsonl` files ([Part 6]), run with the
-snapshot runner. See `tests/README.md` in kirbylang. There are 46 of them. They
-cover the messages (`initialize_then_shutdown`, `initialize_twice`,
-`request_before_initialize`, `exit_without_shutdown`, `invalid_json`, and
-others), documents (`a_document_opened_twice_is_closed_by_one_close`,
+snapshot runner. See `tests/README.md` in kirbylang. There are 137 of them: 46 for the messages, documents and diagnostics, and 91
+for hover and go to definition. The first 46 cover the messages
+(`initialize_then_shutdown`, `initialize_twice`, `request_before_initialize`,
+`exit_without_shutdown`, `invalid_json`, and others), documents
+(`a_document_opened_twice_is_closed_by_one_close`,
 `a_change_of_an_unopened_document_publishes_nothing`), and diagnostics
 (`diagnostics_for_a_type_error`, `diagnostics_for_a_syntax_error`,
 `diagnostics_for_an_undefined_name`, `diagnostics_for_several_errors`,
 `diagnostics_for_an_error_over_several_lines`, `diagnostics_count_utf16_units`,
 `a_change_that_fixes_the_error_clears_the_diagnostics`,
 `closing_a_document_clears_its_diagnostics`,
-`a_change_checks_the_other_open_documents_too`).
+`a_change_checks_the_other_open_documents_too`). The 91 cover one request each:
+`hover_on_a_variable_use_shows_its_declaration`,
+`hover_on_a_method_call_names_its_type`,
+`hover_on_a_string_method_shows_its_owner`,
+`definition_of_a_method_call_is_the_method`,
+`definition_of_a_library_declaration_is_the_library_file`,
+`definition_of_a_shorthand_name_is_the_variable_and_the_field`,
+`definition_on_a_declaration_is_null`, and the null answers for a document that
+is not open and for a position past the end.
 
 These are still to write.
 
@@ -532,23 +626,6 @@ One diagnostic, `Already declared in this scope.`, on line 1, characters 7 to
 13. Only the compiler reports this error (`src/compiler.c`), so it proves the
 compiler runs.
 
-##### NEW: tests/lsp/hover_variable.jsonl
-
-A `didOpen` with `let a = 1;\nlet b = a + 2;`, then a hover at line 1,
-character 8.
-
-###### Expected Outcome
-
-A hover whose markdown is a `kirby` code block holding `a: i64`.
-
-##### NEW: tests/lsp/definition_local.jsonl
-
-The same document, then a definition request at line 1, character 8.
-
-###### Expected Outcome
-
-A location in `file:///test.krb`, line 0, characters 4 to 5.
-
 ##### NEW: tests/lsp/two_documents_hover.jsonl
 
 Two documents opened, each with a different error, then a hover in the first.
@@ -556,7 +633,18 @@ Two documents opened, each with a different error, then a hover in the first.
 ###### Expected Outcome
 
 Each document gets only its own diagnostic. The hover answer is right for the
-first document after the second was checked ([Part 4], one session at a time).
+first document after the second was checked, because each request checks the
+document it asks about again ([Part 4]).
+
+##### NEW: tests/lsp/hover_on_a_file_that_does_not_parse.jsonl
+
+A `didOpen` with a file that has a parse error, then a hover on a name that is
+declared before the error.
+
+###### Expected Outcome
+
+The parse error is published and the hover answers `null`. When [Type Info
+Proposal] Part 8 is built, the answer is the name's type.
 
 #### Unit Tests
 
@@ -642,30 +730,37 @@ error means no type errors and no type tables at all.
 #### Answer
 
 (c). The tables come from the file as it is, holes included, so hover and go to
-definition work while the file is broken. It is built as Part 8 of the [Type
-Info Proposal], after its tables and before hover ships.
+definition work while the file is broken. It is Part 8 of the [Type Info
+Proposal], which is not built. Until it is, both answer `null` while the file
+does not parse.
 
 ### **Q:** Where do hovers for natives come from?
 
 <!-- [Q-native-hover]: #q-where-do-hovers-for-natives-come-from -->
 
-**Status:** Open
+**Status:** Answered
 
-The extension has 91 hand-written markdown files: 81 for natives, two for
+The extension had 91 hand-written markdown files: 81 for natives, two for
 `Option` and `Result`, and eight for keywords such as `as` and `match`. The
 server knows each native's type from its `native fun` line in
 `stdlib/stdlib.krb`. The four print natives have no declaration ([Type Info
-Proposal]). Each native's file also starts with a copy of its signature, which
+Proposal]). Each native's file also started with a copy of its signature, which
 can drift from the stdlib's. A keyword has no declaration, so only the
 markdown can say what it is.
 
-- **(a) Keep both for now** (proposed). The server shows the type and the
-  extension shows the markdown. Whether VS Code shows the two together well
-  should be tried before this is settled.
+- **(a) Keep both.** The server shows the type and the extension shows the
+  markdown.
 - **(b) Move the markdown into `krb`.** One place, and every editor gets it. The
-  files would be built into the binary, as the stdlib is.
+  files are built into the binary, as the stdlib is.
 - **(c) The server reads `vsc/hovers/`.** It would depend on where the
-  extension is installed.
+  extension is installed, and an editor other than VS Code has no such folder.
+
+#### Answer
+
+(b). The files moved to `docs/hovers/` and are built into `krb`
+(`scripts/generate_hovers_c.sh`). The signature was removed from each native's
+file, since the server shows the declaration. The extension's own hover provider
+was removed in the same change. How the server uses the text is in [Part 4].
 
 ### **Q:** Where does go to definition go for a stdlib declaration?
 
@@ -684,8 +779,14 @@ installed `krb` may have no `stdlib.krb` file next to it.
 
 #### Answer
 
-(b). The server writes the stdlib to a file in a cache folder, and the file name
-includes the `krb` version, so two versions never share one file. A stdlib
+(b). Built. The server writes the stdlib to a file in a cache folder, and the
+file name includes the `krb` version (`stdlib-<version>.krb`), so two versions
+never share one file. The folder is the first of these that is set:
+`KRB_LSP_CACHE_DIR`, `$XDG_CACHE_HOME/kirby`, then `~/Library/Caches/kirby` on
+macOS or `~/.cache/kirby` elsewhere. Missing folders are made, a file that
+already holds the same text is left alone, and a file that holds other text is
+replaced. If the file cannot be written, the answer is `null` and hover still
+works. A stdlib
 declaration is answered with that file and the span from the tables. The session's
 table of source names ([Q-units] in the [Type Info Proposal]) names the stdlib so
 the server knows a span is in it.

@@ -92,8 +92,8 @@ This proposal exists to close that gap, but most of _how_ is still open.
   chose one id per file, unique for the whole session), and
   turns on whether a module is a file or a name ([Q-naming]).
 - **Editors.** The [Type Info Proposal] records where each name is declared, for
-  go to definition, for one program and the stdlib. For a use of a name from
-  another module to point at its declaration, the module interface would need
+  go to definition, for one program, the project's libraries and the stdlib. For a
+  use of a name from another module to point at its declaration, the module interface would need
   the place of each public declaration: its file and span. Until then the
   [Language Server Proposal] checks each open file on its own, with the
   project's libraries when it belongs to a project.

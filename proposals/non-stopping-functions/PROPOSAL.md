@@ -109,7 +109,7 @@ Not given a sibling, because the caller controls the argument and checks it with
 
 #### Part 5: Docs and tooling
 
-- The book, `docs/CHANGELOG.md` and the VS Code hovers.
+- The book, `docs/CHANGELOG.md` and the pages in `docs/hovers/`.
 
 ## Impacts
 
