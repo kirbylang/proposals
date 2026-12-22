@@ -586,7 +586,11 @@ Built. As built, beyond the table above:
   A use of `Tally` in `let visits: Tally = ...` points at `type Tally = Counter`,
   not at `Counter`, as Go's `go/types` records the identifier before it looks at
   what kind of object it found. The target inside the alias is a use of
-  `Counter`. `Self` records no use. It should record one ([Part 9]).
+  `Counter`.
+- **`Self` is a use of the struct or enum it stands for,** wherever it is
+  written: as a type, before `{` or `::`, before the `.` of a static call, in a
+  pattern and in an impl's trait arguments. In a trait and in an impl for a
+  built-in type, list, array or tuple it records nothing.
 - **Generic parameters are declarations.** `T` in `fun id[T]` is a
   `DEF_GENERIC_PARAM`, and each `T` written afterwards is a use of it. Their
   parent is the struct, enum, trait or alias that owns them, and none for a
@@ -609,7 +613,9 @@ Built. As built, beyond the table above:
 - **The stdlib's `native fun` lines are real declarations**, so `@max` and the
   other natives that have one point at the stdlib. `@print`, `@println`,
   `@eprint` and `@eprintln` still have none.
-- **`self` has no declaration** ([Part 9]).
+- **`self` in a method's parameter list is a parameter,** and each later `self`
+  is a use of it, also inside a closure. A method with no body, such as a
+  trait's signature, records none.
 
 #### Part 5: Printing the tables
 
@@ -760,36 +766,29 @@ they have something to say anyway:
 Not built. The tables are built, and these are the places where they say less
 than they should. Each is a gap in the checker's recording, so closing it also
 means a hover or go to definition test in the language server where an editor
-would show it. The design is decided for gap 2 only.
+would show it. No design is decided for them yet.
 
 1. **No test that every expression node has exactly one entry.** It needs an AST
    walker ([Part 3]).
-2. **`self` and `Self` are not recorded** (decided 2026-12-21).
-   - `self` in a method's parameter list should be recorded as a parameter, and
-     each later `self` as a use of it. The parser notes that `self` is there
-     (`hasSelf`) and drops its position, so it has to keep the position.
-   - `Self` should record a use of the struct or enum it stands for, so hover
-     shows it and go to definition jumps to it. Where it stands for no declared
-     type, as in a trait, it records nothing.
-3. **A number the checker rejects has no entry.** A literal rejected by
+2. **A number the checker rejects has no entry.** A literal rejected by
    `typchkApplyExpectedNumberTypeBecause` leaves no entry.
-4. **A declaration or use with no type is not printed or found.** A name
+3. **A declaration or use with no type is not printed or found.** A name
    whose type the checker did not find is skipped by `krb types` and by
    `typeInfoFindAt`.
-5. **A deduplicated expression can restore the wrong parent.** `typchkLeaveExpr`
+4. **A deduplicated expression can restore the wrong parent.** `typchkLeaveExpr`
    puts back the cursor from the entry's stored parent. An expression that is
    entered again under a different cursor could put back the wrong one.
-6. **Several impls of one generic trait record the use of the first match by
+5. **Several impls of one generic trait record the use of the first match by
    name.**
-7. **Hover between statements shows the type of the block.**
-8. **The `krb types` help line still says "Print the type of each expression".**
+6. **Hover between statements shows the type of the block.**
+7. **The `krb types` help line still says "Print the type of each expression".**
    It also prints declarations and uses, and changing the line changes the help
    snapshots.
-9. **Macros.** A generated span that shares a macro call's span would merge two
+8. **Macros.** A generated span that shares a macro call's span would merge two
    entries, so the key must include the origin once [Q-origin] in the [Macros
    Proposal] is decided.
-10. **The function's own declaration is recorded after its signature**, so a
-    function's generic parameters have no parent.
+9. **The function's own declaration is recorded after its signature**, so a
+   function's generic parameters have no parent.
 
 ### Existing Syntax Or Behavior
 

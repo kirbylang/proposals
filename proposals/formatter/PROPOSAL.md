@@ -459,12 +459,11 @@ The owner chose to give the formatter settings ([Q-options]). The first version
 has one, and the list is kept short on purpose. Layout (the indent, the braces,
 the spaces) is the [Style Guide Proposal] and is not a setting.
 
-Settings are read from the `[format]` table of `kirby.project.toml`. Today `krb`
-reads that file from the current folder only and never from a folder above it
-([Projects Proposal], [Q-root] there), so `krb format` run from the project root
-sees it, and one run from inside `tests/` does not. That changes when `krb`
-searches parent folders, as [Q-root] there decides. A run with no project file,
-and `--stdin` with none, use the defaults.
+Settings are read from the `[format]` table of `kirby.project.toml`. `krb` finds
+that file in the folder of the file it is given or a folder above it, and else
+from the current folder upward ([Projects Proposal], [Q-root] there), so
+`krb format` sees it from anywhere inside the project. A run with no project
+file, and `--stdin` with none, use the defaults.
 
 ```toml
 [format]

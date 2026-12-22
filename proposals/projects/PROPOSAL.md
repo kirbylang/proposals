@@ -42,23 +42,22 @@ Kirby has only the smallest concept of a project (see What Exists Today) and wit
 
 ## What Exists Today
 
-Checked at `a097505`:
+Checked at `a097505`, except the search for the project file, which is newer:
 
 - `krb init` writes `kirby.project.toml` in the current folder. It has two
   settings, both commented out until set: `bin`, the file `krb run` runs when
   it is given no path, and `examples`, the folder `krb example NAME` runs
   `NAME.krb` from (`examples` by default).
 - `krb config` prints the file, and `krb config KEY` prints one setting.
-- `krb` reads the file from the current folder only. It does not look in the
-  folders above it, and `krb run path/to/file.krb` does not read it at all.
-  It should look above ([Q-root]). The language server already does:
-  `projectFindRoot` in `src/project.c` finds the nearest folder at or above a
-  file that holds a `kirby.project.toml`, and the server uses it for every open
-  document.
+- `krb` finds the file from any folder inside a project. Given a file, it looks
+  in the file's folder and then each folder above it. Given none, or when none of
+  those has one, it looks in the current folder and each folder above it
+  ([Q-root]). The language server uses `projectFindRoot` in `src/project.c` the
+  same way for each open document.
 - The file is named `kirby.project.toml`, not the `kirby.toml` of the
   [Conventions] below, and there is no setting for a source folder.
 - The [Formatter Proposal] adds a `[format]` table for the style's settings, such as
-  `number_suffix`. Its lookup depends on [Q-root].
+  `number_suffix`. It is found as the rest of the file is ([Q-root]).
 
 ## Conventions
 
@@ -73,13 +72,14 @@ Checked at `a097505`:
 
 **Status:** Partly answered
 
-**Finding the root (answered 2026-12-21, not built).** `krb` should search for
+**Finding the root (answered 2026-12-21, built).** `krb` searches for
 `kirby.project.toml` as the language server does. A command given a file, such as
 `krb run -p path/to/file.krb`, searches the file's folder and then each folder
 above it. A command given no file, such as `krb run`, `krb config` or
-`krb example NAME`, searches from the current folder upward. Paths in the project
-file are relative to the folder it is in. This does not change which commands
-read the project file. `krb init` still writes in the current folder.
+`krb example NAME`, searches from the current folder upward, and so does a
+command whose file has no project above it. The nearest one is used, and paths
+in the project file are relative to the folder it is in. `krb init` still writes
+in the current folder.
 
 The rest is open. The [Tooling Data Proposal] plans for the source path
 recorded in compiled code to be relative to the project root in the long run
@@ -92,10 +92,10 @@ proposal does not give yet:
   (`src/main.krb` or `main.krb`)? Is it written with `/` on every system?
 - **Files or names.** Whether a module is a file or a name is [Q-naming] in the
   [Modules] proposal, and decides how much the path matters.
-- **Editors.** The [Language Server Proposal] finds the root of each open file
-  with `projectFindRoot`, which walks up from the file, and checks the file with
-  the project's libraries. `krb` does not do that yet, so until the answer above
-  is built the two can disagree about which project a file belongs to.
+- **Editors.** The [Language Server Proposal] and `krb` find the root of a file
+  the same way. They differ only for a file with no project above it: `krb` then
+  looks from the current folder, and the server uses the editor's workspace
+  folder.
 
 ## Glossary
 

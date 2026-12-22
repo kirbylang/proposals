@@ -153,8 +153,8 @@ Checked at `from_commit` (see [Appendix A]):
 1. **Hover and go to definition need a file that parses.** While the file does
    not parse, the server shows the parse error and answers `null` to both. The
    [Type Info Proposal] Part 8 changes that, and completion waits for it.
-2. **Every change is checked.** Each one checks every open document, and when
-   changes queue up, each is checked, not only the newest ([Part 7]).
+2. **A running check is not cancelled.** An edit that arrives during a check
+   waits for it to end, and then every open document is checked again.
 3. **No find references, document symbols or completion.** The type tables hold
    what the first two need ([Part 7]).
 4. **Support for other editors is not written down.** The server works with any
@@ -250,7 +250,7 @@ The rules around those messages:
 The function that does the work is `lspServeOn(in, out, fileSource)`. `krb`
 calls it with stdin, a protected copy of stdout and `diskFileSource`. The tests
 in `unit/lsp.c` call it with streams in memory and a folder that exists only in
-memory.
+memory. `lspServeInput` is the same with the messages and the waiting passed in.
 
 #### Part 2: Documents
 
@@ -304,8 +304,9 @@ a missing one.
 and the nearest one is the project root. The server uses that root to find the
 libraries, so it does not matter which folder the editor opened. When there is
 none, it uses the editor's workspace folder, taken from `workspaceFolders[0]` or
-else `rootUri`. `krb` itself still uses the current folder. It should search
-upward too ([Q-root] in the [Projects Proposal]).
+else `rootUri`. `krb` searches upward from the file in the same way, and uses
+the current folder where the server uses the workspace folder ([Q-root] in the
+[Projects Proposal]).
 
 **Which files get the libraries.** The libraries are loaded for the project's
 `bin` file and for each file directly in its examples folder. They are
@@ -318,15 +319,19 @@ editing a library can change the errors of the program that uses it. The
 document that changed is checked first. This stays: every open document is
 checked, not only the documents of the same project ([Q-recheck]).
 
-**When the check runs (not built).** Today each change is checked as soon as it
-is read. After an edit, the server should wait until 250 ms pass with no new
-edit, and then check once, with the newest text ([Q-debounce]). A hover or go to
-definition request does not wait. It is answered at once from the newest text.
-Opening or closing a document checks at once. A check that is still waiting
-runs before the server answers `shutdown`, and when the input ends.
+**When the check runs.** After an edit, the server waits until 250 ms pass with
+no new edit, and then checks once, with the newest text ([Q-debounce]). A hover
+or go to definition request does not wait and does not start the time again. It
+is answered at once from the newest text. Opening or closing a document checks at
+once. A check that is still waiting runs before the server answers `shutdown`,
+and when the input ends.
 
-The server reads one message at a time and blocks until it arrives, so it needs
-a way to wait for input with a time limit. How it does that is not designed.
+**How it waits.** A thread in `src/lsp_reader.c` reads and parses the messages
+and puts them in a queue. The main thread takes the next one, waiting at most
+until the check is due, and does all the checking, so the checker has one thread.
+The reading thread stops by itself after `exit`, because a read that is waiting
+for input cannot be interrupted. A check that is running is not cancelled by a
+new edit.
 
 **Where an error is.** `SourceError` counts lines from 0 and columns in bytes.
 LSP counts characters on a line in UTF-16 units ([Q-encoding]).
@@ -432,13 +437,14 @@ no description. When the word has a description:
 `unit/hover_docs.c` fails when a native that `stdlib/stdlib.krb` declares has no
 file, or a file names a native that does not exist.
 
-**`self` and `Self` (not built).** Hover on `self` should show `self: Till` and
-then the description, and go to definition should jump to the `self` in the
-method's parameter list. Hover on `Self` should show `struct Till` and then the
-description, and go to definition should jump to the struct. Where `Self` stands
-for no declared type, as in a trait, hover shows the description alone. See
-[Type Info Proposal] Part 9. Today hover on `self` shows only its type and the
-description, and hover on `Self` shows nothing.
+**`self` and `Self`.** Hover on `self` shows `self: Till` and then the
+description, and go to definition jumps to the `self` in the method's parameter
+list. Hover on `Self` shows `struct Till` or `enum Shape` and then the
+description, and go to definition jumps to the declaration. Both words are
+described by `docs/hovers/self.md`. `Self` stands for no struct or enum in a
+trait or in an impl for a built-in type, list, array or tuple. There hover shows
+the description alone, and go to definition answers `null`. See
+[Type Info Proposal] Part 4.
 
 **Go to definition** (`textDocument/definition`) finds the use that contains the
 offset (`typeInfoFindUsesAt`) and answers with the declaration's place. A
@@ -511,6 +517,10 @@ project file, libraries and several open documents. They cover a program checked
 with the libraries of its project, against the unsaved text of one, again when
 one of them changes or closes, with the folder opened being the `bin` folder, a
 folder around the project, or none, and with the nearest of two nested projects.
+For the pause after edits they call `lspServeInput` with an editor that says the
+time is up, so no test waits for real time. `unit/lsp_reader.c` covers the
+reading thread with a pipe: the time limit on a wait, a message that arrives in
+two parts, and the thread ending after `exit`.
 `unit/lsp_documents.c` covers the matching of paths through a symbolic link and
 `..` on real folders, `unit/lsp_text_range.c` the conversion to UTF-16,
 `unit/lsp_file_uri.c` the URIs, `unit/lsp_collect_errors.c` the collected errors
@@ -533,8 +543,7 @@ a library and in the stdlib, with a cache folder of its own, and
    tables. Done.
 7. A library file checked with the libraries before it ([Part 3]). Done.
 8. Waiting for a 250 ms pause after edits, then checking once ([Part 3],
-   [Q-debounce]). Not built. Today each change runs a full check, so a burst of
-   changes costs one check each.
+   [Q-debounce]). Done.
 9. Checking only the documents of the same project. Not planned: every open
    document is checked ([Q-recheck]).
 10. Native hover in one place ([Q-native-hover]). Done.
@@ -585,7 +594,7 @@ a library and in the stdlib, with a cache folder of its own, and
   so.
 - [Modules Proposal] and [Projects Proposal] — checking a program of several
   files waits for them. The server looks for the project root with
-  `projectFindRoot`, which walks up from the file. `krb` should do the same
+  `projectFindRoot`, which walks up from the file. `krb` does the same
   ([Q-root] there). Those proposals are updated to say so.
 - [Formatter Proposal] — adds `krb format` and `formatSource`, which this
   server can call for `textDocument/formatting`. Its VS Code provider runs
@@ -829,6 +838,15 @@ Read on 2026-12-21, not run: [clangd][debounce-clangd],
 After a pause of 250 ms (2026-12-21), the value Pyright uses
 (`_userActivityBackoffTimeInMs`).
 
+The input is read on a thread of its own (2026-12-21), which is how clangd
+([clangd][read-clangd]), rust-analyzer ([rust-analyzer][read-rust-analyzer]),
+gopls ([gopls][read-gopls]) and SourceKit-LSP ([SourceKit-LSP][read-sourcekit])
+keep reading apart from waiting. Pyright's Node library instead reads into its
+own buffer on the one thread and uses a timer ([Node][read-node]). Read on
+2026-12-21, not run. An own read buffer with `poll()` was the other choice for
+Kirby. Turning off the buffering of `stdio` and adding `poll()` was also
+considered, and none of the servers read does that.
+
 ### **Q:** Which documents are checked again after an edit?
 
 <!-- [Q-recheck]: #q-which-documents-are-checked-again-after-an-edit -->
@@ -931,6 +949,12 @@ These are both technical and non-technical terms used throughout the proposal.
 [debounce-sourcekit]: https://github.com/swiftlang/sourcekit-lsp/blob/ec580f05/Sources/SwiftLanguageService/SwiftLanguageService.swift#L682
 [debounce-pyright]: https://github.com/microsoft/pyright/blob/c952004f/packages/pyright-internal/src/analyzer/service.ts#L607
 [debounce-vscode]: https://github.com/microsoft/vscode/blob/a604a259/extensions/typescript-language-features/src/tsServer/bufferSyncSupport.ts#L784
+
+[read-clangd]: https://github.com/llvm/llvm-project/blob/64c41754/clang-tools-extra/clangd/TUScheduler.cpp#L825-L828
+[read-rust-analyzer]: https://github.com/rust-lang/rust-analyzer/blob/f7b00e72/lib/lsp-server/src/stdio.rs#L32-L50
+[read-gopls]: https://github.com/golang/tools/blob/28ded13a/internal/jsonrpc2/conn.go#L199-L207
+[read-sourcekit]: https://github.com/swiftlang/swift-tools-protocols/blob/43cb31f7/Sources/LanguageServerProtocolTransport/JSONRPCConnection.swift#L327-L330
+[read-node]: https://github.com/microsoft/vscode-languageserver-node/blob/8c3cad4a/jsonrpc/src/common/messageReader.ts#L214-L218
 
 [LSP 3.17]: https://microsoft.github.io/language-server-protocol/specifications/lsp/3.17/specification/
 [lsp-types Position]: https://hackage-origin.haskell.org/package/lsp-types-2.1.0.0/docs/src/Language.LSP.Protocol.Internal.Types.Position.html

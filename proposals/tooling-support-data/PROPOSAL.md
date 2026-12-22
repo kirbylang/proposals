@@ -639,8 +639,8 @@ not need that path to know it is library code ([Q-library] there). `<repl>` and
 
 **Long term: (c), relative to the project root.** Such a path reads the same on
 every machine, which (a) and (b) do not, so it is also the answer for a module
-shipped as compiled code. It waits for the [Projects Proposal], which does not
-yet say how a root is found ([Q-root] there). Moving to it should not mean
+shipped as compiled code. It waits for the [Projects Proposal], which says how a
+root is found but not yet how a path is written from it ([Q-root] there). Moving to it should not mean
 redoing anything else. The path is written in one place, where `runFile` passes
 the source name. The adapter is the only reader that has to change, by turning
 the path from VS Code into the recorded form before it sends a breakpoint. The
