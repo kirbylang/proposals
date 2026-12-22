@@ -383,7 +383,7 @@ snapshots cover which place an error names.
   a start line and a span, which matter there. That proposal is updated to say so.
 - [Projects Proposal] — a project root is the base the recorded source path is
   meant to be relative to in the long run ([Q-paths]). That proposal does not
-  say yet how a root is found, which is now a question there ([Q-root]). That
+  say yet how a path is recorded from the root ([Q-root] there). That
   proposal is updated to say so.
 - [Top-Level Declarations Proposal] — also added a parameter to `compileSource`:
   the kind of source (entry file, library file, or snippet). It is separate from

@@ -586,7 +586,7 @@ Built. As built, beyond the table above:
   A use of `Tally` in `let visits: Tally = ...` points at `type Tally = Counter`,
   not at `Counter`, as Go's `go/types` records the identifier before it looks at
   what kind of object it found. The target inside the alias is a use of
-  `Counter`. `Self` records no use.
+  `Counter`. `Self` records no use. It should record one ([Part 9]).
 - **Generic parameters are declarations.** `T` in `fun id[T]` is a
   `DEF_GENERIC_PARAM`, and each `T` written afterwards is a use of it. Their
   parent is the struct, enum, trait or alias that owns them, and none for a
@@ -760,12 +760,17 @@ they have something to say anyway:
 Not built. The tables are built, and these are the places where they say less
 than they should. Each is a gap in the checker's recording, so closing it also
 means a hover or go to definition test in the language server where an editor
-would show it. The design for each is not decided.
+would show it. The design is decided for gap 2 only.
 
 1. **No test that every expression node has exactly one entry.** It needs an AST
    walker ([Part 3]).
-2. **`self` has no declaration.** Hover on `self` shows only its type, and go to
-   definition has nowhere to go.
+2. **`self` and `Self` are not recorded** (decided 2026-12-21).
+   - `self` in a method's parameter list should be recorded as a parameter, and
+     each later `self` as a use of it. The parser notes that `self` is there
+     (`hasSelf`) and drops its position, so it has to keep the position.
+   - `Self` should record a use of the struct or enum it stands for, so hover
+     shows it and go to definition jumps to it. Where it stands for no declared
+     type, as in a trait, it records nothing.
 3. **A number the checker rejects has no entry.** A literal rejected by
    `typchkApplyExpectedNumberTypeBecause` leaves no entry.
 4. **A declaration or use with no type is not printed or found.** A name

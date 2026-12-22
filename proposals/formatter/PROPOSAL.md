@@ -462,7 +462,8 @@ the spaces) is the [Style Guide Proposal] and is not a setting.
 Settings are read from the `[format]` table of `kirby.project.toml`. Today `krb`
 reads that file from the current folder only and never from a folder above it
 ([Projects Proposal], [Q-root] there), so `krb format` run from the project root
-sees it, and one run from inside `tests/` does not. A run with no project file,
+sees it, and one run from inside `tests/` does not. That changes when `krb`
+searches parent folders, as [Q-root] there decides. A run with no project file,
 and `--stdin` with none, use the defaults.
 
 ```toml

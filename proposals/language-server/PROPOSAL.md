@@ -153,15 +153,11 @@ Checked at `from_commit` (see [Appendix A]):
 1. **Hover and go to definition need a file that parses.** While the file does
    not parse, the server shows the parse error and answers `null` to both. The
    [Type Info Proposal] Part 8 changes that, and completion waits for it.
-2. **A library file is checked alone.** Opening a library of a project checks it
-   without the libraries listed before it, so a name from one of them is
-   reported as undefined ([Part 3]).
-3. **Every change checks every open document again.** The re-check is not
-   limited to the documents of one project, and when changes queue up, each is
-   checked, not only the newest ([Part 7]).
-4. **No find references, document symbols or completion.** The type tables hold
+2. **Every change is checked.** Each one checks every open document, and when
+   changes queue up, each is checked, not only the newest ([Part 7]).
+3. **No find references, document symbols or completion.** The type tables hold
    what the first two need ([Part 7]).
-5. **Support for other editors is not written down.** The server works with any
+4. **Support for other editors is not written down.** The server works with any
    client that speaks LSP, and the book has no page that shows how.
 
 ## Proposed Changes
@@ -308,8 +304,8 @@ a missing one.
 and the nearest one is the project root. The server uses that root to find the
 libraries, so it does not matter which folder the editor opened. When there is
 none, it uses the editor's workspace folder, taken from `workspaceFolders[0]` or
-else `rootUri`. `krb` itself still uses the current folder ([Q-root] in the
-[Projects Proposal]).
+else `rootUri`. `krb` itself still uses the current folder. It should search
+upward too ([Q-root] in the [Projects Proposal]).
 
 **Which files get the libraries.** The libraries are loaded for the project's
 `bin` file and for each file directly in its examples folder. They are
@@ -319,7 +315,18 @@ that is not saved yet still matches. Any other file is checked on its own.
 **After every change, all open documents are checked again.** A document is
 checked with the text of the others, such as the libraries of its project, so
 editing a library can change the errors of the program that uses it. The
-document that changed is checked first.
+document that changed is checked first. This stays: every open document is
+checked, not only the documents of the same project ([Q-recheck]).
+
+**When the check runs (not built).** Today each change is checked as soon as it
+is read. After an edit, the server should wait until 250 ms pass with no new
+edit, and then check once, with the newest text ([Q-debounce]). A hover or go to
+definition request does not wait. It is answered at once from the newest text.
+Opening or closing a document checks at once. A check that is still waiting
+runs before the server answers `shutdown`, and when the input ends.
+
+The server reads one message at a time and blocks until it arrives, so it needs
+a way to wait for input with a time limit. How it does that is not designed.
 
 **Where an error is.** `SourceError` counts lines from 0 and columns in bytes.
 LSP counts characters on a line in UTF-16 units ([Q-encoding]).
@@ -344,15 +351,14 @@ a check of another document, because that check and the library's own check
 would overwrite each other. Libraries are loaded in order and loading stops at
 the first one that fails, so only that library's errors are shown.
 
-**Library files.** A library of the project is checked on its own, without the
-libraries listed before it, so a name from one of them is reported as
-undefined. `krb compile path/to/library.krb` shows the same errors, and
-`krb compile -p` on it fails with "Already declared". A library should get the
-libraries listed before it, and be compiled under its own prefix, the way the
-project's programs are, in `krb compile` and the server alike. A library that
-uses a name from a library listed after it still gets "declared by a later file.
-List that file first." The other files of the project stay checked on their own
-unless `-p` is given.
+**Library files.** A library of the project is checked with the libraries
+listed before it and compiled under its own prefix, the way the project's
+programs are, in `krb compile` and the server alike. A library that uses a name
+from a library listed after it gets "declared by a later file. List that file
+first." The libraries after it are only read for the names they declare, so one
+that does not parse does not stop the check, and its errors are not reported
+there. The other files of the project stay checked on their own unless `-p` is
+given.
 
 **Publishing.** The server sends `textDocument/publishDiagnostics` with the
 document's `uri`, its `version`, and every error for it, all with severity Error
@@ -425,6 +431,14 @@ no description. When the word has a description:
 
 `unit/hover_docs.c` fails when a native that `stdlib/stdlib.krb` declares has no
 file, or a file names a native that does not exist.
+
+**`self` and `Self` (not built).** Hover on `self` should show `self: Till` and
+then the description, and go to definition should jump to the `self` in the
+method's parameter list. Hover on `Self` should show `struct Till` and then the
+description, and go to definition should jump to the struct. Where `Self` stands
+for no declared type, as in a trait, hover shows the description alone. See
+[Type Info Proposal] Part 9. Today hover on `self` shows only its type and the
+description, and hover on `Self` shows nothing.
 
 **Go to definition** (`textDocument/definition`) finds the use that contains the
 offset (`typeInfoFindUsesAt`) and answers with the declaration's place. A
@@ -517,12 +531,12 @@ a library and in the stdlib, with a cache folder of its own, and
 5. The VS Code client ([Part 5]). Done. At this point the server is useful.
 6. Hover and go to definition ([Part 4]), once the [Type Info Proposal] had its
    tables. Done.
-7. A library file checked with the libraries before it ([Part 3]). Not built.
-8. Checking only the newest text when several changes are waiting. Not built.
-   Each change runs a full check, so a burst of changes costs one check each.
-9. Checking again only the open documents of the same project. Not built. Today
-   every change checks every open document, which is 3 ms with one document, 16
-   ms with five, and 67 ms with twenty ([Appendix B]).
+7. A library file checked with the libraries before it ([Part 3]). Done.
+8. Waiting for a 250 ms pause after edits, then checking once ([Part 3],
+   [Q-debounce]). Not built. Today each change runs a full check, so a burst of
+   changes costs one check each.
+9. Checking only the documents of the same project. Not planned: every open
+   document is checked ([Q-recheck]).
 10. Native hover in one place ([Q-native-hover]). Done.
 11. A tooling page in the book that covers the VS Code extension and the
     setup for Neovim, Helix and Zed ([Part 5]). Not written.
@@ -545,8 +559,8 @@ a library and in the stdlib, with a cache folder of its own, and
 - **`compileSource`** moved out of `src/main.c` to `src/compile_source.c`, and
   `checkProgram` is in `src/check_program.c`, so the server and `krb compile`
   both call them.
-- **`krb compile`** uses `checkProgram`, and a library file should get the
-  libraries before it ([Part 3]).
+- **`krb compile`** uses `checkProgram`, and a library file gets the libraries
+  before it ([Part 3]).
 - **cJSON** is in `lib/cjson/` ([Q-json]).
 - **`vsc/`** has a dependency, `vscode-languageclient`.
 
@@ -571,8 +585,8 @@ a library and in the stdlib, with a cache folder of its own, and
   so.
 - [Modules Proposal] and [Projects Proposal] — checking a program of several
   files waits for them. The server looks for the project root with
-  `projectFindRoot`, which walks up from the file. Whether `krb` does the same is
-  [Q-root] there. Those proposals are updated to say so.
+  `projectFindRoot`, which walks up from the file. `krb` should do the same
+  ([Q-root] there). Those proposals are updated to say so.
 - [Formatter Proposal] — adds `krb format` and `formatSource`, which this
   server can call for `textDocument/formatting`. Its VS Code provider runs
   `krb format --stdin` until then, and is removed once the server formats. Both
@@ -648,14 +662,16 @@ Proposal] Part 8 is built, the answer is the name's type.
 
 #### Unit Tests
 
-A library file is checked with the libraries before it. In `unit/check_program.c`,
-with a project of two libraries, `till.krb` and then `stock.krb`:
+For the pause ([Part 3]), with a delay the test can set: several edits that are
+all waiting publish diagnostics once, for the last text; a hover sent during the
+pause is answered before the diagnostics; a waiting check runs before the answer
+to `shutdown`. The existing `tests/lsp/` snapshots that send several edits are
+expected to change.
 
-- `stock.krb` is checked with `till.krb`, and a prefix of `till.krb` works in it.
-- `till.krb` using a name from `stock.krb` reports one error, "declared by a
-  later file. List that file first.", with no `Could not load` line after it.
-- A library is compiled under its own prefix.
-- A file that is not a program or a library of the project is checked on its own.
+`unit/check_program.c` covers that a library file is checked with the libraries
+before it and under its own prefix, that a name from a later library is one
+error, that a later library that does not parse is not reported, and that a file
+outside `libs` is checked on its own.
 
 ## Questions
 
@@ -791,6 +807,45 @@ declaration is answered with that file and the span from the tables. The session
 table of source names ([Q-units] in the [Type Info Proposal]) names the stdlib so
 the server knows a span is in it.
 
+### **Q:** When does the server check after an edit?
+
+<!-- [Q-debounce]: #q-when-does-the-server-check-after-an-edit -->
+
+**Status:** Answered
+
+clangd, gopls, SourceKit-LSP, Pyright and VS Code's TypeScript support drop or
+cancel a check that a later edit replaces, and most also wait before checking.
+Read on 2026-12-21, not run: [clangd][debounce-clangd],
+[gopls][debounce-gopls], [SourceKit-LSP][debounce-sourcekit],
+[Pyright][debounce-pyright], [VS Code][debounce-vscode].
+
+- **After a short pause.** Fewer checks, and fewer errors for code that is still
+  being typed (expected, not measured). Errors appear later.
+- **As soon as no edit is waiting.** No delay.
+- **The edited document at once, the others after a pause**, much as gopls does.
+
+#### Answer
+
+After a pause of 250 ms (2026-12-21), the value Pyright uses
+(`_userActivityBackoffTimeInMs`).
+
+### **Q:** Which documents are checked again after an edit?
+
+<!-- [Q-recheck]: #q-which-documents-are-checked-again-after-an-edit -->
+
+**Status:** Answered
+
+- **Every document that loads the edited file**, including one in another
+  project whose `libs` lists it. Pyright does this with its imports.
+- **Every open document**, as today. rust-analyzer and VS Code's TypeScript
+  support check every open file of the user's code.
+- **The edited document, and all of them on save**, as clangd does.
+
+#### Answer
+
+Every open document (2026-12-21). This replaces the earlier plan to check only
+the documents of the same project.
+
 ## Glossary
 
 These are both technical and non-technical terms used throughout the proposal.
@@ -865,9 +920,17 @@ These are both technical and non-technical terms used throughout the proposal.
 [Q-partial]: ../type-info/PROPOSAL.md#q-does-the-checker-keep-going-past-a-parse-error
 [Q-units]: ../type-info/PROPOSAL.md#q-how-does-a-place-say-which-unit-it-is-in
 [Q-adapter]: ../debugger/PROPOSAL.md#q-where-does-the-debug-adapter-protocol-live
+[Q-debounce]: #q-when-does-the-server-check-after-an-edit
+[Q-recheck]: #q-which-documents-are-checked-again-after-an-edit
 [Q-root]: ../projects/PROPOSAL.md#q-how-is-the-project-root-found
 
 <!-- Outside references -->
+
+[debounce-clangd]: https://github.com/llvm/llvm-project/blob/05e51c98/clang-tools-extra/clangd/TUScheduler.cpp#L1506-L1523
+[debounce-gopls]: https://github.com/golang/tools/blob/28ded13a/gopls/internal/server/diagnostics.go#L225
+[debounce-sourcekit]: https://github.com/swiftlang/sourcekit-lsp/blob/ec580f05/Sources/SwiftLanguageService/SwiftLanguageService.swift#L682
+[debounce-pyright]: https://github.com/microsoft/pyright/blob/c952004f/packages/pyright-internal/src/analyzer/service.ts#L607
+[debounce-vscode]: https://github.com/microsoft/vscode/blob/a604a259/extensions/typescript-language-features/src/tsServer/bufferSyncSupport.ts#L784
 
 [LSP 3.17]: https://microsoft.github.io/language-server-protocol/specifications/lsp/3.17/specification/
 [lsp-types Position]: https://hackage-origin.haskell.org/package/lsp-types-2.1.0.0/docs/src/Language.LSP.Protocol.Internal.Types.Position.html
@@ -965,5 +1028,5 @@ not run under AddressSanitizer.
 The server checks every open document after each change ([Part 3]), so the time
 per change grows with the number of open documents. On one machine, one change
 took about 3 ms with one document open, about 16 ms with five, and about 67 ms
-with twenty. Checking only the documents of the same project, or skipping a
-check when a newer change is already waiting, would cut that.
+with twenty. Waiting for a pause in typing ([Q-debounce]) means a burst of
+changes pays this once.
