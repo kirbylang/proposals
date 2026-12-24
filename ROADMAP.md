@@ -261,12 +261,12 @@ Closed before this roadmap existed: [Additional Native Functions],
 
 Each proposal has a `category` in its frontmatter.
 
-| Category       | Meaning                                              | May need                  | Needed by                       |
-| -------------- | ---------------------------------------------------- | ------------------------- | ------------------------------- |
-| `epic`         | Must do. Large changes to the language or toolchain. | epics                     | anything                        |
-| `feature`      | Nice to have. Syntax and built-in types.             | epics, features           | features, tooling, experimental |
-| `tooling`      | Standalone tools around the language.                | anything but experimental | nothing                         |
-| `experimental` | Exploring an idea. Its effects stay inside it.       | anything but experimental | nothing                         |
+| Category       | Meaning                                                            | May need                  | Needed by                       |
+| -------------- | ------------------------------------------------------------------ | ------------------------- | ------------------------------- |
+| `epic`         | Rare. A massive idea that is split into smaller feature proposals. | epics                     | anything                        |
+| `feature`      | Any other change to the language or toolchain.                     | epics, features           | features, tooling, experimental |
+| `tooling`      | Standalone tools around the language.                              | anything but experimental | nothing                         |
+| `experimental` | Exploring an idea. Its effects stay inside it.                     | anything but experimental | nothing                         |
 
 A proposal that something else needs can't be `experimental`. If one becomes
 needed, it moves to another category first.
