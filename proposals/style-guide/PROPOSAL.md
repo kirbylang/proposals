@@ -18,6 +18,10 @@ named in [Goals and Non Goals].
 
 The title and the folder name are working titles.
 
+**Progress.** The naming rules are applied: [Part 1] (the rename) and [Part 3]
+(the tests that check names) are built, in kirbylang [PR #245]. [Part 2] (the
+layout) is not built. It is the [Formatter Proposal]'s work.
+
 ---
 
 ## How to read this document
@@ -53,26 +57,24 @@ defined in the [Glossary] below.
 
 ## Problem Statement
 
-### What Kirby has today
+### What Kirby had before this proposal
 
-Checked at `from_commit` (see [Appendix A]). The counts that mention "after the
-rename series" were taken after the four patches in [Part 1] were applied to
-that commit.
+Measured at `from_commit`, before the rename (see [Appendix A]). The counts that
+mention "after the rename" were taken with [Part 1] applied to that commit.
 
 - **No written standard.** `AGENTS.md` said only "Match the file" for Kirby code
-  and described functions in tests as `camelCase`. No proposal sets a rule for
-  names or layout.
+  and described functions in tests as `camelCase`. No proposal set a rule for
+  names or layout. `AGENTS.md` now has the naming rules.
 - **Names disagreed.** Of the 82 native functions, 53 had a capital letter in
   the name (`@strConcat`, `@parseInt`) and none had an underscore. The standard
   library had `toString`, `isEmpty` and `toList` next to `index_of`,
   `floor_div` and `get_year`. Tests and examples held 60 distinct camelCase
   names (`firstItem`, `makePair`) and many snake_case ones.
-- **Types already agree.** Every `struct`, `trait` and `enum` in the tests
-  starts with a capital letter, apart from tests that name a type in lower case
+- **Types already agreed.** Every `struct`, `trait` and `enum` in the tests
+  started with a capital letter, apart from tests that name a type in lower case
   on purpose to test shadowing.
 - **Layout disagrees.** Across the 1,982 `.krb` files (17,417 lines) in
-  `tests/`, `stdlib/`, `examples/` and `example_project/`, after the rename
-  series:
+  `tests/`, `stdlib/`, `examples/` and `example_project/`, after the rename:
 
   | What                                          | Count |
   | --------------------------------------------- | ----- |
@@ -91,14 +93,16 @@ that commit.
   library can use it. A top level `let` with a comptime value is the nearest
   thing to a constant.
 
-### What is missing
+### What was missing
 
-1. **A place to look.** A new function, a new native or a new proposal has no
-   rule to follow, so each one picks its own spelling.
+1. **A place to look.** A new function, a new native or a new proposal had no
+   rule to follow, so each one picked its own spelling.
 2. **A target for the formatter.** A formatter needs one answer for every layout
-   question, and it needs to know which answers can be changed.
+   question, and it needs to know which answers can be changed. This is the part
+   that is still missing in the implementation.
 3. **A reason to rename.** Without a standard, a rename of the native functions
-   has no stated goal, and the next native added could go back to camelCase.
+   had no stated goal, and the next native added could have gone back to
+   camelCase.
 
 ## Proposed Changes
 
@@ -278,18 +282,19 @@ that holds `12U8`. No separate lint is needed.
 
 <!-- [Part 1]: #part-1-the-baseline-rename -->
 
-Before the formatter exists, the existing code is brought in line with
-[Naming]. This is delivered to `kirbylang` as four patches, applied in this
-order, each built and tested on its own:
+**Built**, in kirbylang [PR #245].
 
-| Patch | What it does                                                                                                                          |
+The existing code was brought in line with [Naming] before the formatter exists,
+in four steps:
+
+| Step  | What it did                                                                                                                           |
 | ----- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| 1     | 53 native functions get snake_case names. A unit test checks every registered native name. The old names are removed                   |
-| 2     | `toString`, `isEmpty` and `toList` become `to_string`, `is_empty` and `to_list`, including `Display`'s method. A unit test checks stdlib `fun` names |
-| 3     | The other 62 names in tests, examples, the book and unit test sources. 2 example files and 35 test files are renamed to match         |
-| 4     | `AGENTS.md` and two skills describe the rules                                                                                          |
+| 1     | 53 native functions got snake_case names. A unit test checks every registered native name. The old names were removed                 |
+| 2     | `toString`, `isEmpty` and `toList` became `to_string`, `is_empty` and `to_list`, including `Display`'s method. A unit test checks stdlib `fun` names |
+| 3     | The other 62 names in tests, examples, the book and unit test sources. 2 example files and 35 test files were renamed to match       |
+| 4     | `AGENTS.md` and two skills describe the rules                                                                                         |
 
-The getter names such as `get_year` are not changed ([Q-word-choice]).
+The getter names such as `get_year` were not changed ([Q-word-choice]).
 
 #### Part 2: The formatter prints the layout
 
@@ -301,6 +306,8 @@ the only tool that changes layout. This proposal does not add code.
 #### Part 3: Checking names
 
 <!-- [Part 3]: #part-3-checking-names -->
+
+**Built**, in kirbylang [PR #245].
 
 Two unit tests keep the baseline from drifting:
 
@@ -316,11 +323,11 @@ be a rule in the [Linter Proposal], and no rule is proposed there yet.
 
 ### Existing Syntax Or Behavior
 
-- **No language change.** The rename patches change names in the implementation
+- **No language change.** The rename changed names in the implementation
   and its tests, not the syntax.
 - **Breaking for programs outside this repo.** A program that calls
-  `@strConcat` or `n.toString()` stops compiling. This was chosen ([Decisions]).
-- **`AGENTS.md`** gets a "Kirby Conventions" section.
+  `@strConcat` or `n.toString()` no longer compiles. This was chosen ([Decisions]).
+- **`AGENTS.md`** has a "Kirby Conventions" section.
 
 ### Related Proposals
 
@@ -331,17 +338,15 @@ be a rule in the [Linter Proposal], and no rule is proposed there yet.
 - [Linter Proposal] — the place for a check on user names, and for the check for
   a `var` that is never reassigned.
 - [Mut Proposal] — if `mut` is built, its spacing needs a row in [Layout].
-- [Strings Proposal], [String Encoding Proposal], [Collection Methods
-  Proposal], [Result Proposal], [Set Proposal] and others — their code samples
-  still use the old camelCase names. They are renamed in a follow up patch.
-  Closed proposals keep the names that were current when they were written.
+- Open proposals — the Kirby code samples in them use the new names. Closed
+  proposals keep the names that were current when they were written.
 - [Language Server Proposal] — its hover pages in `docs/hovers/` and the VS Code snippets use the renamed
   natives.
 
 ### Testing Plan
 
 The rules in this proposal are tested through the proposals that enforce them.
-The two unit tests in [Part 3] already exist in the rename patches. The layout
+The two unit tests in [Part 3] exist. The layout
 rules are tested by the formatter's `tests/format/` snapshots, and the number
 suffix rule by the tests listed in the [Formatter Proposal].
 
@@ -479,11 +484,6 @@ These are both technical and non-technical terms used throughout the proposal.
 [Trailing Commas Proposal]: ../trailing-commas/PROPOSAL.md
 [Linter Proposal]: ../linter/PROPOSAL.md
 [Mut Proposal]: ../mut/PROPOSAL.md
-[Strings Proposal]: ../strings/PROPOSAL.md
-[String Encoding Proposal]: ../string-encoding/PROPOSAL.md
-[Collection Methods Proposal]: ../collection-methods/PROPOSAL.md
-[Result Proposal]: ../result/PROPOSAL.md
-[Set Proposal]: ../set/PROPOSAL.md
 [Language Server Proposal]: ../language-server/PROPOSAL.md
 [Top-Level Declarations Proposal]: ../top-level-declarations/PROPOSAL.md
 
@@ -491,11 +491,12 @@ These are both technical and non-technical terms used throughout the proposal.
 
 [rust-naming]: https://rust-lang.github.io/api-guidelines/naming.html
 [rust-style]: https://doc.rust-lang.org/style-guide
+[PR #245]: https://github.com/kirbylang/kirbylang/pull/245
 
 ## Appendix A — Reproducing the baseline claims
 
-Run in `kirbylang` at `from_commit`. The counts in "after the rename series" were
-taken with the four patches of [Part 1] applied.
+Run in `kirbylang` at `from_commit`. The counts marked "after the rename" were
+taken with [Part 1] applied.
 
 **Native names.**
 
