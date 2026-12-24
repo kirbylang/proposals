@@ -205,6 +205,9 @@ or error message can then always turn "this happened in generated code" into
 "here is the source line responsible." How origin is chained through nested
 expansion is [Q-origin].
 
+The tables of the [Type Info Proposal] find an entry by its span. A generated
+span can share a macro call's span, so their key has to include the origin.
+
 Every `AstNode` already has a span, set by the parser, at 240 bytes a node. That
 does not include an origin. A field on every node adds 8 more, whether it is a
 4-byte index or a pointer. Whatever creates or rewrites syntax has to set spans
@@ -359,6 +362,7 @@ These are both technical and non technical terms used throughout the proposal.
 
 <!-- Proposals -->
 
+[Type Info Proposal]: ../type-info/PROPOSAL.md
 [Debugger Proposal]: ../debugger/PROPOSAL.md
 [Tooling Data Proposal]: ../tooling-support-data/PROPOSAL.md
 [Enums Proposal]: ../enums/PROPOSAL.md

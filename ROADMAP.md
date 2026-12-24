@@ -13,7 +13,7 @@ This is a high level view of the proposals and how they relate to each other.
 | 1     | [Projects]                                                                                 |                                                                   | Ready       | Design with modules ([module naming][Q-naming]). Multi-file projects wait for modules                                |
 | 2     | [Generic Types]: [Part 4: trait bounds][gt-4]                                              | generic-types: type parameters                                    | Done        | [PR #176]                                                                                                            |
 | 2     | [Macros], with [spans that survive generation][mc-8]                                       | tooling-data: spans                                               | Ready       | Macros need origins on spans. Builds on the comptime values of top-level-declarations ([Q-comptime])                 |
-| 2     | [Type Info]                                                                                | tooling-data: spans                                               | In progress | Parts 1 to 7 are built ([PR #310], [PR #312], [PR #314]) and most gaps are closed ([PR #319]): types, declarations, uses and patterns for tools, and `krb types`. A parser and checker that keep going past a parse error ([Part 8][ti-8]) are not built              |
+| 2     | [Type Info]                                                                                | tooling-data: spans                                               | Done        | [PR #310], [PR #312], [PR #314], [PR #319]. Keeping going past a parse error moved to [Error Recovery]                                                                                                                                                                |
 | 3     | [Generic Types]: [4.7: a primitive fills a bound][gt-4.7]                                  | generic-types: trait bounds; primitive-impls                      | Done        | [PR #262]. A number, string, bool, unit, list or array with an impl fills a bound. Generic code finds the method by name when it runs. [PR #265] gives lists and arrays `Display`, `Eq` and `Ord` |
 | 3     | [Generic Types]: [Part 5: monomorphization][gt-5]                                          | generic-types: type parameters, trait bounds; tooling-data: spans | Ready       | Each specialized copy keeps its source spans. Calls on primitives in generic code become direct ([4.7][gt-4.7])      |
 | 4     | [Modules]                                                                                  | generic-types: monomorphization; top-level-declarations           | Not started | Must ship generic bodies ([body form][Q-bodyform])                                                                   |
@@ -50,6 +50,7 @@ This is a high level view of the proposals and how they relate to each other.
 | 2     | [Scripts]                                                                 | top-level-declarations                                                                                   | Ready       | One name and one set of rules for REPL, `exec` and script file code                                                                                  |
 | 3     | [Generic Traits]                                                          | generic-types: type parameters, trait bounds                                                             | Done        | Parts 1 to 4: traits with their own type parameters, impls on generic types and several impls of one trait ([PR #270], [PR #271], [PR #272])         |
 | 3     | [Generic Trait Methods]                                                   | generic-types: type parameters, trait bounds                                                             | Ready       | Trait method signatures with type parameters, such as `fun sort[T: Ord](items: [T]): unit;`. Works in an `impl` today                                |
+| 3     | [Error Recovery]                                                          | type-info                                                                                                | Ready       | A broken file still gets type errors, hover and go to definition. Three parts                                                                        |
 | 3     | [Ranges]                                                                  | for-each: arrays; generic-types: type parameters, trait bounds                                           | Not started | `a..b`, `a..=b`, `Range[T]`. `Display` and `Eq` for it wait for [generic-traits][Generic Traits]                                                     |
 | 3     | [Enums]: [Part B: variants that carry values][en-b]                       | pattern-matching                                                                                         | Done        | [PR #254]                                                                                                                                            |
 | 3     | [Match Guards]                                                            | pattern-matching                                                                                         | Ready       | `n if (n < 0) => ...`. No new token. A guarded arm does not count toward handling every case                                                         |
@@ -102,7 +103,7 @@ needed, is not covered by a proposal yet. Settle it before T4 and T7.
 | ---- | --------------------------------------------------------------------------------------------------- | -------------------- |
 | T3   | [Formatter]: [Part 1: comments][fm-1], [Part 5: the check][fm-5]                                    |                      |
 | T4   | [Formatter]: [Part 3: the style][fm-3] onwards                                                      |                      |
-| T5   | [Type Info]                                                                                         |                      |
+| T5   | [Error Recovery]                                                                                    |                      |
 | T7   | [Macros], with [spans that survive generation][mc-8]                                                |                      |
 | T8   | [Linter]: the `var-never-reassigned` and `comma-after-rest` rules                                   |                      |
 
@@ -139,7 +140,7 @@ two parts. The dispatch question for tuples and tuple structs
 | [Embedded Library]: [Part 1: runtime without the compiler][el-1] to [Part 8: public header and library][el-8] |                                                              | Ready       |                                                                                                                       |
 | [Language Server]: [Part 1: messages][ls-1] to [Part 3: diagnostics][ls-3], [Part 5: VS Code][ls-5]           |                                                              | Done        | [PR #305], [PR #307], [PR #308], [PR #309]. A library file is checked with the libraries listed before it |
 | [Language Server]: [Part 4: hover and go to definition][ls-4]                                                 | **type-info**                                                | Done        | [PR #310], [PR #312], [PR #314]. Hover and go to definition work in the checked file, the project's libraries and the stdlib. They answer nothing while the file does not parse |
-| [Language Server]: [what is left of Part 7][ls-7]                                                             | **type-info**                                                | Not started | A tooling page in the book, find references, document symbols, and completion, which waits for [Type Info Part 8][ti-8] |
+| [Language Server]: [what is left of Part 7][ls-7]                                                             | **type-info**; error-recovery (completion)                   | Not started | A tooling page in the book, find references, document symbols, and completion, which waits for [Error Recovery] |
 | [Lua Transpiler]                                                                                              |                                                              | Ready       |                                                                                                                       |
 | [Debugger]                                                                                                    | **tooling-data: instruction origins to what reaches the VM** | Ready       |                                                                                                                       |
 | [Testing]                                                                                                     | **top-level-declarations**                                   | Ready       | Easier after embedded-library                                                                                         |
@@ -165,13 +166,14 @@ two parts. The dispatch question for tuples and tuple structs
 | [Projects]               | epic     | Not started |
 | [Tooling Data]           | epic     | Done        |
 | [Top-Level Declarations] | epic     | Done        |
-| [Type Info]              | epic     | In progress |
+| [Type Info]              | epic     | Done        |
 | [Array Length Value]     | feature  | Not started |
 | [Binding Patterns]       | feature  | Not started |
 | [Collection Methods]     | feature  | In progress |
 | [Default In Place]       | feature  | Not started |
 | [Destructuring]          | feature  | Done        |
 | [Enums]                  | feature  | Done        |
+| [Error Recovery]         | feature  | Not started |
 | [For-Each]               | feature  | Not started |
 | [From and Into]          | feature  | Not started |
 | [Iterator Trait]         | feature  | Not started |
@@ -326,6 +328,7 @@ proposal, and generic types doesn't reopen.
 [Destructuring]: ./proposals/destructuring/PROPOSAL.md
 [Embedded Library]: ./proposals/embedded-library/PROPOSAL.md
 [Enums]: ./proposals/enums/PROPOSAL.md
+[Error Recovery]: ./proposals/error-recovery/PROPOSAL.md
 [For-Each]: ./proposals/for-each/PROPOSAL.md
 [Iterator Trait]: ./proposals/iterator-trait/PROPOSAL.md
 [Formatter]: ./proposals/formatter/PROPOSAL.md
@@ -463,7 +466,6 @@ proposal, and generic types doesn't reopen.
 [ls-4]: ./proposals/language-server/PROPOSAL.md#part-4-hover-and-go-to-definition
 [ls-5]: ./proposals/language-server/PROPOSAL.md#part-5-the-vs-code-extension
 [ls-7]: ./proposals/language-server/PROPOSAL.md#part-7-suggested-order
-[ti-8]: ./proposals/type-info/PROPOSAL.md#part-8-keeping-going-past-a-parse-error
 [fm-1]: ./proposals/formatter/PROPOSAL.md#part-1-the-scanner-can-keep-comments
 [fm-3]: ./proposals/formatter/PROPOSAL.md#part-3-the-style
 [fm-5]: ./proposals/formatter/PROPOSAL.md#part-5-the-check

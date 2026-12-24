@@ -18,6 +18,7 @@
 - ✅ [enums](/proposals/enums/PROPOSAL.md)
 - ✅ [result](/proposals/result/PROPOSAL.md)
 - ✅ [tooling-support-data](/proposals/tooling-support-data/PROPOSAL.md)
+- ✅ [type-info](/proposals/type-info/PROPOSAL.md)
 
 ## Draft
 
@@ -29,7 +30,6 @@ Grouped by category. See the [roadmap](/ROADMAP.md) for what each category means
 - [macros](/proposals/macros/PROPOSAL.md)
 - [modules](/proposals/modules/PROPOSAL.md)
 - [projects](/proposals/projects/PROPOSAL.md)
-- [type-info](/proposals/type-info/PROPOSAL.md)
 
 ### Features
 
@@ -38,6 +38,7 @@ Grouped by category. See the [roadmap](/ROADMAP.md) for what each category means
 - [binding-patterns](/proposals/binding-patterns/PROPOSAL.md)
 - [collection-methods](/proposals/collection-methods/PROPOSAL.md)
 - [default-in-place](/proposals/default-in-place/PROPOSAL.md)
+- [error-recovery](/proposals/error-recovery/PROPOSAL.md)
 - [for-each](/proposals/for-each/PROPOSAL.md)
 - [from-into](/proposals/from-into/PROPOSAL.md)
 - [generic-trait-methods](/proposals/generic-trait-methods/PROPOSAL.md)

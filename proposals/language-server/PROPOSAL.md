@@ -152,7 +152,7 @@ Checked at `from_commit` (see [Appendix A]):
 
 1. **Hover and go to definition need a file that parses.** While the file does
    not parse, the server shows the parse error and answers `null` to both. The
-   [Type Info Proposal] Part 8 changes that, and completion waits for it.
+   [Error Recovery Proposal] changes that, and completion waits for it.
 2. **A running check is not cancelled.** An edit that arrives during a check
    waits for it to end, and then every open document is checked again.
 3. **No find references, document symbols or completion.** The type tables hold
@@ -543,8 +543,8 @@ a library and in the stdlib, with a cache folder of its own, and
     except the two that Part lists as open.
 13. Find references and document symbols, which read the same tables. Not
     started.
-14. Completion, after [Type Info Proposal] Part 8 lets the checker run on a file
-    that does not parse. Not started.
+14. Completion, after the [Error Recovery Proposal] lets the checker run on a
+    file that does not parse. Not started.
 
 ## Impacts
 
@@ -566,8 +566,9 @@ a library and in the stdlib, with a cache folder of its own, and
 ### Related Proposals
 
 - [Type Info Proposal] — the tables hover and go to definition read ([Part 4]).
-  Not needed for diagnostics. Its Part 8 (keep going past a parse error) is not
-  built, and the server answers `null` where it would help.
+  Not needed for diagnostics. Keeping going past a parse error is the
+  [Error Recovery Proposal]. Until it is built, the server answers `null` on a
+  broken file.
 - [Tooling Data Proposal] — its spans give every error and every entry an exact
   range, and they are built. The server turns its byte columns into UTF-16
   positions ([Part 3]).
@@ -656,8 +657,8 @@ declared before the error.
 
 ###### Expected Outcome
 
-The parse error is published and the hover answers `null`. When [Type Info
-Proposal] Part 8 is built, the answer is the name's type.
+The parse error is published and the hover answers `null`. When the [Error Recovery
+Proposal] is built, the answer is the name's type.
 
 #### Unit Tests
 
@@ -745,9 +746,9 @@ error means no type errors and no type tables at all.
 #### Answer
 
 (c). The tables come from the file as it is, holes included, so hover and go to
-definition work while the file is broken. It is Part 8 of the [Type Info
-Proposal], which is not built. Until it is, both answer `null` while the file
-does not parse.
+definition work while the file is broken. This is the
+[Error Recovery Proposal], which is not built. Until it is, both answer `null`
+while the file does not parse.
 
 ### **Q:** Where do hovers for natives come from?
 
@@ -895,7 +896,7 @@ These are both technical and non-technical terms used throughout the proposal.
 [What Kirby has today]: #what-kirby-has-today
 [Questions]: #questions
 [Related Proposals]: #related-proposals
-[Appendix A]: #appendix-a--reproducing-the-baseline-claims
+[Appendix A]: #appendix-a--reproducing-the-claims
 [Appendix B]: #appendix-b--measurements
 [Part 1]: #part-1-messages-in-and-out
 [Part 2]: #part-2-documents
@@ -915,6 +916,7 @@ These are both technical and non-technical terms used throughout the proposal.
 
 <!-- Related proposals -->
 
+[Error Recovery Proposal]: ../error-recovery/PROPOSAL.md
 [Type Info Proposal]: ../type-info/PROPOSAL.md
 [Tooling Data Proposal]: ../tooling-support-data/PROPOSAL.md
 [Macros Proposal]: ../macros/PROPOSAL.md
@@ -929,7 +931,7 @@ These are both technical and non-technical terms used throughout the proposal.
 <!-- Other proposals' questions -->
 
 [Q-partial]: ../type-info/PROPOSAL.md#q-does-the-checker-keep-going-past-a-parse-error
-[Q-units]: ../type-info/PROPOSAL.md#q-how-does-a-place-say-which-unit-it-is-in
+[Q-units]: ../type-info/PROPOSAL.md#q-how-does-a-place-say-which-file-it-is-in
 [Q-adapter]: ../debugger/PROPOSAL.md#q-where-does-the-debug-adapter-protocol-live
 [Q-debounce]: #q-when-does-the-server-check-after-an-edit
 [Q-recheck]: #q-which-documents-are-checked-again-after-an-edit

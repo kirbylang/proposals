@@ -1,5 +1,5 @@
 ---
-status: Draft
+status: Closed
 category: epic
 created: 2026-10-25
 from_commit: e812a39b
@@ -20,14 +20,11 @@ nodes. A caller that does not ask for the tables gets exactly what it gets
 today. The first reader is the [Language Server Proposal].
 
 Patterns get their own table, because a pattern has a type that is not an
-expression's type. The tables also have to work while the code does not parse,
-since that is most of the time in an editor, so the parser and checker learn to
-keep going past a parse error ([Part 8]).
+expression's type.
 
-Parts 1 to 7 are built and merged ([What is built]). The parser and checker
-keeping going past a parse error ([Part 8]) is not built. [Part 9] lists the
-gaps in what is recorded, most of which are closed. The
-choices that are still open are listed as [Questions].
+Parts 1 to 7 are built and merged ([What is built]). Keeping the parser and
+checker going past a parse error was Part 8, and is now the
+[Error Recovery Proposal]. What is left is listed in the [Outcome].
 
 ---
 
@@ -68,8 +65,8 @@ defined in the [Glossary] below.
 
 Parts 1 to 7 are built. The checker fills the four tables, `krb types` prints
 them, and the language server reads them for hover and go to definition
-([Language Server Proposal] Part 4). Part 8 is not built, and [Part 9] lists what
-the tables still miss.
+([Language Server Proposal] Part 4). Part 8 moved to the
+[Error Recovery Proposal], and [Part 9] lists what the tables still miss.
 
 | What                                                                 | Merged         |
 | -------------------------------------------------------------------- | -------------- |
@@ -267,8 +264,8 @@ The following is intentionally left out of scope for this proposal:
 
 - **The language server itself.** That is the [Language Server Proposal].
 - **Completion.** Completion after `p.` needs the type of `p` while the code
-  around it does not parse. [Part 8] makes that possible, and completion itself
-  is separate work.
+  around it does not parse. The [Error Recovery Proposal] makes that possible,
+  and completion itself is separate work.
 - **Types in the compiled output.** `CompiledUnit` stores no types, and that
   stays with the [Modules Proposal]'s interface.
 - **The compiler reading the tables.** `src/compiler.c` does not include
@@ -716,8 +713,6 @@ Not built:
   [Part 3] would check it for every use.
 - **Every parent is an enclosing row.** The unit test of [Part 3] would check that a row's
   span lies inside its parent's ([Q-parent-target]).
-- **Broken files.** Snapshot tests with a parse error in the middle, one per
-  recovery rule in [Part 8].
 
 #### Part 7: Suggested order
 
@@ -733,32 +728,16 @@ Not built:
 7. Traits, type aliases, generic parameters, and builtins.
 8. The stdlib's own rows ([Q-stdlib]).
 9. A parser and checker that keep going past a parse error ([Part 8]). It was
-   to come before hover shipped, because hover on a file that is mid-edit depends
-   on it. Hover shipped without it: on a file that does not parse, the server
-   shows the parse error and no hover. It is not built.
+   to come before hover shipped, and did not. It is now the
+   [Error Recovery Proposal].
 
-Steps 1 to 8 are built. Steps 3 to 8 needed spans, which exist. Step 9 is
-[Part 8], and it is what completion in the language server waits for.
+Steps 1 to 8 are built. Steps 3 to 8 needed spans, which exist.
 
 #### Part 8: Keeping going past a parse error
 
 <!-- [Part 8]: #part-8-keeping-going-past-a-parse-error -->
 
-Not built. While someone types, the file is usually not valid. Today one parse
-error means no tables at all ([Q-partial]). The parser and checker change so
-they have something to say anyway:
-
-- **The parser keeps what it can.** It already stops a broken statement and goes
-  on to the next one (`synchronize` in `src/parser.c`), and keeps a partial node
-  with a hole where the missing piece was. Today a declaration that follows a
-  broken one on the following line can be lost with it. The change is that a
-  declaration that is not part of the broken text is kept.
-- **A hole has no type.** The checker gives a hole no type, as rust-analyzer
-  gives a missing expression an error type, and does not report an error for it.
-  A use of a name whose declaration was lost reports nothing either, because the
-  error would not be real.
-- **Errors are the same as today.** The parse error is reported once. Type
-  errors from text that parsed are reported as they are today.
+Moved to the [Error Recovery Proposal].
 
 #### Part 9: Gaps in what is recorded
 
@@ -796,12 +775,13 @@ trait's method, although [Part 4] says a concrete type records the impl's method
   already has a `trait` field and is 24 bytes, and the index would make it 32.
   Worked out, not measured.
 - **The parser** takes a file id instead of setting 0 ([Q-units]). That is
-  built. Keeping declarations after a broken statement ([Part 8]) is not.
+  built.
 - **`krb`** gains one command, `krb types` ([Q-command]).
 - **Snapshots.** None change.
 
 ### Related Proposals
 
+- [Error Recovery Proposal] — depends on this one. It was [Part 8].
 - [Tooling Data Proposal] — depends on it. Every place in the tables is a span
   from its Parts 1 and 2. Its first version leaves out "a symbol index for go to
   definition and find references", and this proposal is that index. [Q-units]
@@ -870,22 +850,31 @@ line, where the program is written `$file`. A test that needs a project runs in
 
 The program in [Part 5] shows the output of one of them.
 
-##### NEW: tests/types/parse_error_keeps_later_declarations.krb
+## Outcome
 
-Not built, since it needs [Part 8].
+**Status:** Accepted
 
-```kirby
-let price = 1;
-let total = price +
-let discount = 3;
-let net = discount;
-```
+Parts 1 to 7 are built (kirbylang #310, #312, #314, #319).
 
-###### Expected Outcome
+Moved out:
 
-The parse error is printed once. `price` and `net` have `def` lines. The
-`discount` in `let net = discount;` is a use that points at `let discount`, and
-no error says `discount` is undefined. `total` has a `def` line with no type.
+- Part 8 is the [Error Recovery Proposal].
+- The entry key for a macro's generated span ([Part 9] gap 8) is noted in the
+  [Macros Proposal] Part 8.
+
+Accepted as built:
+
+- A rejected bare literal has no entry.
+- `Trait.method(value)` records the trait's method.
+
+Not done, and in no other proposal yet:
+
+- Hover between statements shows the type of the block ([Part 9] gap 6).
+- The tests that every use points at a declaration with the same name, and that
+  every parent encloses its row ([Part 6]).
+
+Names inside a struct literal of an unknown struct, or in an unknown field, are
+part of [Error Recovery Proposal] Part 3.
 
 ## Questions
 
@@ -913,7 +902,7 @@ no error says `discount` is undefined. `total` has a `def` line with no type.
 
 ### **Q:** How does a place say which file it is in?
 
-<!-- [Q-units]: #q-how-does-a-place-say-which-unit-it-is-in -->
+<!-- [Q-units]: #q-how-does-a-place-say-which-file-it-is-in -->
 
 **Status:** Answered
 
@@ -983,7 +972,7 @@ that moment is less useful.
 #### Answer
 
 (c). The parser keeps later declarations and leaves holes, and the checker treats
-a hole as unknown and reports nothing for it ([Part 8]). It was to be built after the
+a hole as unknown and reports nothing for it ([Error Recovery Proposal]). It was to be built after the
 tables and before hover shipped, and hover shipped first, so it is not built. The [Language Server Proposal] asks the same
 question from the other side ([Q-parse-errors] there).
 
@@ -1104,6 +1093,7 @@ These are both technical and non-technical terms used throughout the proposal.
 [Links]: #link-references
 [Glossary]: #glossary
 [Questions]: #questions
+[Outcome]: #outcome
 [Related Proposals]: #related-proposals
 [Testing Plan]: #testing-plan
 [Appendix A]: #appendix-a--reproducing-the-baseline-claims
@@ -1121,7 +1111,7 @@ These are both technical and non-technical terms used throughout the proposal.
 <!-- Questions -->
 
 [Q-shape]: #q-are-the-tables-separate-from-the-ast-or-fields-on-each-node
-[Q-units]: #q-how-does-a-place-say-which-unit-it-is-in
+[Q-units]: #q-how-does-a-place-say-which-file-it-is-in
 [Q-command]: #q-what-is-the-print-command-called-and-what-does-it-print
 [Q-partial]: #q-does-the-checker-keep-going-past-a-parse-error
 [Q-patterns]: #q-do-patterns-get-types
@@ -1133,6 +1123,7 @@ These are both technical and non-technical terms used throughout the proposal.
 
 [Tooling Data Proposal]: ../tooling-support-data/PROPOSAL.md
 [Span]: ../tooling-support-data/PROPOSAL.md#part-1--the-span
+[Error Recovery Proposal]: ../error-recovery/PROPOSAL.md
 [Language Server Proposal]: ../language-server/PROPOSAL.md
 [Generic Types Proposal]: ../generic-types/PROPOSAL.md
 [Trait Types Proposal]: ../trait-types/PROPOSAL.md
