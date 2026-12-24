@@ -2,7 +2,7 @@
 status: Draft
 category: epic
 created: 2026-10-25
-from_commit: 36f011b3
+from_commit: e812a39b
 ---
 
 # Proposal: Type And Definition Information For Tools
@@ -25,8 +25,8 @@ since that is most of the time in an editor, so the parser and checker learn to
 keep going past a parse error ([Part 8]).
 
 Parts 1 to 7 are built and merged ([What is built]). The parser and checker
-keeping going past a parse error ([Part 8]) is not, and neither are the gaps
-listed in [Part 9]. The title and the folder name are working titles. The
+keeping going past a parse error ([Part 8]) is not built. [Part 9] lists the
+gaps in what is recorded, most of which are closed. The
 choices that are still open are listed as [Questions].
 
 ---
@@ -76,6 +76,7 @@ the tables still miss.
 | One file id per source file, `SourceFileSet` ([Q-units])             | kirbylang #310 |
 | The tables, expression types, and the first declarations and uses     | kirbylang #312 |
 | Every other kind of declaration and use, the stdlib and the project's libraries, `krb types`, and the server's use of them | kirbylang #314 |
+| Most of the gaps in [Part 9]                                        | kirbylang #319 |
 
 Where the code differs from the text of the Parts below, the Part says "As
 built". The main differences:
@@ -525,11 +526,10 @@ in.
 Built, with `typchkInfer` as the wrapper above (`typchkEnterExpr`,
 `typchkLeaveExpr`, `typchkInferInner`).
 
-A unit test should make sure nothing is missed. It checks every program under
-`tests/run/` that has no error and walks its AST. Every expression node must
-have exactly one row with its span, and every pattern node exactly one row in
-`pats` ([Part 6]). It is not written, because it needs an AST walker
-([Part 9]).
+A unit test makes sure nothing is missed (`unit/type_info.c`). It walks the AST
+of the stdlib and of one program that uses most kinds of expression and pattern.
+Each must have an entry with its span. The exception is a name that stands for a
+type, as `Priced` does in `Priced.price(tea)`.
 
 #### Part 4: Recording declarations and uses
 
@@ -707,13 +707,14 @@ Built:
 - **Nothing changes without the tables.** `just test` passes with no snapshot
   updates at every step.
 
-Not built:
-
 - **Every expression and pattern has a row.** The unit test described in
   [Part 3].
-- **Every use points at a declaration with the same name.** The same unit test
-  checks it for every use.
-- **Every parent is an enclosing row.** The same unit test checks that a row's
+
+Not built:
+
+- **Every use points at a declaration with the same name.** The unit test of
+  [Part 3] would check it for every use.
+- **Every parent is an enclosing row.** The unit test of [Part 3] would check that a row's
   span lies inside its parent's ([Q-parent-target]).
 - **Broken files.** Snapshot tests with a parse error in the middle, one per
   recovery rule in [Part 8].
@@ -763,32 +764,27 @@ they have something to say anyway:
 
 <!-- [Part 9]: #part-9-gaps-in-what-is-recorded -->
 
-Not built. The tables are built, and these are the places where they say less
-than they should. Each is a gap in the checker's recording, so closing it also
-means a hover or go to definition test in the language server where an editor
-would show it. No design is decided for them yet.
+These are the places where the tables said less than they should. kirbylang #319
+closed most of them.
 
-1. **No test that every expression node has exactly one entry.** It needs an AST
-   walker ([Part 3]).
-2. **A number the checker rejects has no entry.** A literal rejected by
-   `typchkApplyExpectedNumberTypeBecause` leaves no entry.
-3. **A declaration or use with no type is not printed or found.** A name
-   whose type the checker did not find is skipped by `krb types` and by
-   `typeInfoFindAt`.
-4. **A deduplicated expression can restore the wrong parent.** `typchkLeaveExpr`
-   puts back the cursor from the entry's stored parent. An expression that is
-   entered again under a different cursor could put back the wrong one.
-5. **Several impls of one generic trait record the use of the first match by
-   name.**
-6. **Hover between statements shows the type of the block.**
-7. **The `krb types` help line still says "Print the type of each expression".**
-   It also prints declarations and uses, and changing the line changes the help
-   snapshots.
-8. **Macros.** A generated span that shares a macro call's span would merge two
-   entries, so the key must include the origin once [Q-origin] in the [Macros
-   Proposal] is decided.
-9. **The function's own declaration is recorded after its signature**, so a
-   function's generic parameters have no parent.
+| # | Gap                                                              | Now |
+| - | ---------------------------------------------------------------- | --- |
+| 1 | No test that every expression node has an entry                  | Closed. The unit test of [Part 3] |
+| 2 | A number the checker rejects has no entry                        | Names inside a rejected value, or in a call with the wrong number of arguments, are now recorded. A rejected bare literal, such as `let age: u8 = 300;`, still has no entry, on purpose |
+| 3 | A declaration or use with no type is not printed or found        | Closed. Go to definition works on it |
+| 4 | An expression checked twice can restore the wrong parent         | Closed |
+| 5 | Several impls of one generic trait record the first match by name | Closed. The method that was picked is recorded |
+| 6 | Hover between statements shows the type of the block             | Open. No design is decided |
+| 7 | The `krb types` help line says it prints only types              | Closed |
+| 8 | A generated span can share a macro call's span                   | Open. The key must include the origin once [Q-origin] in the [Macros Proposal] is decided |
+| 9 | A function's generic parameters have no parent                   | Closed |
+
+The same change also added entries for an `if` used as a statement, for the
+number under a minus sign, and for a tuple or `[]` passed to a generic function.
+
+Two places are still not recorded. A name inside a struct literal of an unknown
+struct, or inside an unknown field, has no use. `Trait.method(value)` records the
+trait's method, although [Part 4] says a concrete type records the impl's method.
 
 ### Existing Syntax Or Behavior
 
@@ -962,7 +958,7 @@ and `expr`, a use in another file names the file (`stdlib:` or the library's
 path), and a builtin type is `use builtin`. It prints the program's own entries
 only, and has no option for the stdlib's. A test that needs to see the stdlib's
 entries reads the tables through a `CheckedInfoReader` instead ([Part 6]). The
-help line still says "Print the type of each expression" ([Part 9]).
+help line says "Print the types, declarations and uses in a file".
 
 ### **Q:** Does the checker keep going past a parse error?
 

@@ -13,7 +13,7 @@ This is a high level view of the proposals and how they relate to each other.
 | 1     | [Projects]                                                                                 |                                                                   | Ready       | Design with modules ([module naming][Q-naming]). Multi-file projects wait for modules                                |
 | 2     | [Generic Types]: [Part 4: trait bounds][gt-4]                                              | generic-types: type parameters                                    | Done        | [PR #176]                                                                                                            |
 | 2     | [Macros], with [spans that survive generation][mc-8]                                       | tooling-data: spans                                               | Ready       | Macros need origins on spans. Builds on the comptime values of top-level-declarations ([Q-comptime])                 |
-| 2     | [Type Info]                                                                                | tooling-data: spans                                               | In progress | Parts 1 to 7 are built ([PR #310], [PR #312], [PR #314]): types, declarations, uses and patterns for tools, and `krb types`. A parser and checker that keep going past a parse error ([Part 8][ti-8]) and the gaps in what is recorded ([Part 9][ti-9]) are not built |
+| 2     | [Type Info]                                                                                | tooling-data: spans                                               | In progress | Parts 1 to 7 are built ([PR #310], [PR #312], [PR #314]) and most gaps are closed ([PR #319]): types, declarations, uses and patterns for tools, and `krb types`. A parser and checker that keep going past a parse error ([Part 8][ti-8]) are not built              |
 | 3     | [Generic Types]: [4.7: a primitive fills a bound][gt-4.7]                                  | generic-types: trait bounds; primitive-impls                      | Done        | [PR #262]. A number, string, bool, unit, list or array with an impl fills a bound. Generic code finds the method by name when it runs. [PR #265] gives lists and arrays `Display`, `Eq` and `Ord` |
 | 3     | [Generic Types]: [Part 5: monomorphization][gt-5]                                          | generic-types: type parameters, trait bounds; tooling-data: spans | Ready       | Each specialized copy keeps its source spans. Calls on primitives in generic code become direct ([4.7][gt-4.7])      |
 | 4     | [Modules]                                                                                  | generic-types: monomorphization; top-level-declarations           | Not started | Must ship generic bodies ([body form][Q-bodyform])                                                                   |
@@ -401,6 +401,7 @@ proposal, and generic types doesn't reopen.
 [PR #251]: https://github.com/kirbylang/kirbylang/pull/251
 [PR #253]: https://github.com/kirbylang/kirbylang/pull/253
 [PR #254]: https://github.com/kirbylang/kirbylang/pull/254
+[PR #319]: https://github.com/kirbylang/kirbylang/pull/319
 [PR #245]: https://github.com/kirbylang/kirbylang/pull/245
 [PR #261]: https://github.com/kirbylang/kirbylang/pull/261
 [PR #262]: https://github.com/kirbylang/kirbylang/pull/262
@@ -463,7 +464,6 @@ proposal, and generic types doesn't reopen.
 [ls-5]: ./proposals/language-server/PROPOSAL.md#part-5-the-vs-code-extension
 [ls-7]: ./proposals/language-server/PROPOSAL.md#part-7-suggested-order
 [ti-8]: ./proposals/type-info/PROPOSAL.md#part-8-keeping-going-past-a-parse-error
-[ti-9]: ./proposals/type-info/PROPOSAL.md#part-9-gaps-in-what-is-recorded
 [fm-1]: ./proposals/formatter/PROPOSAL.md#part-1-the-scanner-can-keep-comments
 [fm-3]: ./proposals/formatter/PROPOSAL.md#part-3-the-style
 [fm-5]: ./proposals/formatter/PROPOSAL.md#part-5-the-check

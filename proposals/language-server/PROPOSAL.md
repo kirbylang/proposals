@@ -2,7 +2,7 @@
 status: Draft
 category: tooling
 created: 2026-10-25
-from_commit: 36f011b3
+from_commit: e812a39b
 ---
 
 # Proposal: Language Server (`krb lsp`)
@@ -250,7 +250,7 @@ The rules around those messages:
 The function that does the work is `lspServeOn(in, out, fileSource)`. `krb`
 calls it with stdin, a protected copy of stdout and `diskFileSource`. The tests
 in `unit/lsp.c` call it with streams in memory and a folder that exists only in
-memory. `lspServeInput` is the same with the messages and the waiting passed in.
+memory.
 
 #### Part 2: Documents
 
@@ -319,19 +319,12 @@ editing a library can change the errors of the program that uses it. The
 document that changed is checked first. This stays: every open document is
 checked, not only the documents of the same project ([Q-recheck]).
 
-**When the check runs.** After an edit, the server waits until 250 ms pass with
-no new edit, and then checks once, with the newest text ([Q-debounce]). A hover
-or go to definition request does not wait and does not start the time again. It
-is answered at once from the newest text. Opening or closing a document checks at
-once. A check that is still waiting runs before the server answers `shutdown`,
-and when the input ends.
-
-**How it waits.** A thread in `src/lsp_reader.c` reads and parses the messages
-and puts them in a queue. The main thread takes the next one, waiting at most
-until the check is due, and does all the checking, so the checker has one thread.
-The reading thread stops by itself after `exit`, because a read that is waiting
-for input cannot be interrupted. A check that is running is not cancelled by a
-new edit.
+**When the check runs.** The server checks after every change, and before it
+reads the next message. A wait of 250 ms after the last edit is not built
+([Q-debounce]). VS Code's client library already holds back changes for 250 ms
+(`vscode-languageclient` 9.0.1, `client.js`, `_pendingChangeDelayer`). Other
+editors have not been checked. A check that is running is not cancelled by a new
+edit.
 
 **Where an error is.** `SourceError` counts lines from 0 and columns in bytes.
 LSP counts characters on a line in UTF-16 units ([Q-encoding]).
@@ -517,10 +510,6 @@ project file, libraries and several open documents. They cover a program checked
 with the libraries of its project, against the unsaved text of one, again when
 one of them changes or closes, with the folder opened being the `bin` folder, a
 folder around the project, or none, and with the nearest of two nested projects.
-For the pause after edits they call `lspServeInput` with an editor that says the
-time is up, so no test waits for real time. `unit/lsp_reader.c` covers the
-reading thread with a pipe: the time limit on a wait, a message that arrives in
-two parts, and the thread ending after `exit`.
 `unit/lsp_documents.c` covers the matching of paths through a symbolic link and
 `..` on real folders, `unit/lsp_text_range.c` the conversion to UTF-16,
 `unit/lsp_file_uri.c` the URIs, `unit/lsp_collect_errors.c` the collected errors
@@ -543,14 +532,15 @@ a library and in the stdlib, with a cache folder of its own, and
    tables. Done.
 7. A library file checked with the libraries before it ([Part 3]). Done.
 8. Waiting for a 250 ms pause after edits, then checking once ([Part 3],
-   [Q-debounce]). Done.
+   [Q-debounce]). Not built, and put off. The work is on the branch
+   `lsp-on-change-delay`, which is not merged.
 9. Checking only the documents of the same project. Not planned: every open
    document is checked ([Q-recheck]).
 10. Native hover in one place ([Q-native-hover]). Done.
 11. A tooling page in the book that covers the VS Code extension and the
     setup for Neovim, Helix and Zed ([Part 5]). Not written.
-12. Closing the gaps in [Type Info Proposal] Part 9, with a hover and a go to
-    definition test where an editor would show each one.
+12. Closing the gaps in [Type Info Proposal] Part 9. Done (kirbylang #319),
+    except the two that Part lists as open.
 13. Find references and document symbols, which read the same tables. Not
     started.
 14. Completion, after [Type Info Proposal] Part 8 lets the checker run on a file
@@ -576,8 +566,8 @@ a library and in the stdlib, with a cache folder of its own, and
 ### Related Proposals
 
 - [Type Info Proposal] — the tables hover and go to definition read ([Part 4]).
-  Not needed for diagnostics. Its Part 8 (keep going past a parse error) and Part
-  9 (gaps) are not built, and the server answers `null` where they would help.
+  Not needed for diagnostics. Its Part 8 (keep going past a parse error) is not
+  built, and the server answers `null` where it would help.
 - [Tooling Data Proposal] — its spans give every error and every entry an exact
   range, and they are built. The server turns its byte columns into UTF-16
   positions ([Part 3]).
@@ -671,11 +661,11 @@ Proposal] Part 8 is built, the answer is the name's type.
 
 #### Unit Tests
 
-For the pause ([Part 3]), with a delay the test can set: several edits that are
-all waiting publish diagnostics once, for the last text; a hover sent during the
-pause is answered before the diagnostics; a waiting check runs before the answer
-to `shutdown`. The existing `tests/lsp/` snapshots that send several edits are
-expected to change.
+For the wait after edits ([Part 3]), which is not built, with a delay the test
+can set: several edits that are all waiting publish diagnostics once, for the
+last text; a hover sent during the wait is answered before the diagnostics; a
+waiting check runs before the answer to `shutdown`. The existing `tests/lsp/`
+snapshots that send several edits are expected to change.
 
 `unit/check_program.c` covers that a library file is checked with the libraries
 before it and under its own prefix, that a name from a later library is one
@@ -834,6 +824,9 @@ Read on 2026-12-21, not run: [clangd][debounce-clangd],
 - **The edited document at once, the others after a pause**, much as gopls does.
 
 #### Answer
+
+Not built. It was put off on 2026-12-23. The decisions below are what to build
+if it is taken up again.
 
 After a pause of 250 ms (2026-12-21), the value Pyright uses
 (`_userActivityBackoffTimeInMs`).
@@ -1052,5 +1045,5 @@ not run under AddressSanitizer.
 The server checks every open document after each change ([Part 3]), so the time
 per change grows with the number of open documents. On one machine, one change
 took about 3 ms with one document open, about 16 ms with five, and about 67 ms
-with twenty. Waiting for a pause in typing ([Q-debounce]) means a burst of
-changes pays this once.
+with twenty. Waiting for a pause in typing ([Q-debounce]) would mean a
+burst of changes pays this once.
