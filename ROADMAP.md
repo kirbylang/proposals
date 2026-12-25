@@ -95,17 +95,37 @@ in any of them.
 | L7   | [Map], [Iterator Trait]                      | L3a, L6 |
 | L8   | [Set]                                        | L7 ([Map]) |
 
-**Tooling.** The language server and formatter, then macros. Whether spans on
-the AST are enough for the formatter and macros, or a concrete syntax tree is
-needed, is not covered by a proposal yet. Settle it before T4 and T7.
+**Tooling.** Editor support (IntelliSense) is the primary goal. Linting,
+formatting and debugging come next, all at the same level.
 
-| Step | Proposal                                                                                            | Needs                |
-| ---- | --------------------------------------------------------------------------------------------------- | -------------------- |
-| T3   | [Formatter]: [Part 1: comments][fm-1], [Part 5: the check][fm-5]                                    |                      |
-| T4   | [Formatter]: [Part 3: the style][fm-3] onwards                                                      |                      |
-| T5   | [Error Recovery]                                                                                    |                      |
-| T7   | [Macros], with [spans that survive generation][mc-8]                                                |                      |
-| T8   | [Linter]: the `var-never-reassigned` and `comma-after-rest` rules                                   |                      |
+First, editor support: completion (suggestions as you type), parameter hints,
+document symbols, find references and rename, on files that may not parse,
+then symbol search, file renames, refactorings and completion extras. Prefix
+rename and suggesting names from files that are not loaded wait for [Modules].
+Diagnostics, hover and go to definition are built.
+
+| Step | Proposal                         | Covers                                              | Needs |
+| ---- | -------------------------------- | --------------------------------------------------- | ----- |
+| T1   | [Error Recovery]                 | Types, hover and errors while a file does not parse |       |
+| T2   | [Code Navigation]                | Document symbols, find references, rename           |       |
+| T3   | [Completion]                     | Completion and parameter hints                      | T1    |
+| T4   | [Project Symbol Search]          | Jump to a declaration by name                       | T2    |
+| T5   | [Rename Files and Prefixes]      | Update the project file when a file is renamed      | T2    |
+| T6   | [Refactorings]                   | Extract and fill in                                 | T3    |
+| T7   | [Completion Extras]              | Order and templates                                 | T3    |
+
+T1 and T2 can be built at the same time. T4 to T7 follow them, in any order.
+
+Then linting, formatting and debugging, in any order. Whether spans on the AST
+are enough for the formatter, or a concrete syntax tree is needed, is not
+covered by a proposal yet. Settle it before T10.
+
+| Step | Proposal                                                          | Needs |
+| ---- | ----------------------------------------------------------------- | ----- |
+| T8   | [Linter]: the `var-never-reassigned` and `comma-after-rest` rules |       |
+| T9   | [Formatter]: [Part 1: comments][fm-1], [Part 5: the check][fm-5]  |       |
+| T10  | [Formatter]: [Part 3: the style][fm-3] onwards                    | T9    |
+| T11  | [Debugger]                                                        |       |
 
 **Modules.** Modules need monomorphization because they must ship generic
 bodies ([body form][Q-bodyform]). Collection Methods do not wait for it. The
@@ -129,7 +149,9 @@ Not in a track, and can be built any time their needs are done:
 [Comparison Type Inference], [Combined Type Arguments], [Never Variant Match],
 [Collection Variant Equality], [Native Enum Arguments], [Generic Supertraits],
 [Trait Parameter Bounds], [Repeated Trait Impls] and [From and Into]'s first
-two parts. The dispatch question for tuples and tuple structs
+two parts. [Macros], with [spans that survive generation][mc-8], is not in a
+track either. It has the same concrete syntax tree question as the formatter.
+The dispatch question for tuples and tuple structs
 ([Q-category]) waited on Primitive Impls, which is done.
 
 ## Tooling
@@ -140,7 +162,12 @@ two parts. The dispatch question for tuples and tuple structs
 | [Embedded Library]: [Part 1: runtime without the compiler][el-1] to [Part 8: public header and library][el-8] |                                                              | Ready       |                                                                                                                       |
 | [Language Server]: [Part 1: messages][ls-1] to [Part 3: diagnostics][ls-3], [Part 5: VS Code][ls-5]           |                                                              | Done        | [PR #305], [PR #307], [PR #308], [PR #309]. A library file is checked with the libraries listed before it |
 | [Language Server]: [Part 4: hover and go to definition][ls-4]                                                 | **type-info**                                                | Done        | [PR #310], [PR #312], [PR #314]. Hover and go to definition work in the checked file, the project's libraries and the stdlib. They answer nothing while the file does not parse |
-| [Language Server]: [what is left of Part 7][ls-7]                                                             | **type-info**; error-recovery (completion)                   | Not started | A tooling page in the book, find references, document symbols, and completion, which waits for [Error Recovery] |
+| [Code Navigation]                                                                                             | **type-info**                                                | Ready       | Document symbols, find references and rename                                                                    |
+| [Completion]                                                                                                  | **error-recovery**                                           | Not started | Completion and parameter hints, in `krb lsp`                                                                    |
+| [Project Symbol Search]                                                                                       | **code-navigation**                                          | Not started | `workspace/symbol` |
+| [Rename Files and Prefixes]                                                                                   | **code-navigation**                                          | Not started | The paths in `kirby.project.toml`. Prefix rename waits for modules |
+| [Refactorings]                                                                                                | **completion**: saved scopes                                 | Not started | Extract a variable or function, fill in fields and arms |
+| [Completion Extras]                                                                                           | **completion**                                               | Not started | Order and templates from types. Names not loaded wait for modules |
 | [Lua Transpiler]                                                                                              |                                                              | Ready       |                                                                                                                       |
 | [Debugger]                                                                                                    | **tooling-data: instruction origins to what reaches the VM** | Ready       |                                                                                                                       |
 | [Testing]                                                                                                     | **top-level-declarations**                                   | Ready       | Easier after embedded-library                                                                                         |
@@ -216,10 +243,16 @@ two parts. The dispatch question for tuples and tuple structs
 | [Repeated Trait Impls]   | feature  | Not started |
 | [Trait Parameter Bounds] | feature  | Not started |
 | [Try Operator]           | feature  | Not started |
+| [Code Navigation]        | tooling  | Not started |
+| [Completion]             | tooling  | Not started |
+| [Completion Extras]      | tooling  | Not started |
+| [Project Symbol Search]  | tooling  | Not started |
+| [Refactorings]           | tooling  | Not started |
+| [Rename Files and Prefixes] | tooling  | Not started |
 | [Debugger]               | tooling  | Not started |
 | [Embedded Library]       | tooling  | In progress |
 | [Formatter]              | tooling  | Not started |
-| [Language Server]        | tooling  | Partial     |
+| [Language Server]        | tooling  | Done        |
 | [Linter]                 | tooling  | Not started |
 | [Lua Transpiler]         | tooling  | Not started |
 | [Style Guide]            | tooling  | Partial     |
@@ -252,6 +285,15 @@ Answering these can move a row between stages.
 - [Set: after all of Map, or after Map's storage part?][Q-set-order]
 - [Iterator Trait: what does `iter` return?][Q-iter-type] A trait type would make it need [Trait Types].
 - Debugger and testing: `krb test` support goes in whichever lands second.
+
+## Not in any proposal
+
+Known work and bugs that no proposal covers. Nothing here has been rejected.
+
+- **A wait of 250 ms after an edit** in the language server. Put off. The work is
+  on the kirbylang branch `lsp-on-change-delay`, which is not merged.
+- **Cancelling a check** that a later edit replaces.
+- **A book page about editor setup.** Put off.
 
 ## Closed
 
@@ -328,6 +370,12 @@ proposal, and generic types doesn't reopen.
 [Destructuring]: ./proposals/destructuring/PROPOSAL.md
 [Embedded Library]: ./proposals/embedded-library/PROPOSAL.md
 [Enums]: ./proposals/enums/PROPOSAL.md
+[Code Navigation]: ./proposals/code-navigation/PROPOSAL.md
+[Completion]: ./proposals/completion/PROPOSAL.md
+[Completion Extras]: ./proposals/completion-extras/PROPOSAL.md
+[Project Symbol Search]: ./proposals/project-symbol-search/PROPOSAL.md
+[Refactorings]: ./proposals/refactorings/PROPOSAL.md
+[Rename Files and Prefixes]: ./proposals/rename-files-and-prefixes/PROPOSAL.md
 [Error Recovery]: ./proposals/error-recovery/PROPOSAL.md
 [For-Each]: ./proposals/for-each/PROPOSAL.md
 [Iterator Trait]: ./proposals/iterator-trait/PROPOSAL.md
@@ -465,7 +513,6 @@ proposal, and generic types doesn't reopen.
 [ls-3]: ./proposals/language-server/PROPOSAL.md#part-3-diagnostics
 [ls-4]: ./proposals/language-server/PROPOSAL.md#part-4-hover-and-go-to-definition
 [ls-5]: ./proposals/language-server/PROPOSAL.md#part-5-the-vs-code-extension
-[ls-7]: ./proposals/language-server/PROPOSAL.md#part-7-suggested-order
 [fm-1]: ./proposals/formatter/PROPOSAL.md#part-1-the-scanner-can-keep-comments
 [fm-3]: ./proposals/formatter/PROPOSAL.md#part-3-the-style
 [fm-5]: ./proposals/formatter/PROPOSAL.md#part-5-the-check

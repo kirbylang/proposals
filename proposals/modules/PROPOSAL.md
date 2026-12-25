@@ -114,6 +114,10 @@ This proposal exists to close that gap, but most of _how_ is still open.
   only the entry file's `main` runs. The rules apply to each file, so they hold
   whether a module is a file or a namespace ([Q-naming]). It adds no import
   syntax and no namespaces; those stay in [Q-assembly].
+- **Editor work that waits for this.** Renaming a library prefix
+  ([Rename Files and Prefixes Proposal]) and suggesting names from files that are
+  not loaded ([Completion Extras Proposal]) both wait for modules to decide how
+  names are written and files are loaded ([Q-naming]).
 - **embedded library.** The [Embedded Library Proposal] proposes a versioned file for a
   compiled unit: a magic number, a format version and the Kirby version, then the
   unit. The interface of [Q-interface] can extend that container instead of
@@ -357,6 +361,9 @@ These are both technical and non technical terms used throughout the proposal.
   only once.
 
 ## Link References
+
+[Rename Files and Prefixes Proposal]: ../rename-files-and-prefixes/PROPOSAL.md
+[Completion Extras Proposal]: ../completion-extras/PROPOSAL.md
 
 <!-- Sections -->
 

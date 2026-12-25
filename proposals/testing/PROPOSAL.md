@@ -47,8 +47,14 @@ Kirby doesn't have a way to write and run tests that test Kirby code.
 - New native functions
   - `@test(description, closure)`
 
+Test files should be project files (decided 2026-12-24), so that tools such as
+[symbol search][Project Symbol Search Proposal] and rename see them. How the
+project file names them is [Q-test-files].
+
 ## Related Proposals
 
+- [Projects Proposal] and [Project Symbol Search Proposal] — the files a project
+  names are the ones editor tools search. Test files should be among them.
 - [Debugger Proposal] — debugging a single test would be a natural use of the
   debugger. The debugger's first version only supports `krb run`, so supporting
   `krb test` is left to whichever of the two proposals lands second.
@@ -89,6 +95,15 @@ Since the [Top-Level Declarations Proposal] landed, loading a file has no side e
 - **(b) A test is a declaration**, such as `test "adds" { ... }`, and `krb test` finds tests among the declarations of a loaded file. It needs new syntax, but tests can sit next to the code they test, and loading the file still does nothing.
 - **(c) Tests are functions found by name**, for example `fun test_adds(): unit`. No new syntax, but a naming rule that is easy to get wrong. Finding them needs a way to list a file's functions, which the [Embedded Library Proposal] could provide.
 
+### **Q:** How does the project file name test files?
+
+<!-- [Q-test-files]: #q-how-does-the-project-file-name-test-files -->
+
+**Status:** Open
+
+Today `kirby.project.toml` names libraries, `bin` and examples. It could list
+test files the same way, or take the pattern `krb test` already searches with.
+
 ## Glossary
 
 These are both technical and non-technical terms used throughout the proposal.
@@ -113,10 +128,13 @@ These are both technical and non-technical terms used throughout the proposal.
 <!-- Questions -->
 
 [Q-register]: #q-how-are-tests-registered-when-the-top-level-cannot-make-calls
+[Q-test-files]: #q-how-does-the-project-file-name-test-files
 
 <!-- Related proposals -->
 
 [Debugger Proposal]: ../debugger/PROPOSAL.md
+[Projects Proposal]: ../projects/PROPOSAL.md
+[Project Symbol Search Proposal]: ../project-symbol-search/PROPOSAL.md
 [Top-Level Declarations Proposal]: ../top-level-declarations/PROPOSAL.md
 [Embedded Library Proposal]: ../embedded-library/PROPOSAL.md
 [Embedded Lbrary Part 3]: ../embedded-library/PROPOSAL.md#part-3-a-scripts-mistake-stops-the-script

@@ -265,7 +265,7 @@ The following is intentionally left out of scope for this proposal:
 - **The language server itself.** That is the [Language Server Proposal].
 - **Completion.** Completion after `p.` needs the type of `p` while the code
   around it does not parse. The [Error Recovery Proposal] makes that possible,
-  and completion itself is separate work.
+  and completion is the [Completion Proposal].
 - **Types in the compiled output.** `CompiledUnit` stores no types, and that
   stays with the [Modules Proposal]'s interface.
 - **The compiler reading the tables.** `src/compiler.c` does not include
@@ -867,7 +867,7 @@ Accepted as built:
 - A rejected bare literal has no entry.
 - `Trait.method(value)` records the trait's method.
 
-Not done, and in no other proposal yet:
+Not done, and now in the [Code Navigation Proposal]:
 
 - Hover between statements shows the type of the block ([Part 9] gap 6).
 - The tests that every use points at a declaration with the same name, and that
@@ -1124,6 +1124,8 @@ These are both technical and non-technical terms used throughout the proposal.
 [Tooling Data Proposal]: ../tooling-support-data/PROPOSAL.md
 [Span]: ../tooling-support-data/PROPOSAL.md#part-1--the-span
 [Error Recovery Proposal]: ../error-recovery/PROPOSAL.md
+[Code Navigation Proposal]: ../code-navigation/PROPOSAL.md
+[Completion Proposal]: ../completion/PROPOSAL.md
 [Language Server Proposal]: ../language-server/PROPOSAL.md
 [Generic Types Proposal]: ../generic-types/PROPOSAL.md
 [Trait Types Proposal]: ../trait-types/PROPOSAL.md

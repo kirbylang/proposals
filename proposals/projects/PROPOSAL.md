@@ -96,6 +96,8 @@ proposal does not give yet:
   the same way. They differ only for a file with no project above it: `krb` then
   looks from the current folder, and the server uses the editor's workspace
   folder.
+- **Test files.** The [Testing Proposal] says test files should be project
+  files. How the project file names them is open there ([Q-test-files]).
 
 ## Glossary
 
@@ -107,6 +109,9 @@ These are both technical and non technical terms used throughout the proposal.
 - **Project**: A folder containing a root project file, one or more Kirby source files
 
 ## Link References
+
+[Testing Proposal]: ../testing/PROPOSAL.md
+[Q-test-files]: ../testing/PROPOSAL.md#q-how-does-the-project-file-name-test-files
 
 <!-- Link references are preferred for all types of links -->
 

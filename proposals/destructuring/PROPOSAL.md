@@ -116,7 +116,7 @@ fun main(): unit {
 - `field` on its own is shorthand for `field: field`.
 - `Box { value: v }` names the variable `v` instead. A field can hold any other pattern.
 - Every field has to be listed. A missing one is the error `The pattern for P doesn't list the field 'y'.`
-- Reading a private field follows the same rules as `point.x`: it is an error outside the struct's `impl`, reported when the program runs. A private field taken by `_` is still read, so it is checked the same way.
+- Reading a private field follows the same rules as `point.x`: it is a compile error outside the struct's `impl` (kirbylang [PR #320]). A private field taken by `_` is still read, so it is checked the same way.
 - A pattern can't destructure an enum: `'E' is an enum, so a pattern can't destructure it.`
 
 Shorthand also works in struct literals, so a pattern and the literal it takes apart look the same:
@@ -470,3 +470,4 @@ These are both technical and non-technical terms used throughout the proposal.
 [Q-array-mismatch]: #q-what-happens-when-an-array-pattern-does-not-fit
 [Q-wildcard]: #q-is-the-underscore-a-placeholder-in-patterns
 [Q-annotation]: #q-where-does-a-type-annotation-go
+[PR #320]: https://github.com/kirbylang/kirbylang/pull/320

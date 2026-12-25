@@ -238,7 +238,7 @@ Rules:
 
 #### Part 4: Documentation and the editor
 
-Both forms are documented in `book/` next to struct literals and traits. The VS Code grammar already scopes `..`, and needs no change. A completion inside a struct literal can offer `..` when the struct implements `Default`, which is left to the [Language Server Proposal].
+Both forms are documented in `book/` next to struct literals and traits. The VS Code grammar already scopes `..`, and needs no change. A completion inside a struct literal can offer `..` when the struct implements `Default`, which is left to the [Completion Proposal].
 
 ## Impacts
 
@@ -786,6 +786,7 @@ These are both technical and non-technical terms used throughout the proposal.
 [Q-rest-comma]: ../trailing-commas/PROPOSAL.md#q-rest-comma-should-a-comma-after--be-allowed-anywhere
 [Lua Transpiler Proposal]: ../lua-transpiler/PROPOSAL.md
 [Language Server Proposal]: ../language-server/PROPOSAL.md
+[Completion Proposal]: ../completion/PROPOSAL.md
 [Macros Proposal]: ../macros/PROPOSAL.md
 [Mut Proposal]: ../mut/PROPOSAL.md
 [Array Length Value Proposal]: ../array-length-value/PROPOSAL.md

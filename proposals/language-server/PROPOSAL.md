@@ -1,5 +1,5 @@
 ---
-status: Draft
+status: Closed
 category: tooling
 created: 2026-10-25
 from_commit: e812a39b
@@ -19,9 +19,8 @@ turns what they report into LSP messages. It gives diagnostics, hover, and go to
 definition. All three are built. Any editor with an LSP client can use it: VS Code through the extension in
 `vsc/`, and Neovim, Helix, and Zed by pointing them at the command.
 
-What is built and what is not is listed in [What is built]. The title and the
-folder name are working titles. The choices that are still open are listed as
-[Questions].
+What is built is listed in [What is built], and where the rest went is in the
+[Outcome]. The title and the folder name were working titles.
 
 ---
 
@@ -61,8 +60,8 @@ defined in the [Glossary] below.
 ### What is built
 
 Parts 1 to 5 are built and merged, and so is most of Part 6. Hover and go to
-definition ([Part 4]) were built on the [Type Info Proposal]. What is left is in
-[Part 7].
+definition ([Part 4]) were built on the [Type Info Proposal]. What was left is in
+the [Outcome].
 
 | Part | What                                                       | Merged                             |
 | ---- | ---------------------------------------------------------- | ---------------------------------- |
@@ -156,7 +155,8 @@ Checked at `from_commit` (see [Appendix A]):
 2. **A running check is not cancelled.** An edit that arrives during a check
    waits for it to end, and then every open document is checked again.
 3. **No find references, document symbols or completion.** The type tables hold
-   what the first two need ([Part 7]).
+   what the first two need. All three are in the [Code Navigation Proposal] and the
+   [Completion Proposal].
 4. **Support for other editors is not written down.** The server works with any
    client that speaks LSP, and the book has no page that shows how.
 
@@ -473,8 +473,8 @@ for `vsc/hovers/*.md`. It was removed when the files moved into `krb`
 ([Q-native-hover]), so VS Code shows one hover.
 
 Other editors are configured by their users to run `krb lsp` for `.krb` files.
-The book's tooling page should show how for Neovim, Helix, and Zed, and what the
-VS Code extension does. It does not exist yet ([Part 7]).
+A page in the book showing how for Neovim, Helix, and Zed, and what the VS Code
+extension does, was planned and is not written ([Outcome]).
 
 #### Part 6: Testing
 
@@ -538,13 +538,12 @@ a library and in the stdlib, with a cache folder of its own, and
    document is checked ([Q-recheck]).
 10. Native hover in one place ([Q-native-hover]). Done.
 11. A tooling page in the book that covers the VS Code extension and the
-    setup for Neovim, Helix and Zed ([Part 5]). Not written.
+    setup for Neovim, Helix and Zed ([Part 5]). Not written, and put off.
 12. Closing the gaps in [Type Info Proposal] Part 9. Done (kirbylang #319),
     except the two that Part lists as open.
-13. Find references and document symbols, which read the same tables. Not
-    started.
-14. Completion, after the [Error Recovery Proposal] lets the checker run on a
-    file that does not parse. Not started.
+13. Find references and document symbols, which read the same tables. Moved to
+    the [Code Navigation Proposal].
+14. Completion. Moved to the [Completion Proposal].
 
 ## Impacts
 
@@ -672,6 +671,29 @@ snapshots that send several edits are expected to change.
 before it and under its own prefix, that a name from a later library is one
 error, that a later library that does not parse is not reported, and that a file
 outside `libs` is checked on its own.
+
+## Outcome
+
+**Status:** Accepted
+
+`krb lsp` with diagnostics, hover and go to definition, and the VS Code client,
+are built (kirbylang #305, #307, #308, #309, #314).
+
+Moved to other proposals:
+
+- Find references, document symbols and rename are in the
+  [Code Navigation Proposal].
+- Completion and parameter hints are in the [Completion Proposal].
+- Hover and go to definition on a file that does not parse are in the
+  [Error Recovery Proposal].
+- Formatting is the [Formatter Proposal].
+
+Not built, and in no proposal:
+
+- The 250 ms wait after edits ([Q-debounce]). It is put off. The work is on the
+  branch `lsp-on-change-delay`.
+- Cancelling a check that is running.
+- The book page about editor setup. It is put off.
 
 ## Questions
 
@@ -895,6 +917,7 @@ These are both technical and non-technical terms used throughout the proposal.
 [What is built]: #what-is-built
 [What Kirby has today]: #what-kirby-has-today
 [Questions]: #questions
+[Outcome]: #outcome
 [Related Proposals]: #related-proposals
 [Appendix A]: #appendix-a--reproducing-the-claims
 [Appendix B]: #appendix-b--measurements
@@ -917,6 +940,8 @@ These are both technical and non-technical terms used throughout the proposal.
 <!-- Related proposals -->
 
 [Error Recovery Proposal]: ../error-recovery/PROPOSAL.md
+[Code Navigation Proposal]: ../code-navigation/PROPOSAL.md
+[Completion Proposal]: ../completion/PROPOSAL.md
 [Type Info Proposal]: ../type-info/PROPOSAL.md
 [Tooling Data Proposal]: ../tooling-support-data/PROPOSAL.md
 [Macros Proposal]: ../macros/PROPOSAL.md

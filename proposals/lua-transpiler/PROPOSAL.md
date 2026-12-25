@@ -126,7 +126,6 @@ Checked at `from_commit` ([Appendix A]):
 | `a + b` joins two strings                                  | `"a" + "b"` is an error                                                              |
 | `i64` math that overflows stops the program                | Lua 5.4 wraps around (`4611686018427387904 * 4` is `0`); 5.1 and LuaJIT give a float |
 | `-7 / 2` is `-3`                                           | `-7 / 2` is `-3.5`, and `math.floor(-7 / 2)` is `-4`                                 |
-| `pub` is checked when the program runs                     | a plain table has no privacy                                                         |
 
    All but the two integer rows have a rule that makes Lua behave like Kirby,
    and the rules are in [Proposed Changes]. The two integer rows wait on
@@ -232,7 +231,7 @@ Five rules for the Lua that is written:
 
 1. **Same output.** For a program that does not fail, the text written to stdout
    is byte for byte what Kirby writes. The 66 test programs that use a native
-   Lua cannot offer everywhere, or that check a private field, are the known
+   Lua cannot offer everywhere are the known
    exceptions ([A.8]). Integer arithmetic past what the target can hold is the
    other ([Q-numbers]).
 2. **Failure is a Lua error.** A program that would stop with a runtime error in
@@ -280,9 +279,8 @@ Two rows deserve a word. The **file-as-a-table** rule costs a table lookup for e
 use of a top-level name, and it is what keeps a large file from breaking Lua's
 limits ([A.7]). A file's table is also what the host calls into: the file ends
 with `return M`, and `M.on_update(dt)` is the Lua form of the Embedded Library Proposal's
-`krbCallGlobal` ([Part 9]). **Private fields** are not enforced by any of this. Kirby
-checks `pub` only when the program runs, and the checker does not
-([A.6]). [Q-privacy] asks what to do.
+`krbCallGlobal` ([Part 9]). **Private fields** need no code: the type checker rejects their
+use from outside the struct before anything is written ([Q-privacy]).
 
 ### Goals and Non Goals
 
@@ -409,7 +407,8 @@ because the same front end stops it. For the rest, a skip file,
 The length of that file is the honest measure of how faithful the translation is.
 66 of the 1,110 programs are known to belong on it ([A.8]): 20 use file or stdin
 natives, 41 use environment, process or clock natives, and 6 expect a
-private-field error. Some overlap, which is why the parts do not add up to 66.
+private-field error. Those 6 are now compile errors (kirbylang [PR #320]), which
+need no entry. The count has not been measured again. Some overlap, which is why the parts do not add up to 66.
 Depending on [Q-numbers], programs that test integer overflow may join them.
 
 Test first: the script itself, run against `fib` and `fizzbuzz` before any other
@@ -661,10 +660,10 @@ is for the project to decide, and this document is meant to inform that.
 
 <!-- [Q-privacy]: #q-what-happens-to-pub -->
 
-**Status:** Open
+**Status:** Answered
 
-Kirby checks that a field is `pub` when the program runs, and not when it is
-compiled ([A.6]). A plain Lua table cannot hold a private field.
+A plain Lua table cannot hold a private field. At `from_commit`, Kirby checked
+`pub` only when the program ran ([A.6]).
 
 - **(a) Move the check into the type checker.** It finds the mistake earlier for
   every user of Kirby, and then there is nothing left for Lua to check. It is a
@@ -674,6 +673,11 @@ compiled ([A.6]). A plain Lua table cannot hold a private field.
   Kirby's behavior, and it is slower and it is bigger.
 - **(c) Do not enforce it in Lua.** A program that is correct behaves the same. A
   program that reads a private field works in Lua and stops in Kirby.
+
+#### Answer
+
+(a). Built for Kirby itself in kirbylang [PR #320] (2026-12-24): using a private
+field outside its struct is a compile error.
 
 ### **Q:** How are arrays written, and are they checked?
 
@@ -1436,6 +1440,9 @@ $ python3 luarun.py lua5.1 len.lua        # len.lua is: print(#"é")
 
 ### A.6 Field privacy is checked when the program runs
 
+This was true at `from_commit`. Since kirbylang [PR #320] both programs below
+are compile errors.
+
 Claim: a private field read from outside the struct compiles, and stops the program at run time.
 
 ```text
@@ -1743,3 +1750,4 @@ These are both technical and non technical terms used throughout the proposal.
 [Teal]: https://github.com/teal-language/tl
 [Teal types]: https://github.com/teal-language/teal-types
 [OpenMW's Teal page]: https://openmw.readthedocs.io/en/latest/reference/lua-scripting/teal.html
+[PR #320]: https://github.com/kirbylang/kirbylang/pull/320

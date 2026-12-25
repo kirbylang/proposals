@@ -1,0 +1,188 @@
+---
+status: Draft
+category: tooling
+created: 2026-12-24
+from_commit: e812a39b
+---
+
+# Proposal: Rename Files and Library Prefixes
+
+A project's `kirby.project.toml` names its files and the prefixes of its
+libraries. Renaming either should update everything that refers to it. Kirby's
+language server does neither yet.
+
+It has two parts:
+
+1. [Rename a library prefix][Part 1].
+2. [Rename a file][Part 2].
+
+---
+
+## How to read this document
+
+### Living Document
+
+This proposal is a living document while in Draft status. It's an ongoing process to understand the changes being proposed and what impacts they will have. That research is largely tracked in the form of [Questions].
+
+### Linking
+
+[Links] in this document are defined as link references.
+
+### Terminology
+
+Technical terms are kept to a minimum. Where a term is unavoidable, it is defined in the [Glossary] below.
+
+### Existing vs Proposed Behaviors
+
+- When the proposal text says Kirby "does" or "has" something, that is true for the current implementation.
+- When the proposal text says Kirby "should" or "will" do something, that is true after changes presented in this proposal.
+
+### Code & Changes
+
+- Any C code from the language's implementation will be displayed in `c` code blocks.
+- Any Kirby code will be displayed in `kirby` code blocks.
+- Any code changes (C or Kirby) will be displayed as `diff` blocks.
+
+## Problem Statement
+
+Checked on `e812a39b`.
+
+A library can be given a prefix:
+
+```toml
+libs = [["pricing", "src/pricing.krb"]]
+```
+
+Its names are then written `pricing::total`. Changing the prefix means editing
+`kirby.project.toml` and every such use by hand.
+
+Renaming `src/pricing.krb` in the editor leaves the path in `libs` pointing at a
+file that is gone. The same holds for `bin` and `examples`.
+
+## Proposed Changes
+
+### Goals and Non Goals
+
+What this proposal covers:
+
+- Renaming a library prefix, updating its uses and `kirby.project.toml`.
+- Updating `kirby.project.toml` when a file or folder it names is renamed.
+
+The following is not covered here, and is not proposed yet:
+
+- **Moving a declaration** from one file to another.
+
+### Implementation Plan
+
+#### Part 1: Rename a library prefix
+
+<!-- [Part 1]: #part-1-rename-a-library-prefix -->
+
+**Solves:** changing a prefix by hand.
+
+**Waits for the [Modules Proposal]** ([Q-prefix-when]). Prefixes are a stopgap
+until modules decide how names are written. Until then a prefix is changed by
+hand. What follows is the plan if prefixes stay.
+
+Rename on the `pricing` of `pricing::total` should change every use of the prefix
+in the files the project names, and the entry in `libs`. The rules of the
+[Code Navigation Proposal] apply: refused while a file has an error, and refused
+when the result would not check or would change what a name means.
+
+#### Part 2: Rename a file
+
+<!-- [Part 2]: #part-2-rename-a-file -->
+
+**Solves:** a project that stops loading after a file is renamed.
+
+When the editor renames a file or folder (`workspace/willRenameFiles`), the
+server should answer with an edit of `kirby.project.toml` for each path that
+named it. Kirby has no import lines, so no `.krb` file changes.
+
+Both parts must change the toml file without losing its comments or layout: only
+the text of the changed value is replaced.
+
+## Impacts
+
+### Existing Syntax Or Behavior
+
+- **No language change.**
+
+### Related Proposals
+
+- [Code Navigation Proposal] — depends on it, for rename.
+- [Projects Proposal] — may change what `kirby.project.toml` holds.
+- [Modules Proposal] — Part 1 waits for it. Modules would also add lines in
+  `.krb` files that a file rename has to change.
+
+### Testing Plan
+
+#### E2E Tests
+
+##### NEW: tests/lsp/rename_a_library_prefix.jsonl
+
+Written with Part 1, which waits for modules.
+
+In a fixture project with a prefixed library, rename the prefix from a use in
+`bin`.
+
+###### Expected Outcome
+
+Edits to the uses and to `libs`.
+
+##### NEW: tests/lsp/renaming_a_library_file_updates_the_project_file.jsonl
+
+A `workspace/willRenameFiles` request for the library file.
+
+###### Expected Outcome
+
+One edit, to the path in `libs`. Comments in the file are untouched.
+
+## Questions
+
+### **Q:** Is prefix rename built before modules?
+
+<!-- [Q-prefix-when]: #q-is-prefix-rename-built-before-modules -->
+
+**Status:** Answered
+
+#### Answer
+
+2026-12-24: no. How prefixes are defined is a stopgap until modules, so work on
+renaming them could be thrown away. Updating `kirby.project.toml` when a file is
+renamed ([Part 2]) does not depend on that and stays.
+
+### **Q:** Where can a prefix rename be started?
+
+<!-- [Q-prefix-from]: #q-where-can-a-prefix-rename-be-started -->
+
+**Status:** Open. Asked again once modules settle how names are written.
+
+- **(a) Only from a use in a `.krb` file.** The server already reads those.
+- **(b) Also from `kirby.project.toml`.** The extension would have to send toml
+  files to the server.
+
+## Glossary
+
+These are both technical and non-technical terms used throughout the proposal.
+
+- **Changes**: Changes refer to the proposed changes in this document
+- **Prefix**: The name written before `::` to reach a library's names.
+
+## Link References
+
+<!-- Sections -->
+
+[Links]: #link-references
+[Glossary]: #glossary
+[Questions]: #questions
+[Part 1]: #part-1-rename-a-library-prefix
+[Part 2]: #part-2-rename-a-file
+[Q-prefix-from]: #q-where-can-a-prefix-rename-be-started
+[Q-prefix-when]: #q-is-prefix-rename-built-before-modules
+
+<!-- Related proposals -->
+
+[Code Navigation Proposal]: ../code-navigation/PROPOSAL.md
+[Projects Proposal]: ../projects/PROPOSAL.md
+[Modules Proposal]: ../modules/PROPOSAL.md

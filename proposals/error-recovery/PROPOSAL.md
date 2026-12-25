@@ -149,7 +149,8 @@ A missing piece can also reach the checker as a name. `tea.` reported
 Four rules hold after all three parts:
 
 1. The parser always builds a complete tree.
-2. Damage stays local. Text that is not part of the broken line is kept.
+2. Damage stays local. Text that is not part of the broken line is kept. An
+   unclosed string is the exception ([Q-string]).
 3. The checker treats a hole as unknown and reports nothing that only the hole
    causes.
 4. A file with an error is never compiled or run.
@@ -163,13 +164,16 @@ What this proposal covers:
 - Type errors, hover and go to definition in the language server while the file
   has a parse error.
 
-The following is intentionally left out of scope for this proposal:
+The following is not covered here:
 
-- **Completion.** It needs this proposal, and is separate work.
+- **Completion.** It needs this proposal, and is the [Completion Proposal].
 - **The `krb` command line.** `krb run`, `krb compile` and `krb types` stop at
   parse errors as they do today ([Q-command-line]).
-- **Better parse error messages.** A message changes only where the parser now
-  stops at a different token.
+- **Better parse error messages**, other than the one about strings in
+  [Part 2]. Other messages change only where the parser now stops at a
+  different token.
+- **Changing how strings are written**, such as requiring `"..."` to close on
+  its line ([Q-string]).
 - **A tree that keeps every byte of the source**, with comments and spaces. The
   [Formatter Proposal] decides whether it needs one.
 - **Parsing only what changed.** The whole file is parsed each time.
@@ -211,9 +215,14 @@ This part changes nothing for a file that parses.
 - **The shape of a half written line is kept.** `tea.` should be a field read
   of `tea` with a hole for the name, and `if (tea.` an `if` with that condition.
   The hole for a name must not be a name the checker looks up.
-- **An unterminated string** takes the rest of the file today. Strings may span
-  lines, so the scanner ends it at the end of the line only when no closing
-  quote exists anywhere after it ([Q-string]).
+- **An unclosed string is not recovered.** Strings may span lines, so the
+  scanner cannot tell where the writer meant to close it ([Q-string]). Instead,
+  a parse error on the line where a string that spans lines closes gets a second
+  sentence:
+
+  ```
+  A string starting on line 2 ends here.
+  ```
 
 #### Part 3: Checking broken code
 
@@ -222,13 +231,17 @@ This part changes nothing for a file that parses.
 **Solves:** no types while the file is broken.
 
 The language server should run the name pass, the top level check and the type
-checker on a file with parse errors. A hole has no type, and nothing that only
-follows from a hole is reported ([Q-silence]). This includes:
+checker on a file with parse errors. A hole has the unknown type, which fits every
+other type, so nothing that only follows from a hole is reported ([Q-silence]).
+Every `switch` over kinds of type handles it. It is never written by a user.
+This includes:
 
-- a use of a name whose declaration could not be read ([Q-lost-name]),
 - an operator, a call or a `match` with a hole inside,
 - "not all paths return a value" and other checks of a whole body that has a
   hole.
+
+A declaration whose name is missing keeps a hole for its name. A later use of
+the name the writer meant to type is reported as undefined ([Q-lost-name]).
 
 The parse errors and the type errors of the parts that did parse are then shown
 together. Hover and go to definition answer from the same run.
@@ -316,7 +329,36 @@ A `didOpen` of the first program above, then a hover on `after`.
 The hover answers `after: i64`.
 
 Each row of the table in the [Problem Statement] also gets a `tests/parse/`
-test.
+test. The unterminated string row records that the rest of the file is still
+lost.
+
+##### NEW: tests/parse/recovery/unclosed_string_names_the_line_it_started_on.krb
+
+```kirby
+fun main(): unit {
+  let label = "tea;
+  @println("ok");
+}
+```
+
+###### Expected Outcome
+
+The error on line 3 also says `A string starting on line 2 ends here.`
+
+##### NEW: tests/lsp/a_nameless_let_leaves_later_uses_undefined.jsonl
+
+A `didOpen` of this file:
+
+```kirby
+fun main(): unit {
+  let = 5;
+  @println(price);
+}
+```
+
+###### Expected Outcome
+
+Two diagnostics: `Expect variable name.` and `Undefined variable 'price'.`
 
 #### Unit Tests
 
@@ -330,7 +372,7 @@ test.
 
 <!-- [Q-hole-shape]: #q-is-a-hole-a-node-or-a-null-that-every-walker-checks -->
 
-**Status:** Open
+**Status:** Answered
 
 - **(a) A node**, such as `NODE_ERROR`. It has a place, so an editor can ask what
   is at the cursor. A walker that forgets it reaches its `default` case instead
@@ -339,13 +381,15 @@ test.
 - **(b) Keep `NULL`** and add a check wherever a child is read. No new node, but
   one missed check is a crash.
 
-Recommended: (a).
+#### Answer
+
+(a) (2026-12-24).
 
 ### **Q:** How does the checker stay quiet about a hole?
 
 <!-- [Q-silence]: #q-how-does-the-checker-stay-quiet-about-a-hole -->
 
-**Status:** Open
+**Status:** Answered
 
 - **(a) A type for "unknown"** that fits every other type, so no comparison with
   it fails. One rule covers operators, calls and returns. It is a new kind of
@@ -356,13 +400,18 @@ Recommended: (a).
 - **(c) Skip every statement that holds a hole.** The least work. Hover stops
   working on the line being typed, which completion needs.
 
-Recommended: (a).
+#### Answer
+
+(a) (2026-12-24). The unknown type is internal to the checker. It cannot be
+written in a program, so `let total: unknown = 1;` keeps reporting
+`Unknown type.`. The checker makes it only where an error has already been
+reported, as rustc does with its error type ([rustc dev guide][rustc-ty]).
 
 ### **Q:** What happens to a declaration with no name?
 
 <!-- [Q-lost-name]: #q-what-happens-to-a-declaration-with-no-name -->
 
-**Status:** Open
+**Status:** Answered
 
 `let = 5;` today reports `Expect variable name.` A later use of the name the
 writer meant to type would be undefined.
@@ -373,13 +422,16 @@ writer meant to type would be undefined.
 - **(b) Report no undefined names inside a block that holds such a
   declaration.** Fewer errors, and some real ones are hidden.
 
-Recommended: (a).
+#### Answer
+
+(a) (2026-12-24). The parser cannot know which name the writer meant to type,
+so a later use of that name is reported like any other undefined name.
 
 ### **Q:** Where does a string with no closing quote end?
 
 <!-- [Q-string]: #q-where-does-a-string-with-no-closing-quote-end -->
 
-**Status:** Open
+**Status:** Answered
 
 Strings may span lines, so the scanner cannot end every string at the end of its
 line. When a later string exists, the open quote pairs with it, and no rule of
@@ -392,8 +444,20 @@ the scanner can tell that this was a mistake.
 - **(c) Leave it.** The rest of the file is lost until the quote is closed.
   The VS Code extension types the closing quote for the writer
   (`vsc/language-configuration.json`).
+- **(d) Keep the rule and improve the message.** A parse error right after a
+  string that spans lines also says which line that string started on.
 
-Recommended: (a).
+Other languages, each run on a file with an unclosed quote followed by a later
+string:
+
+| Language              | Can `"..."` span lines? | Where the error points          |
+| --------------------- | ----------------------- | ------------------------------- |
+| Go 1.27, gcc 13, clang 18, Java 21, Python 3.13, Node 22 | No | The line with the mistake |
+| Rust 1.97, Ruby 3.3   | Yes                     | A later line                    |
+
+#### Answer
+
+(d) (2026-12-24). Strings still span lines.
 
 ### **Q:** Does the `krb` command line check broken files too?
 
@@ -419,6 +483,8 @@ These are both technical and non-technical terms used throughout the proposal.
   `src/ast.h`).
 - **Hole**: A place in the tree where text is missing.
 - **Recovery**: What the parser does after an error so it can carry on.
+- **Unknown type**: A type the checker gives to a hole. It fits every other
+  type.
 - **Name pass**: `namespacesApply`, which gives a library's names their prefix
   and finds undefined names.
 
@@ -439,10 +505,15 @@ These are both technical and non-technical terms used throughout the proposal.
 [Q-string]: #q-where-does-a-string-with-no-closing-quote-end
 [Q-command-line]: #q-does-the-krb-command-line-check-broken-files-too
 
+<!-- Outside links -->
+
+[rustc-ty]: https://rustc-dev-guide.rust-lang.org/ty.html
+
 <!-- Related proposals -->
 
 [Type Info Proposal]: ../type-info/PROPOSAL.md
 [Language Server Proposal]: ../language-server/PROPOSAL.md
+[Completion Proposal]: ../completion/PROPOSAL.md
 [Formatter Proposal]: ../formatter/PROPOSAL.md
 [Linter Proposal]: ../linter/PROPOSAL.md
 [Q-parse-errors]: ../language-server/PROPOSAL.md#q-what-does-the-server-show-while-the-file-does-not-parse

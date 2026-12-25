@@ -131,7 +131,7 @@ Several rules for regular structs at `from_commit` affect this design. Each was 
 
 - **Calling a struct.** `Struct(123)` fails at run time with `Can only call functions and structs.` (exit code 70), and the type checker does not stop it. Even `Self(1)` inside an `impl` block compiles and only fails when it runs. The 0.4.0 entry in `docs/CHANGELOG.md` says "Deprecate the call syntax e.g. `Point()`". See [Q-constructor].
 - **Field mutability.** A field cannot be assigned unless it is declared with `var`. The `let` keyword is optional, so `let x: f64;` and `x: f64;` mean the same thing. Assigning to an immutable field is a run time error: `Field 'x' is immutable` (exit code 70). This only stops the field being reassigned. The value it holds can still change, such as a list being pushed to. See [Q-enforcement].
-- **Field privacy.** A private field can be used by the methods in the struct's own `impl` block, on any instance of that struct. Visibility is per struct, not per instance. Reading one from outside is a run time error, not a compile error: `Field 'balance' is private to 'Account'.` See [Q-enforcement].
+- **Field privacy.** A private field can be used by the methods in the struct's own `impl` block, on any instance of that struct. Visibility is per struct, not per instance. Using one from outside is a compile error: `Field 'balance' is private to 'Account'.` (kirbylang [PR #320]).
 - **Printing.** `@println(S { x: 1 });` prints `S instance`.
 
 ## Proposed Changes
@@ -223,7 +223,7 @@ This plan is preliminary. It names the parts of the code that are expected to ch
 #### Part 3: Type checker
 
 - A tuple struct is a struct type whose fields are named `0`, `1`, and so on. These are not valid names in Kirby code, so they cannot clash with anything the user writes.
-- A struct type today records each field's name and type, and nothing else. Regular struct fields are checked for privacy and mutability when the program runs, using the flags `OP_FIELD` carries. Tuple struct fields can be checked the same way, or the struct type can record the flags so the checker rejects `val.0 = 456` earlier (see [Q-enforcement]).
+- A struct type today records each field's name and type, and nothing else. The checker also records which fields are `pub`, and reports the use of a private one. Tuple struct fields should use the same check. Whether a field can be assigned is still checked when the program runs, using a flag `OP_FIELD` carries, so `val.0 = 456` is rejected earlier only if the checker records that too (see [Q-enforcement]).
 - The struct name becomes callable. The call is checked like a function call: one argument per field, each of the field's type, returning the struct's type. `Self(...)` in an `impl` block is the same.
 
 #### Part 4: Compiler and virtual machine
@@ -315,7 +315,7 @@ let val = Value(123);
 
 ###### Expected Outcome
 
-An error saying the field is private. Whether it is a compile error (exit code 65) or a run time error (exit code 70) is [Q-enforcement].
+A compile error saying the field is private (exit code 65), as for a regular struct.
 
 ##### NEW: tests/tuple_structs/tuple_struct_immutable_assign.krb
 
@@ -463,7 +463,7 @@ let Meters(value) = Meters(1);
 
 ###### Expected Outcome
 
-An error saying the field is private. It is reported the same way as reading `Meters(1).0` from outside the `impl`, which is [Q-enforcement].
+An error saying the field is private. It is reported the same way as reading `Meters(1).0` from outside the `impl`: a compile error.
 
 ## Questions
 
@@ -493,11 +493,13 @@ Tuple items cannot be assigned to ([Q-mutability-tuples]).
 
 <!-- [Q-enforcement]: #q-when-are-visibility-and-mutability-checked -->
 
-**Status:** Open
+**Status:** Open, for mutability only
 
-Privacy and mutability are both checked when the program runs today. `@println(a.balance);` on a private field reports `Field 'balance' is private to 'Account'.`, and assigning to an immutable field reports `Field 'x' is immutable`. Both exit with code 70. The struct type the checker builds only records each field's name and type, so it cannot report either earlier.
+Visibility is settled for regular structs: using a private field outside its `impl` is a compile error (kirbylang [PR #320]). Tuple structs should do the same.
 
-Options: (a) Check both at run time, the same as regular structs. It is the smallest change, because `OP_FIELD` already carries the public and mutable flags. A mistake is only found when the line runs. (b) Check both at compile time, by recording them in the struct type. Errors are found earlier and the sketch's "Error." comments read naturally. (c) Do (b) for tuple structs and leave regular structs as they are.
+Assigning to an immutable field is still reported when the program runs, as `Field 'x' is immutable` with exit code 70.
+
+Options: (a) Check mutability at run time, the same as regular structs. It is the smallest change, because `OP_FIELD` already carries the flag. A mistake is only found when the line runs. (b) Check it at compile time, by recording it in the struct type, for both kinds of struct. (c) Do (b) for tuple structs only.
 
 ### **Q:** Is a tuple struct a regular struct with numbered fields?
 
@@ -608,3 +610,4 @@ These are both technical and non-technical terms used throughout the proposal.
 [Q-representation]: #q-is-a-tuple-struct-a-regular-struct-with-numbered-fields
 [Q-equality]: #q-does-equality-compare-tuple-structs-by-their-fields
 [Q-print]: #q-how-does-a-tuple-struct-print
+[PR #320]: https://github.com/kirbylang/kirbylang/pull/320
