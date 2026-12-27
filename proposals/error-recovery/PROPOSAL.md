@@ -7,9 +7,9 @@ from_commit: b35c750f
 
 # Proposal: Error Recovery
 
-While someone types, a file usually does not parse. Today one parse error means
-there is no type information for the whole file, so hover and go to definition
-answer nothing.
+While someone types, a file usually does not parse. Before this proposal, one
+parse error meant there was no type information for the whole file, so hover and
+go to definition answered nothing.
 
 This proposal makes the front end keep working on a broken file. The parser
 always builds a complete tree, marks the places where text is missing, and keeps
@@ -28,7 +28,7 @@ This was Part 8 of the [Type Info Proposal].
 | Part | Status |
 | ---- | ------ |
 | 1    | Built |
-| 2    | Built, except that some half written headers still take the declarations after them |
+| 2    | Built |
 | 3    | Built, except that some errors caused only by missing text are still reported |
 
 ---
@@ -60,7 +60,8 @@ Technical terms are kept to a minimum. Where a term is unavoidable, it is define
 
 ## Problem Statement
 
-Everything below was run on `b35c750f`.
+This describes Kirby before this proposal. Everything below was run on
+`b35c750f`.
 
 ### A broken file has no types
 
@@ -170,8 +171,8 @@ Built:
   that nothing read, so the parser always moves on.
 - The shape of a half written line is kept. `tea.` is a field read of `tea` with
   an empty name.
-- A line that stops early does not take the next line or declaration. A name at
-  the start of a new line can be where reading carries on.
+- A line that stops early takes less of what follows. A name at the start of a
+  new line can be where reading carries on.
 - A `match` arm with nothing after its `=>` leaves the next arm alone, and a
   missing `,` between parameter lines keeps the function whole.
 - A missing `}` is guessed at ([Q-missing-brace]).
@@ -185,21 +186,7 @@ Built:
 A string starting on line 2 ends here.
 ```
 
-Not met: rule 2. A half written `impl` or method header can take what follows
-it. For example, `main` is read as part of the `impl` here:
-
-```kirby
-impl Display for Tea {
-  fun to_string(self
-    match (1) {
-      _ => "tea",
-    };
-}
-
-fun main(): unit {}
-```
-
-On 3,924 test programs with one line cut short, 11 lost a later function or
+None of 3,924 test programs with one line cut short loses a later function or
 type.
 
 #### Part 3: Checking broken code
@@ -219,32 +206,48 @@ about:
 - an error about a construct that did not parse in full, such as the number of
   items in a list that was never closed,
 - an error about a name that is missing, or a type that is unknown,
-- a statement or variable at the top level of a file whose braces do not
-  balance.
+- everything but the parse error in an unfinished statement: a `let`, `var`,
+  `return`, call or expression statement with a parse error in it, on one or two
+  lines. A longer one still has its other mistakes reported,
+- after any parse error, the top level rule for a statement at the top level,
+  which may belong inside a body, and any undefined name in it. With braces that
+  do not balance, this covers a variable too,
+- an undetermined type of a string placeholder, anywhere in a file with a parse
+  error.
+
+Type errors in a statement left at the top level are still reported.
 
 A member name that is missing, after `.` or `::`, does not count as damage to
 what is around it, so a mismatch there is still reported.
 
 A declaration whose name is missing is given one that cannot be written, so its
-body is checked like any other. A later use of the name the writer meant to type
-is reported as undefined ([Q-lost-name]). Errors that follow from an undefined
-name are the same as in a file that parses, such as `Can't tell the type of this
-placeholder.`
+body is checked like any other. That covers a nameless variant and the methods of
+an `impl` with no type name. A later use of the name the writer meant to type
+is reported as undefined ([Q-lost-name]).
 
 A method left at its name, with no `(`, is taken to be an instance method.
+
+A `let` or `var` whose value did not parse can have taken the next line as its
+value, so a use of its name there is not reported as undefined. A function whose
+signature did not parse does not report that the type of a returned value can't
+be told.
 
 When a library does not load, the server only parses the open document
 ([Q-broken-library]).
 
-Names inside a struct literal of an unknown struct, or inside an unknown field,
-are checked and recorded. This also applies to a file that parses, which can now
-report errors inside them.
+Mistakes in the values given to an unknown struct or field are reported, in any
+file ([Q-parsing-files]).
 
-Not met: rule 3. A function whose return type is half written, and which
-returns `Result::Ok(...)` or `Result::Err(...)`, also reports
-`Can't tell the type arguments of 'Result'.` for each of those returns. On the
-same 3,924 programs, 460 report more errors than the parse errors. Some of
-those are real, such as a use of a name that was cut. Not all have been sorted.
+Not met: rule 3. Of the 3,924 programs, 359 report more errors than the parse
+errors. They have not each been shown to be needed or avoidable.
+
+Some errors name something the cut removed. Others come from the missing text
+alone, such as `'Box' needs 1 type argument(s).` after a `type` with no `;`
+after `Box`, where `Box[T]` was being typed.
+
+The rule can be met by also leaving out every error that missing text could
+cause, such as a name that is not found. A real mistake of that kind would then
+show only once the file parses. This is not built.
 
 The crash test of this part cuts a test program short at every character and
 checks each with the type checker.
@@ -253,12 +256,14 @@ checks each with the type checker.
 
 ### Existing Syntax Or Behavior
 
-- **No language change.** A file that parses behaves as it did before, with one
-  exception: mistakes in the values of an unknown struct or unknown field are
-  now reported ([Q-parsing-files]).
+- **No language change.**
+- **More errors in a file that parses:** mistakes in the values given to an
+  unknown struct or field are reported. On 54,295 test programs that were
+  altered and still parse, the results otherwise differ from `main` only where
+  `main` crashes.
 - **Errors for a broken file:** the language server will show type errors beside
   parse errors.
-- **`krb parse`** will print `<missing>` where it prints `<null>` today.
+- **`krb parse`** prints `<missing>` where it used to print `<null>`.
 
 ### Related Proposals
 
@@ -278,7 +283,7 @@ checks each with the type checker.
 The recovery that is built is covered by `tests/parse/recovery/` and
 `tests/lsp/a_broken_library_*`.
 
-##### NEW: tests/parse/recovery/missing_value_is_marked_in_the_tree.krb
+##### tests/parse/recovery/missing_value_is_marked_in_the_tree.krb
 
 ```kirby
 fun main(): unit {
@@ -291,7 +296,7 @@ fun main(): unit {
 
 One error. `total` has `<missing>` as its value.
 
-##### NEW: tests/parse/recovery/missing_return_value_is_marked_in_the_tree.krb
+##### tests/parse/recovery/missing_return_value_is_marked_in_the_tree.krb
 
 ```kirby
 fun price(): i64 {
@@ -303,7 +308,7 @@ fun price(): i64 {
 
 One error. The `return` has `<missing>` as its value.
 
-##### NEW: tests/parse/recovery/missing_literal_pattern_is_marked_in_the_tree.krb
+##### tests/parse/recovery/missing_literal_pattern_is_marked_in_the_tree.krb
 
 ```kirby
 fun main(): unit {
@@ -315,7 +320,7 @@ fun main(): unit {
 
 One error. The arm's pattern is `<missing>`.
 
-##### NEW: tests/lsp/a_broken_line_does_not_hide_other_type_errors.jsonl
+##### tests/lsp/a_broken_line_does_not_hide_other_type_errors.jsonl
 
 A `didOpen` of this file:
 
@@ -328,18 +333,27 @@ fun main(): unit {
 
 ###### Expected Outcome
 
-Two diagnostics: the parse error on `total`'s line, and the type error on
-`after`'s line. Nothing is reported about `total`.
+Two diagnostics, both on `after`'s line: the parse error for the value missing
+from `total`, reported at the `let` that follows, and the type error on the value
+of `after`.
 
-##### NEW: tests/lsp/hover_on_a_file_that_does_not_parse.jsonl
+##### tests/lsp/hover_on_a_file_that_does_not_parse.jsonl
 
-A `didOpen` of the first program above, then a hover on `after`.
+A `didOpen` of this file, then a hover on `after`:
+
+```kirby
+fun main(): unit {
+  let total = 1 +
+  let after = 2;
+  @println(after);
+}
+```
 
 ###### Expected Outcome
 
 The hover answers `after: i64`.
 
-##### NEW: tests/parse/recovery/unclosed_string_names_the_line_it_started_on.krb
+##### tests/parse/recovery/unclosed_string_names_the_line_it_started_on.krb
 
 ```kirby
 fun main(): unit {
@@ -352,7 +366,7 @@ fun main(): unit {
 
 The error on line 3 also says `A string starting on line 2 ends here.`
 
-##### NEW: tests/lsp/a_nameless_let_leaves_later_uses_undefined.jsonl
+##### tests/lsp/a_nameless_let_leaves_later_uses_undefined.jsonl
 
 A `didOpen` of this file:
 
@@ -515,18 +529,21 @@ string:
 (a) (2026-12-26, [PR #324]). Whether to move to (b) once [Part 3] is built can be
 decided then.
 
-### **Q:** Should a file that parses report errors inside an unknown struct?
+### **Q:** Are mistakes inside an unknown struct reported?
 
-<!-- [Q-parsing-files]: #q-should-a-file-that-parses-report-errors-inside-an-unknown-struct -->
+<!-- [Q-parsing-files]: #q-are-mistakes-inside-an-unknown-struct-reported -->
 
-**Status:** Open
+**Status:** Answered
 
-The values are now checked in every file, so that they have entries for hover.
+- **(a) Leave them out.** Mistakes show up once the name is fixed.
+- **(b) Report the real mistakes.** More errors sooner. Errors that only ask for
+  a type the unknown struct or field would have given are left out.
 
-- **(a) Keep it.** A file that parses can report more errors than before, and
-  they are real.
-- **(b) Report them only in a file with a parse error.** A file that parses
-  behaves exactly as before.
+#### Answer
+
+(b) (2026-12-27). rustc, TypeScript, Pyright, Go and javac all report a mistake
+inside a value given to an unknown name, as Kirby does for the arguments of an
+unknown function.
 
 ## Glossary
 
@@ -560,7 +577,7 @@ These are both technical and non-technical terms used throughout the proposal.
 [Q-command-line]: #q-does-the-krb-command-line-check-broken-files-too
 [Q-missing-brace]: #q-where-does-a-missing-closing-brace-belong
 [Q-broken-library]: #q-what-does-the-server-check-when-a-library-does-not-parse
-[Q-parsing-files]: #q-should-a-file-that-parses-report-errors-inside-an-unknown-struct
+[Q-parsing-files]: #q-are-mistakes-inside-an-unknown-struct-reported
 
 <!-- Outside links -->
 
