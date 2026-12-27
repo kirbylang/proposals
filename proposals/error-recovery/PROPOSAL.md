@@ -27,9 +27,9 @@ This was Part 8 of the [Type Info Proposal].
 
 | Part | Status |
 | ---- | ------ |
-| 1    | Partly built: a missing name or type is marked. A missing expression or pattern is not |
-| 2    | Built, except the message about unclosed strings ([PR #322], [PR #323], [PR #324]) |
-| 3    | Not built |
+| 1    | Built |
+| 2    | Built, except that some half written headers still take the declarations after them |
+| 3    | Built, except that some errors caused only by missing text are still reported |
 
 ---
 
@@ -151,24 +151,10 @@ The following is not covered here:
 
 **Solves:** the missing pieces in the tree, and the crashes from reading them.
 
-Already built: a missing type is a `NODE_ERROR` node, and a missing name is a
-name of no characters, placed after the last token read. `krb parse` prints both
-as `<missing>`.
-
-Left to build: where the parser has no expression or pattern to give, it should
-give the same node ([Q-hole-shape]). No child that a node needs should be
-`NULL`. A child that the writer may leave out, such as an `else` branch, stays
-`NULL`.
-
-Every walk over the tree handles the node: `ast.c`, `namespaces.c`,
-`top_level.c`, `definite_assignment.c`, `typecheck.c` and `compiler.c`. The
-compiler never sees it, because a file with an error is not compiled, so its
-case is an assert.
-
-A unit test cuts programs short, parses each one, and fails if the printed tree
-holds `<null>`.
-
-This part changes nothing for a file that parses.
+Built: where the parser has no expression, type or pattern to give, it gives a
+`NODE_ERROR` node ([Q-hole-shape]). A missing name is a name of no characters,
+placed after the last token read. `krb parse` prints both as `<missing>`. A
+child that the writer may leave out, such as an `else` branch, stays `NULL`.
 
 #### Part 2: Parser recovery
 
@@ -184,17 +170,37 @@ Built:
   that nothing read, so the parser always moves on.
 - The shape of a half written line is kept. `tea.` is a field read of `tea` with
   an empty name.
+- A line that stops early does not take the next line or declaration. A name at
+  the start of a new line can be where reading carries on.
+- A `match` arm with nothing after its `=>` leaves the next arm alone, and a
+  missing `,` between parameter lines keeps the function whole.
 - A missing `}` is guessed at ([Q-missing-brace]).
 - The language server shows a document's parse errors when a library does not
   load ([Q-broken-library]).
-
-Left to build: an unclosed string is not recovered, because strings may span
-lines ([Q-string]). A parse error on the line where a string that spans lines
-closes should get a second sentence:
+- An unclosed string is not recovered, because strings may span lines
+  ([Q-string]). A parse error on the line where a string that spans lines closes
+  gets a second sentence:
 
 ```
 A string starting on line 2 ends here.
 ```
+
+Not met: rule 2. A half written `impl` or method header can take what follows
+it. For example, `main` is read as part of the `impl` here:
+
+```kirby
+impl Display for Tea {
+  fun to_string(self
+    match (1) {
+      _ => "tea",
+    };
+}
+
+fun main(): unit {}
+```
+
+On 3,924 test programs with one line cut short, 11 lost a later function or
+type.
 
 #### Part 3: Checking broken code
 
@@ -202,39 +208,54 @@ A string starting on line 2 ends here.
 
 **Solves:** no types while the file is broken.
 
-The language server should run the name pass, the top level check and the type
-checker on a file with parse errors. A hole has the unknown type, which fits every
-other type, so nothing that only follows from a hole is reported ([Q-silence]).
-Every `switch` over kinds of type handles it. It is never written by a user.
-This includes:
+Built: the language server runs the name pass, the top level check and the type
+checker on a file with parse errors. A hole has the unknown type, which fits
+every other type ([Q-silence]). It is never written by a user. Hover shows it as
+`_`.
 
-- an operator, a call or a `match` with a hole inside,
-- "not all paths return a value" and other checks of a whole body that has a
-  hole.
+The checker reports nothing for these, as the missing text can be what they are
+about:
 
-A declaration whose name is missing keeps a hole for its name. A later use of
-the name the writer meant to type is reported as undefined ([Q-lost-name]).
+- an error about a construct that did not parse in full, such as the number of
+  items in a list that was never closed,
+- an error about a name that is missing, or a type that is unknown,
+- a statement or variable at the top level of a file whose braces do not
+  balance.
 
-The parse errors and the type errors of the parts that did parse are then shown
-together. Hover and go to definition answer from the same run.
+A member name that is missing, after `.` or `::`, does not count as damage to
+what is around it, so a mismatch there is still reported.
 
-The checker should not look up an empty name.
+A declaration whose name is missing is given one that cannot be written, so its
+body is checked like any other. A later use of the name the writer meant to type
+is reported as undefined ([Q-lost-name]). Errors that follow from an undefined
+name are the same as in a file that parses, such as `Can't tell the type of this
+placeholder.`
+
+A method left at its name, with no `(`, is taken to be an instance method.
 
 When a library does not load, the server only parses the open document
 ([Q-broken-library]).
 
 Names inside a struct literal of an unknown struct, or inside an unknown field,
-have no entry today. A half typed struct name makes this common, so they should
-be checked and recorded.
+are checked and recorded. This also applies to a file that parses, which can now
+report errors inside them.
 
-The crash test of this part cuts test programs short at many places and checks
-each with the type checker. None may crash.
+Not met: rule 3. A function whose return type is half written, and which
+returns `Result::Ok(...)` or `Result::Err(...)`, also reports
+`Can't tell the type arguments of 'Result'.` for each of those returns. On the
+same 3,924 programs, 460 report more errors than the parse errors. Some of
+those are real, such as a use of a name that was cut. Not all have been sorted.
+
+The crash test of this part cuts a test program short at every character and
+checks each with the type checker.
 
 ## Impacts
 
 ### Existing Syntax Or Behavior
 
-- **No language change.** A file that parses behaves as it does today.
+- **No language change.** A file that parses behaves as it did before, with one
+  exception: mistakes in the values of an unknown struct or unknown field are
+  now reported ([Q-parsing-files]).
 - **Errors for a broken file:** the language server will show type errors beside
   parse errors.
 - **`krb parse`** will print `<missing>` where it prints `<null>` today.
@@ -494,6 +515,19 @@ string:
 (a) (2026-12-26, [PR #324]). Whether to move to (b) once [Part 3] is built can be
 decided then.
 
+### **Q:** Should a file that parses report errors inside an unknown struct?
+
+<!-- [Q-parsing-files]: #q-should-a-file-that-parses-report-errors-inside-an-unknown-struct -->
+
+**Status:** Open
+
+The values are now checked in every file, so that they have entries for hover.
+
+- **(a) Keep it.** A file that parses can report more errors than before, and
+  they are real.
+- **(b) Report them only in a file with a parse error.** A file that parses
+  behaves exactly as before.
+
 ## Glossary
 
 These are both technical and non-technical terms used throughout the proposal.
@@ -526,6 +560,7 @@ These are both technical and non-technical terms used throughout the proposal.
 [Q-command-line]: #q-does-the-krb-command-line-check-broken-files-too
 [Q-missing-brace]: #q-where-does-a-missing-closing-brace-belong
 [Q-broken-library]: #q-what-does-the-server-check-when-a-library-does-not-parse
+[Q-parsing-files]: #q-should-a-file-that-parses-report-errors-inside-an-unknown-struct
 
 <!-- Outside links -->
 

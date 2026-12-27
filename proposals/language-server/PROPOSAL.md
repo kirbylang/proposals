@@ -151,7 +151,7 @@ Checked at `from_commit` (see [Appendix A]):
 
 1. **Hover and go to definition need a file that parses.** While the file does
    not parse, the server shows the parse error and answers `null` to both. The
-   [Error Recovery Proposal] changes that, and completion waits for it.
+   [Error Recovery Proposal] has since changed that.
 2. **A running check is not cancelled.** An edit that arrives during a check
    waits for it to end, and then every open document is checked again.
 3. **No find references, document symbols or completion.** The type tables hold
@@ -566,8 +566,7 @@ a library and in the stdlib, with a cache folder of its own, and
 
 - [Type Info Proposal] — the tables hover and go to definition read ([Part 4]).
   Not needed for diagnostics. Keeping going past a parse error is the
-  [Error Recovery Proposal]. Until it is built, the server answers `null` on a
-  broken file.
+  [Error Recovery Proposal], which is built.
 - [Tooling Data Proposal] — its spans give every error and every entry an exact
   range, and they are built. The server turns its byte columns into UTF-16
   positions ([Part 3]).
@@ -769,8 +768,7 @@ error means no type errors and no type tables at all.
 
 (c). The tables come from the file as it is, holes included, so hover and go to
 definition work while the file is broken. This is the
-[Error Recovery Proposal], which is not built. Until it is, both answer `null`
-while the file does not parse.
+[Error Recovery Proposal], which is built.
 
 ### **Q:** Where do hovers for natives come from?
 
