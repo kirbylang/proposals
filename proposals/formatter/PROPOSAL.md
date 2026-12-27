@@ -103,7 +103,7 @@ Checked at `from_commit` (see [Appendix A]):
 T;` prints as `(pub-field value : T)`, and `1u8` prints as `1`. Two files
   with the same `print_ast` output can be different programs.
 - **`krb parse` exits with 0 after a parse error.** The parser reports the
-  error, recovers at the next statement, and prints what it could build.
+  error, recovers, and prints what it could build.
 - **Kirby code does not agree on a style.** Across the 1,293 `.krb` files in
   `tests/`, `stdlib/`, `examples/` and `example_project/` (6,667 lines):
 

@@ -2,14 +2,14 @@
 status: Draft
 category: feature
 created: 2026-12-23
-from_commit: e812a39b
+from_commit: b35c750f
 ---
 
 # Proposal: Error Recovery
 
 While someone types, a file usually does not parse. Today one parse error means
 there is no type information for the whole file, so hover and go to definition
-answer nothing. The parser can also lose the code around an unfinished line.
+answer nothing.
 
 This proposal makes the front end keep working on a broken file. The parser
 always builds a complete tree, marks the places where text is missing, and keeps
@@ -24,6 +24,12 @@ It has three parts, built in this order:
    parse errors.
 
 This was Part 8 of the [Type Info Proposal].
+
+| Part | Status |
+| ---- | ------ |
+| 1    | Partly built: a missing name or type is marked. A missing expression or pattern is not |
+| 2    | Built, except the message about unclosed strings ([PR #322], [PR #323], [PR #324]) |
+| 3    | Not built |
 
 ---
 
@@ -54,7 +60,7 @@ Technical terms are kept to a minimum. Where a term is unavoidable, it is define
 
 ## Problem Statement
 
-Everything below was run on `e812a39b`.
+Everything below was run on `b35c750f`.
 
 ### A broken file has no types
 
@@ -70,79 +76,38 @@ the file.
 
 ### The tree has missing pieces
 
-Where an expression is missing, the parser leaves a `NULL` pointer. `krb parse`
-shows it as `<null>`:
+Where an expression or a literal pattern is missing, the parser returns `NULL`.
+`krb parse` shows it as `<null>`:
 
 ```kirby
 fun main(): unit {
   let total = 1 +
   let after = 2;
-  @println(after);
 }
 ```
 
 ```
 [main.krb:3:3] Error at 'let': Expect expression.
-(fun main () : unit (block (let total (+ 1 <null>)) (call @println after)))
+(fun main () : unit (block (let total (+ 1 <null>)) (let after 2)))
 ```
 
-The type checker was never given such a tree. With the three `!hadError` checks
+Some gaps cannot be seen at all. `let b =` prints as `(let b)`, and `return`
+with a missing value prints as `(return)`, the same as `return;`.
+
+The type checker is never given such a tree. With the three `!hadError` checks
 removed in a test copy, one line was cut short in each of many test programs.
-144 of the 1,006 runs crashed. Two of the crashes, looked at in a debugger, read
-a `NULL` node in `typchkInferBinary` and in `typchkEndsInBareVariant`.
+427 of the 3,924 runs crashed. 304 of them were in `typchkEnterExpr`, which
+reads the span of the node it is given.
 
-### Code next to the error is lost
+### The checker reports mistakes that are not there
 
-In the example above, `let after = 2;` is gone from the tree. `parse_precedence`
-takes the next token before it knows whether that token can start an expression,
-so the `let` is used up:
+In the same test copy, `tea.` also reports
+`Tea has no field or method ''.`, because the checker looks up the empty name.
 
-```c
-advance(parser);
+### A broken library turns off the program's checks
 
-PrefixParseFn prefixRule = get_rule(parser->previous.type)->prefix;
-
-if (prefixRule == NULL) {
-  parse_error(parser, "Expect expression.");
-  return NULL;
-}
-```
-
-The same happens to a closing brace. Here `b` ends up inside `a`:
-
-```kirby
-fun a(n: i64): unit {
-  let x = n /
-}
-fun b(): unit {}
-```
-
-```
-[main.krb:3:1] Error at '}': Expect expression.
-[main.krb:5:1] Error at end: Expect '}' after block.
-(fun a (n : i64) : unit (block (let x (/ n <null>)) (fun b () : unit (block))))
-```
-
-`self.` at the end of a method does the same to the method's `}`, and the next
-method disappears.
-
-| Unfinished line, followed by `let after = 2;`                              | Is `after` kept? |
-| -------------------------------------------------------------------------- | ---------------- |
-| `let b = 1 +`, `let b =`, `brew(`, `Tea { grams:`, `if (tea.`              | No               |
-| An unterminated string                                                     | No, nor anything else after it |
-| `tea.`, `brew(tea`, an open `(` or `[`, a missing `;`, `Option::`, a match arm with no value, an open `if` block | Yes              |
-
-### A lost declaration makes errors that are not real
-
-In the same test copy, the checker reports the loss as a mistake of the writer:
-
-```
-[main.krb:3:3] Error at 'let': Expect expression.
-[main.krb:4:12] Error at 'after': Undefined variable 'after'.
-```
-
-A missing piece can also reach the checker as a name. `tea.` reported
-`Can't access '..' on a i64.`.
+When a library in `libs` does not load, the language server shows the parse
+errors of the open document and nothing else about it.
 
 ## Proposed Changes
 
@@ -184,18 +149,24 @@ The following is not covered here:
 
 <!-- [Part 1]: #part-1-parse-holes -->
 
-**Solves:** the missing pieces in the tree, and the crashes they cause.
+**Solves:** the missing pieces in the tree, and the crashes from reading them.
 
-Where the parser has no expression, type or pattern to give, it should build a
-hole: a node that says text is missing here, with the place it was expected
-([Q-hole-shape]). No list or field of a node should hold `NULL` to mean
-"missing".
+Already built: a missing type is a `NODE_ERROR` node, and a missing name is a
+name of no characters, placed after the last token read. `krb parse` prints both
+as `<missing>`.
 
-Every walk over the tree then handles one new case: `ast.c`, `namespaces.c`,
+Left to build: where the parser has no expression or pattern to give, it should
+give the same node ([Q-hole-shape]). No child that a node needs should be
+`NULL`. A child that the writer may leave out, such as an `else` branch, stays
+`NULL`.
+
+Every walk over the tree handles the node: `ast.c`, `namespaces.c`,
 `top_level.c`, `definite_assignment.c`, `typecheck.c` and `compiler.c`. The
-compiler never sees a hole, because a file with an error is not compiled, so its
-case is an assert. `krb parse` prints a hole where it prints `<null>` today, so
-those snapshots change.
+compiler never sees it, because a file with an error is not compiled, so its
+case is an assert.
+
+A unit test cuts programs short, parses each one, and fails if the printed tree
+holds `<null>`.
 
 This part changes nothing for a file that parses.
 
@@ -205,24 +176,25 @@ This part changes nothing for a file that parses.
 
 **Solves:** the code lost next to an error.
 
-- **A token that cannot start what is expected stays where it is.** The parser
-  reports the error, builds a hole, and leaves the `let` or `}` for whoever can
-  use it.
-- **Some tokens always end the broken part.** `synchronize` already stops before
-  `let`, `fun`, `}` and the other words that start a statement or a
-  declaration. The places that read a name or a list should stop at the same
-  tokens.
-- **The shape of a half written line is kept.** `tea.` should be a field read
-  of `tea` with a hole for the name, and `if (tea.` an `if` with that condition.
-  The hole for a name must not be a name the checker looks up.
-- **An unclosed string is not recovered.** Strings may span lines, so the
-  scanner cannot tell where the writer meant to close it ([Q-string]). Instead,
-  a parse error on the line where a string that spans lines closes gets a second
-  sentence:
+Built:
 
-  ```
-  A string starting on line 2 ends here.
-  ```
+- A token that cannot start an expression stays where it is, for the code around
+  it.
+- Every loop over statements, declarations, members or match arms skips a token
+  that nothing read, so the parser always moves on.
+- The shape of a half written line is kept. `tea.` is a field read of `tea` with
+  an empty name.
+- A missing `}` is guessed at ([Q-missing-brace]).
+- The language server shows a document's parse errors when a library does not
+  load ([Q-broken-library]).
+
+Left to build: an unclosed string is not recovered, because strings may span
+lines ([Q-string]). A parse error on the line where a string that spans lines
+closes should get a second sentence:
+
+```
+A string starting on line 2 ends here.
+```
 
 #### Part 3: Checking broken code
 
@@ -246,6 +218,11 @@ the name the writer meant to type is reported as undefined ([Q-lost-name]).
 The parse errors and the type errors of the parts that did parse are then shown
 together. Hover and go to definition answer from the same run.
 
+The checker should not look up an empty name.
+
+When a library does not load, the server only parses the open document
+([Q-broken-library]).
+
 Names inside a struct literal of an unknown struct, or inside an unknown field,
 have no entry today. A half typed struct name makes this common, so they should
 be checked and recorded.
@@ -258,10 +235,9 @@ each with the type checker. None may crash.
 ### Existing Syntax Or Behavior
 
 - **No language change.** A file that parses behaves as it does today.
-- **Errors for a broken file** can change. The parser no longer uses up the
-  token it rejected, so later messages in the same file can differ. The language
-  server also shows type errors beside parse errors.
-- **`krb parse`** prints holes in place of `<null>`.
+- **Errors for a broken file:** the language server will show type errors beside
+  parse errors.
+- **`krb parse`** will print `<missing>` where it prints `<null>` today.
 
 ### Related Proposals
 
@@ -269,6 +245,8 @@ each with the type checker. None may crash.
   a broken file gets from [Part 3].
 - [Language Server Proposal] — answers [Q-parse-errors] there, which is that
   hover and go to definition should work on a broken file.
+- [Completion Proposal] — depends on it. A half typed name is an empty name in
+  the tree.
 - [Formatter Proposal] and [Linter Proposal] — both walk the tree. They do not
   run on a file with a parse error, so they never see a hole.
 
@@ -276,33 +254,45 @@ each with the type checker. None may crash.
 
 #### E2E Tests
 
-##### NEW: tests/parse/recovery/unfinished_sum_keeps_the_next_declaration.krb
+The recovery that is built is covered by `tests/parse/recovery/` and
+`tests/lsp/a_broken_library_*`.
+
+##### NEW: tests/parse/recovery/missing_value_is_marked_in_the_tree.krb
 
 ```kirby
 fun main(): unit {
-  let total = 1 +
+  let total =
   let after = 2;
-  @println(after);
 }
 ```
 
 ###### Expected Outcome
 
-One error, `Expect expression.` at `let`. The tree has `total` with a hole, then
-`after`, then the print.
+One error. `total` has `<missing>` as its value.
 
-##### NEW: tests/parse/recovery/unfinished_line_keeps_the_next_function.krb
+##### NEW: tests/parse/recovery/missing_return_value_is_marked_in_the_tree.krb
 
 ```kirby
-fun a(n: i64): unit {
-  let x = n /
+fun price(): i64 {
+  return
 }
-fun b(): unit {}
 ```
 
 ###### Expected Outcome
 
-One error. `a` and `b` are both at the top of the tree.
+One error. The `return` has `<missing>` as its value.
+
+##### NEW: tests/parse/recovery/missing_literal_pattern_is_marked_in_the_tree.krb
+
+```kirby
+fun main(): unit {
+  match (1) { - => 1 }
+}
+```
+
+###### Expected Outcome
+
+One error. The arm's pattern is `<missing>`.
 
 ##### NEW: tests/lsp/a_broken_line_does_not_hide_other_type_errors.jsonl
 
@@ -327,10 +317,6 @@ A `didOpen` of the first program above, then a hover on `after`.
 ###### Expected Outcome
 
 The hover answers `after: i64`.
-
-Each row of the table in the [Problem Statement] also gets a `tests/parse/`
-test. The unterminated string row records that the rest of the file is still
-lost.
 
 ##### NEW: tests/parse/recovery/unclosed_string_names_the_line_it_started_on.krb
 
@@ -362,7 +348,8 @@ Two diagnostics: `Expect variable name.` and `Undefined variable 'price'.`
 
 #### Unit Tests
 
-- The crash test of [Part 3], in `unit/`.
+- The test of [Part 1] that no printed tree holds `<null>`, in `unit/parser.c`.
+- The crash test of [Part 3], which also runs the type checker.
 - The walk in `unit/type_info.c` that looks for an entry for every expression
   runs on a broken program too, and skips holes.
 
@@ -474,6 +461,39 @@ string:
 
 (a) (2026-12-23).
 
+### **Q:** Where does a missing closing brace belong?
+
+<!-- [Q-missing-brace]: #q-where-does-a-missing-closing-brace-belong -->
+
+**Status:** Answered
+
+- **(a) Use indentation, only when the braces of a file do not balance.** A
+  declaration indented no further than the line that opened a body ends that
+  body. It guesses wrong when the code is badly indented, and only in a file
+  that already fails to parse.
+- **(b) Do not guess.** Declarations after the unclosed body stay inside it.
+
+#### Answer
+
+(a) (2026-12-26, [PR #323] and `98166e84`). It applies to `struct`, `enum`, `impl`,
+`trait`, `type`, `pub` and a named `fun` that start a line.
+
+### **Q:** What does the server check when a library does not parse?
+
+<!-- [Q-broken-library]: #q-what-does-the-server-check-when-a-library-does-not-parse -->
+
+**Status:** Answered
+
+- **(a) Only the syntax of the open document.** Nothing false is reported. Type
+  errors and hover stay off until the library parses.
+- **(b) Check the broken library with its holes, then the document.** Hover and
+  type errors keep working. It needs [Part 3] first.
+
+#### Answer
+
+(a) (2026-12-26, [PR #324]). Whether to move to (b) once [Part 3] is built can be
+decided then.
+
 ## Glossary
 
 These are both technical and non-technical terms used throughout the proposal.
@@ -504,9 +524,14 @@ These are both technical and non-technical terms used throughout the proposal.
 [Q-lost-name]: #q-what-happens-to-a-declaration-with-no-name
 [Q-string]: #q-where-does-a-string-with-no-closing-quote-end
 [Q-command-line]: #q-does-the-krb-command-line-check-broken-files-too
+[Q-missing-brace]: #q-where-does-a-missing-closing-brace-belong
+[Q-broken-library]: #q-what-does-the-server-check-when-a-library-does-not-parse
 
 <!-- Outside links -->
 
+[PR #322]: https://github.com/kirbylang/kirbylang/pull/322
+[PR #323]: https://github.com/kirbylang/kirbylang/pull/323
+[PR #324]: https://github.com/kirbylang/kirbylang/pull/324
 [rustc-ty]: https://rustc-dev-guide.rust-lang.org/ty.html
 
 <!-- Related proposals -->

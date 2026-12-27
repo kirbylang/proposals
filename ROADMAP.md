@@ -50,7 +50,7 @@ This is a high level view of the proposals and how they relate to each other.
 | 2     | [Scripts]                                                                 | top-level-declarations                                                                                   | Ready       | One name and one set of rules for REPL, `exec` and script file code                                                                                  |
 | 3     | [Generic Traits]                                                          | generic-types: type parameters, trait bounds                                                             | Done        | Parts 1 to 4: traits with their own type parameters, impls on generic types and several impls of one trait ([PR #270], [PR #271], [PR #272])         |
 | 3     | [Generic Trait Methods]                                                   | generic-types: type parameters, trait bounds                                                             | Ready       | Trait method signatures with type parameters, such as `fun sort[T: Ord](items: [T]): unit;`. Works in an `impl` today                                |
-| 3     | [Error Recovery]                                                          | type-info                                                                                                | Ready       | A broken file still gets type errors, hover and go to definition. Three parts                                                                        |
+| 3     | [Error Recovery]                                                          | type-info                                                                                                | In progress | A broken file still gets type errors, hover and go to definition. [PR #322], [PR #323], [PR #324]: parser recovery. Left: holes for missing expressions, type checking a broken file |
 | 3     | [Ranges]                                                                  | for-each: arrays; generic-types: type parameters, trait bounds                                           | Not started | `a..b`, `a..=b`, `Range[T]`. `Display` and `Eq` for it wait for [generic-traits][Generic Traits]                                                     |
 | 3     | [Enums]: [Part B: variants that carry values][en-b]                       | pattern-matching                                                                                         | Done        | [PR #254]                                                                                                                                            |
 | 3     | [Match Guards]                                                            | pattern-matching                                                                                         | Ready       | `n if (n < 0) => ...`. No new token. A guarded arm does not count toward handling every case                                                         |
@@ -200,7 +200,7 @@ The dispatch question for tuples and tuple structs
 | [Default In Place]       | feature  | Not started |
 | [Destructuring]          | feature  | Done        |
 | [Enums]                  | feature  | Done        |
-| [Error Recovery]         | feature  | Not started |
+| [Error Recovery]         | feature  | In progress |
 | [For-Each]               | feature  | Not started |
 | [From and Into]          | feature  | Not started |
 | [Iterator Trait]         | feature  | Not started |
@@ -452,6 +452,9 @@ proposal, and generic types doesn't reopen.
 [PR #251]: https://github.com/kirbylang/kirbylang/pull/251
 [PR #253]: https://github.com/kirbylang/kirbylang/pull/253
 [PR #254]: https://github.com/kirbylang/kirbylang/pull/254
+[PR #322]: https://github.com/kirbylang/kirbylang/pull/322
+[PR #323]: https://github.com/kirbylang/kirbylang/pull/323
+[PR #324]: https://github.com/kirbylang/kirbylang/pull/324
 [PR #319]: https://github.com/kirbylang/kirbylang/pull/319
 [PR #245]: https://github.com/kirbylang/kirbylang/pull/245
 [PR #261]: https://github.com/kirbylang/kirbylang/pull/261

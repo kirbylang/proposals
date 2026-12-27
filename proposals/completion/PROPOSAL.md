@@ -151,7 +151,8 @@ call of a function value, whose type has no names, shows the types alone.
 ### Related Proposals
 
 - [Error Recovery Proposal] — depends on it. Parts 1 and 2 need the line being
-  typed to stay in the tree.
+  typed to stay in the tree. There, `tea.` is a field read of `tea` with an
+  empty name.
 - [Type Info Proposal] — Closed. Its tables give the type before the `.` and the
   parameter names.
 - [Language Server Proposal] — Closed. It built the server, and left completion
