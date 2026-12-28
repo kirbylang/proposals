@@ -972,8 +972,9 @@ that moment is less useful.
 #### Answer
 
 (c). The parser keeps later declarations and leaves holes, and the checker treats
-a hole as unknown and reports nothing for it ([Error Recovery Proposal]). It was to be built after the
-tables and before hover shipped, and hover shipped first. It is now part built. The [Language Server Proposal] asks the same
+a hole as unknown ([Error Recovery Proposal]). Errors that follow from the
+missing text can still be reported. It was to be built after the tables and
+before hover shipped, and hover shipped first. It is now built. The [Language Server Proposal] asks the same
 question from the other side ([Q-parse-errors] there).
 
 ### **Q:** Do patterns get types?

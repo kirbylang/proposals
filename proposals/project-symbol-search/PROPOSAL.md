@@ -73,8 +73,8 @@ contain the typed letters in order, ignoring case ([Q-match]). It lists the same
 of declaration as the outline of the [Code Navigation Proposal], each with its
 file and place. A method is shown with the name of its type.
 
-A file that does not check still gives the names it has, once the
-[Error Recovery Proposal] is built.
+A file that does not check still gives the names it has, using what the
+[Error Recovery Proposal] built.
 
 ## Impacts
 
@@ -85,7 +85,7 @@ A file that does not check still gives the names it has, once the
 ### Related Proposals
 
 - [Code Navigation Proposal] — depends on it, for the outline entries.
-- [Error Recovery Proposal] — lets broken files be listed.
+- [Error Recovery Proposal] — Closed. It lets broken files be listed.
 - [Testing Proposal] — test files should become project files, so that they are
   searched too.
 

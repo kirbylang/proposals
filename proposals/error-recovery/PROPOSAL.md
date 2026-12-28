@@ -1,8 +1,8 @@
 ---
-status: Draft
+status: Closed
 category: feature
 created: 2026-12-23
-from_commit: b35c750f
+from_commit: 10627360
 ---
 
 # Proposal: Error Recovery
@@ -29,7 +29,7 @@ This was Part 8 of the [Type Info Proposal].
 | ---- | ------ |
 | 1    | Built |
 | 2    | Built |
-| 3    | Built, except that some errors caused only by missing text are still reported |
+| 3    | Built |
 
 ---
 
@@ -117,8 +117,9 @@ Four rules hold after all three parts:
 1. The parser always builds a complete tree.
 2. Damage stays local. Text that is not part of the broken line is kept. An
    unclosed string is the exception ([Q-string]).
-3. The checker treats a hole as unknown and reports nothing that only the hole
-   causes.
+3. The checker treats a hole as unknown. It may report errors that follow from
+   the missing text, as they are true of the file as written
+   ([Q-follow-on]).
 4. A file with an error is never compiled or run.
 
 ### Goals and Non Goals
@@ -200,15 +201,11 @@ checker on a file with parse errors. A hole has the unknown type, which fits
 every other type ([Q-silence]). It is never written by a user. Hover shows it as
 `_`.
 
-The checker reports nothing for these, as the missing text can be what they are
-about:
+The checker leaves out these errors:
 
 - an error about a construct that did not parse in full, such as the number of
   items in a list that was never closed,
 - an error about a name that is missing, or a type that is unknown,
-- everything but the parse error in an unfinished statement: a `let`, `var`,
-  `return`, call or expression statement with a parse error in it, on one or two
-  lines. A longer one still has its other mistakes reported,
 - after any parse error, the top level rule for a statement at the top level,
   which may belong inside a body, and any undefined name in it. With braces that
   do not balance, this covers a variable too,
@@ -216,6 +213,9 @@ about:
   error.
 
 Type errors in a statement left at the top level are still reported.
+
+An unfinished statement has its other mistakes reported, such as the wrong
+argument in `price("tea") +` ([Q-unfinished]).
 
 A member name that is missing, after `.` or `::`, does not count as damage to
 what is around it, so a mismatch there is still reported.
@@ -238,16 +238,10 @@ When a library does not load, the server only parses the open document
 Mistakes in the values given to an unknown struct or field are reported, in any
 file ([Q-parsing-files]).
 
-Not met: rule 3. Of the 3,924 programs, 359 report more errors than the parse
-errors. They have not each been shown to be needed or avoidable.
-
-Some errors name something the cut removed. Others come from the missing text
-alone, such as `'Box' needs 1 type argument(s).` after a `type` with no `;`
-after `Box`, where `Box[T]` was being typed.
-
-The rule can be met by also leaving out every error that missing text could
-cause, such as a name that is not found. A real mistake of that kind would then
-show only once the file parses. This is not built.
+Other errors that follow from missing text are reported beside the parse errors
+([Q-follow-on]). For example, while the type in `type Stock = Result[i64` is
+being typed, the checker reports `'Result' takes 2 type argument(s), got 1.`,
+and `Unknown type.` where `Stock` is used.
 
 The crash test of this part cuts a test program short at every character and
 checks each with the type checker.
@@ -261,7 +255,7 @@ checks each with the type checker.
   unknown struct or field are reported. On 54,295 test programs that were
   altered and still parse, the results otherwise differ from `main` only where
   `main` crashes.
-- **Errors for a broken file:** the language server will show type errors beside
+- **Errors for a broken file:** the language server shows type errors beside
   parse errors.
 - **`krb parse`** prints `<missing>` where it used to print `<null>`.
 
@@ -381,12 +375,52 @@ fun main(): unit {
 
 Two diagnostics: `Expect variable name.` and `Undefined variable 'price'.`
 
+##### tests/lsp/a_wrong_argument_in_an_unfinished_sum_is_reported.jsonl
+
+A `didOpen` of this file:
+
+```kirby
+fun price(cups: i64): i64 = cups;
+fun main(): unit {
+  let total: i64 = price("tea") +
+}
+```
+
+###### Expected Outcome
+
+Two diagnostics: `Expect expression.` and the wrong type of the argument to
+`price`.
+
+##### tests/lsp/an_undefined_name_in_an_unfinished_sum_is_reported.jsonl
+
+A `didOpen` of this file:
+
+```kirby
+fun main(): unit {
+  let total: i64 = tea_price +
+}
+```
+
+###### Expected Outcome
+
+Two diagnostics: `Expect expression.` and `Undefined variable 'tea_price'.`
+
 #### Unit Tests
 
 - The test of [Part 1] that no printed tree holds `<null>`, in `unit/parser.c`.
 - The crash test of [Part 3], which also runs the type checker.
 - The walk in `unit/type_info.c` that looks for an entry for every expression
   runs on a broken program too, and skips holes.
+
+## Outcome
+
+**Status:** Accepted
+
+All three parts are built (kirbylang [PR #322], [PR #323], [PR #324],
+[PR #325], [PR #326]).
+
+Rule 3 changed. It said the checker reports nothing that only a hole causes. It
+now allows errors that follow from the missing text ([Q-follow-on]).
 
 ## Questions
 
@@ -545,6 +579,45 @@ decided then.
 inside a value given to an unknown name, as Kirby does for the arguments of an
 unknown function.
 
+### **Q:** Are errors that follow from missing text reported?
+
+<!-- [Q-follow-on]: #q-are-errors-that-follow-from-missing-text-reported -->
+
+**Status:** Answered
+
+A line that is half typed can cause errors elsewhere in the file. After
+`impl Poi`, a call to a method of `Point` reports that `Point` has no such
+method.
+
+- **(a) Report them.** Each one is true of the file as written, and shows what
+  the unfinished text affects. There are more errors to read while typing.
+- **(b) Leave out every error that missing text could cause**, such as a name
+  that is not found. Less to read, but a real mistake of that kind shows only
+  once the file parses.
+
+#### Answer
+
+(a) (2026-12-27). The extra errors are useful information. The errors left out
+are listed in [Part 3].
+
+### **Q:** Are other mistakes in an unfinished statement reported?
+
+<!-- [Q-unfinished]: #q-are-other-mistakes-in-an-unfinished-statement-reported -->
+
+**Status:** Answered
+
+In `price("tea") +` the line is unfinished, and the argument is already wrong.
+
+- **(a) Report only the parse error.** javac, rustc, mypy and pyright did this
+  when run on such a line.
+- **(b) Report the mistake too.** The TypeScript server, rust-analyzer, clangd
+  and Go's type checker did this. What depends on the missing text, such as the
+  type of the sum, is still not reported.
+
+#### Answer
+
+(b) (2026-12-27), to match most editor tools.
+
 ## Glossary
 
 These are both technical and non-technical terms used throughout the proposal.
@@ -578,12 +651,16 @@ These are both technical and non-technical terms used throughout the proposal.
 [Q-missing-brace]: #q-where-does-a-missing-closing-brace-belong
 [Q-broken-library]: #q-what-does-the-server-check-when-a-library-does-not-parse
 [Q-parsing-files]: #q-are-mistakes-inside-an-unknown-struct-reported
+[Q-follow-on]: #q-are-errors-that-follow-from-missing-text-reported
+[Q-unfinished]: #q-are-other-mistakes-in-an-unfinished-statement-reported
 
 <!-- Outside links -->
 
 [PR #322]: https://github.com/kirbylang/kirbylang/pull/322
 [PR #323]: https://github.com/kirbylang/kirbylang/pull/323
 [PR #324]: https://github.com/kirbylang/kirbylang/pull/324
+[PR #325]: https://github.com/kirbylang/kirbylang/pull/325
+[PR #326]: https://github.com/kirbylang/kirbylang/pull/326
 [rustc-ty]: https://rustc-dev-guide.rust-lang.org/ty.html
 
 <!-- Related proposals -->

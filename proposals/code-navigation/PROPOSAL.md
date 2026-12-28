@@ -173,8 +173,8 @@ Rename changes the declaration and every reference from [Part 2].
 - [Type Info Proposal] — Closed. Its tables are what all three parts read.
 - [Language Server Proposal] — Closed. It built the server, and left these
   features out.
-- [Error Recovery Proposal] — not needed to build this. Without it, all three
-  features answer nothing while a file does not parse.
+- [Error Recovery Proposal] — Closed. With it, the type tables that all three
+  features read exist while a file does not parse.
 - [Completion Proposal] — the other half of editor support.
 - [Project Symbol Search Proposal], [Rename Files and Prefixes Proposal] and
   [Refactorings Proposal] — build on this one.

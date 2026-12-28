@@ -157,7 +157,7 @@ that is not covered, with `@panic("not filled in")` as its body.
 - [Completion Proposal] — depends on it, for the saved scopes.
 - [Code Navigation Proposal] — shares the check that rename makes before it
   answers.
-- [Error Recovery Proposal] — Part 4 works on code that has errors.
+- [Error Recovery Proposal] — Closed. Part 4 works on code that has errors.
 - [Unimplemented Proposal] — its `???` is not used here ([Q-placeholder]).
 
 ### Testing Plan

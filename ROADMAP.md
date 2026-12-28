@@ -50,7 +50,7 @@ This is a high level view of the proposals and how they relate to each other.
 | 2     | [Scripts]                                                                 | top-level-declarations                                                                                   | Ready       | One name and one set of rules for REPL, `exec` and script file code                                                                                  |
 | 3     | [Generic Traits]                                                          | generic-types: type parameters, trait bounds                                                             | Done        | Parts 1 to 4: traits with their own type parameters, impls on generic types and several impls of one trait ([PR #270], [PR #271], [PR #272])         |
 | 3     | [Generic Trait Methods]                                                   | generic-types: type parameters, trait bounds                                                             | Ready       | Trait method signatures with type parameters, such as `fun sort[T: Ord](items: [T]): unit;`. Works in an `impl` today                                |
-| 3     | [Error Recovery]                                                          | type-info                                                                                                | In progress | A broken file gets type errors, hover and go to definition. [PR #322], [PR #323], [PR #324], [PR #325]. Left: some errors caused only by missing text are still reported |
+| 3     | [Error Recovery]                                                          | type-info                                                                                                | Done        | A broken file gets type errors, hover and go to definition. [PR #322], [PR #323], [PR #324], [PR #325], [PR #326]                                                        |
 | 3     | [Ranges]                                                                  | for-each: arrays; generic-types: type parameters, trait bounds                                           | Not started | `a..b`, `a..=b`, `Range[T]`. `Display` and `Eq` for it wait for [generic-traits][Generic Traits]                                                     |
 | 3     | [Enums]: [Part B: variants that carry values][en-b]                       | pattern-matching                                                                                         | Done        | [PR #254]                                                                                                                                            |
 | 3     | [Match Guards]                                                            | pattern-matching                                                                                         | Ready       | `n if (n < 0) => ...`. No new token. A guarded arm does not count toward handling every case                                                         |
@@ -106,15 +106,14 @@ Diagnostics, hover and go to definition are built.
 
 | Step | Proposal                         | Covers                                              | Needs |
 | ---- | -------------------------------- | --------------------------------------------------- | ----- |
-| T1   | [Error Recovery]                 | Types, hover and errors while a file does not parse |       |
 | T2   | [Code Navigation]                | Document symbols, find references, rename           |       |
-| T3   | [Completion]                     | Completion and parameter hints                      | T1    |
+| T3   | [Completion]                     | Completion and parameter hints                      |       |
 | T4   | [Project Symbol Search]          | Jump to a declaration by name                       | T2    |
 | T5   | [Rename Files and Prefixes]      | Update the project file when a file is renamed      | T2    |
 | T6   | [Refactorings]                   | Extract and fill in                                 | T3    |
 | T7   | [Completion Extras]              | Order and templates                                 | T3    |
 
-T1 and T2 can be built at the same time. T4 to T7 follow them, in any order.
+T2 and T3 can be built at the same time. T4 to T7 follow them, in any order.
 
 Then linting, formatting and debugging, in any order. Whether spans on the AST
 are enough for the formatter, or a concrete syntax tree is needed, is not
@@ -161,9 +160,9 @@ The dispatch question for tuples and tuple structs
 | [Embedded Library]: [Part 9: compiled scripts][el-9]                                                          |                                                              | In progress | The `KRBC` format and `krb build` are built (kirbylang #118). `.krbc` files, `krb compile -o`, `krbLoadBytes` are not |
 | [Embedded Library]: [Part 1: runtime without the compiler][el-1] to [Part 8: public header and library][el-8] |                                                              | Ready       |                                                                                                                       |
 | [Language Server]: [Part 1: messages][ls-1] to [Part 3: diagnostics][ls-3], [Part 5: VS Code][ls-5]           |                                                              | Done        | [PR #305], [PR #307], [PR #308], [PR #309]. A library file is checked with the libraries listed before it |
-| [Language Server]: [Part 4: hover and go to definition][ls-4]                                                 | **type-info**                                                | Done        | [PR #310], [PR #312], [PR #314]. Hover and go to definition work in the checked file, the project's libraries and the stdlib. On `main` they answer nothing while the file does not parse |
+| [Language Server]: [Part 4: hover and go to definition][ls-4]                                                 | **type-info**                                                | Done        | [PR #310], [PR #312], [PR #314]. Hover and go to definition work in the checked file, the project's libraries and the stdlib. They work while the file does not parse ([Error Recovery]) |
 | [Code Navigation]                                                                                             | **type-info**                                                | Ready       | Document symbols, find references and rename                                                                    |
-| [Completion]                                                                                                  | **error-recovery**                                           | Not started | Completion and parameter hints, in `krb lsp`                                                                    |
+| [Completion]                                                                                                  | **error-recovery**                                           | Ready       | Completion and parameter hints, in `krb lsp`                                                                    |
 | [Project Symbol Search]                                                                                       | **code-navigation**                                          | Not started | `workspace/symbol` |
 | [Rename Files and Prefixes]                                                                                   | **code-navigation**                                          | Not started | The paths in `kirby.project.toml`. Prefix rename waits for modules |
 | [Refactorings]                                                                                                | **completion**: saved scopes                                 | Not started | Extract a variable or function, fill in fields and arms |
@@ -200,7 +199,7 @@ The dispatch question for tuples and tuple structs
 | [Default In Place]       | feature  | Not started |
 | [Destructuring]          | feature  | Done        |
 | [Enums]                  | feature  | Done        |
-| [Error Recovery]         | feature  | In progress |
+| [Error Recovery]         | feature  | Done        |
 | [For-Each]               | feature  | Not started |
 | [From and Into]          | feature  | Not started |
 | [Iterator Trait]         | feature  | Not started |
@@ -456,6 +455,7 @@ proposal, and generic types doesn't reopen.
 [PR #323]: https://github.com/kirbylang/kirbylang/pull/323
 [PR #324]: https://github.com/kirbylang/kirbylang/pull/324
 [PR #325]: https://github.com/kirbylang/kirbylang/pull/325
+[PR #326]: https://github.com/kirbylang/kirbylang/pull/326
 [PR #319]: https://github.com/kirbylang/kirbylang/pull/319
 [PR #245]: https://github.com/kirbylang/kirbylang/pull/245
 [PR #261]: https://github.com/kirbylang/kirbylang/pull/261

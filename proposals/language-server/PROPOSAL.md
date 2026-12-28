@@ -652,8 +652,8 @@ declared before the error.
 
 ###### Expected Outcome
 
-The parse error is published and the hover answers `null`. When the [Error Recovery
-Proposal] is built, the answer is the name's type.
+The parse error is published and the hover answers the name's type, as built by
+the [Error Recovery Proposal].
 
 #### Unit Tests
 

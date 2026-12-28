@@ -20,6 +20,7 @@
 - ✅ [tooling-support-data](/proposals/tooling-support-data/PROPOSAL.md)
 - ✅ [type-info](/proposals/type-info/PROPOSAL.md)
 - ✅ [language-server](/proposals/language-server/PROPOSAL.md)
+- ✅ [error-recovery](/proposals/error-recovery/PROPOSAL.md)
 
 ## Draft
 
@@ -39,7 +40,6 @@ Grouped by category. See the [roadmap](/ROADMAP.md) for what each category means
 - [binding-patterns](/proposals/binding-patterns/PROPOSAL.md)
 - [collection-methods](/proposals/collection-methods/PROPOSAL.md)
 - [default-in-place](/proposals/default-in-place/PROPOSAL.md)
-- [error-recovery](/proposals/error-recovery/PROPOSAL.md)
 - [for-each](/proposals/for-each/PROPOSAL.md)
 - [from-into](/proposals/from-into/PROPOSAL.md)
 - [generic-trait-methods](/proposals/generic-trait-methods/PROPOSAL.md)
