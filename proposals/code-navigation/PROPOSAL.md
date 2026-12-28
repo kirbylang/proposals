@@ -2,7 +2,7 @@
 status: Draft
 category: tooling
 created: 2026-12-23
-from_commit: e812a39b
+from_commit: 1f5473e1
 ---
 
 # Proposal: Code Navigation
@@ -12,7 +12,7 @@ rename a name everywhere. Kirby's language server does none of these yet. The
 type checker already records each declaration and each use of a name, for hover
 and go to definition, and these three features read the same records.
 
-It has three parts:
+It has three features, and [Part 4] gives the order to build them in:
 
 1. [Document symbols][Part 1]: the outline of a file.
 2. [Find references][Part 2]: every use of a name.
@@ -47,7 +47,7 @@ Technical terms are kept to a minimum. Where a term is unavoidable, it is define
 
 ## Problem Statement
 
-Checked on `e812a39b`.
+Checked on `1f5473e1`.
 
 `krb lsp` answers `textDocument/hover` and `textDocument/definition` and no other
 request about names. The checker records what these three features need
@@ -62,7 +62,7 @@ The records are not complete enough for every answer.
 
 ```kirby
 trait Priced { fun price(self): i64; }
-struct Tea { grams: i64; }
+struct Tea { pub let grams: i64; }
 impl Priced for Tea { fun price(self): i64 = self.grams; }
 
 fun main(): unit {
@@ -75,6 +75,45 @@ fun main(): unit {
 `tea.price()` is recorded as a use of the method in the `impl`. `Priced.price(tea)`
 is recorded as a use of the method in the `trait`. Nothing says the two methods
 belong together.
+
+**Some names are not recorded.** Each of these has no use or no declaration, so
+references would miss it and rename would be refused:
+
+- a generic function used as a value, such as `let f: fun (i64) => i64 = same;`,
+- a struct or enum name used as a value, such as `@typeof(Point)`,
+- the parameters of a trait's method signature,
+- a built-in type an `impl` is written for, such as `impl Priced for i64`,
+- the `equals` that every enum gets.
+
+In `Source::[i64].next(x)`, the use of the trait also covers the `::[i64]`, which
+a rename would then delete.
+
+**Positions are wrong in a library with a prefix.** The checker measures the full
+name. In a library with the prefix `pricing`, the use of `Price` in
+`Price { cents: 0 }` is as long as `pricing::Price`, so it covers `cents` too.
+Hover and go to definition on `cents` answer for `Price` today.
+
+**A member of a value with an unknown type is not recorded, and is not an
+error.** A generic native held in a variable has no type, so nothing checked
+through it is recorded:
+
+```kirby
+struct Ticket { pub let price: i64; }
+
+fun main(): unit {
+  let copy = @list_copy;
+  let tickets: [Ticket] = [Ticket { price: 25 }];
+  @println(copy(tickets)[0].price);
+}
+```
+
+If `price` is renamed in the struct and the literal only, the program still
+compiles, and stops with `Undefined property 'price'.` when it runs.
+
+**The records can be missing altogether.** When a library of the project has an
+error, there are no records for the program. An `impl` of an unknown trait
+records none of its methods. An outline built from the records would be empty or
+short.
 
 **A library does not know who uses it.** A request checks one file, with the
 project's libraries listed before it. Checking a library file does not check the
@@ -112,13 +151,17 @@ The following is not covered here. Each has its own proposal:
 
 **Solves:** no outline, and no jumping to a function by name.
 
-The server lists the declarations of the open file: functions, structs with
+The server reads the outline from the syntax tree of the open file, not from
+the records ([Q-outline-source]), so it works while the file or a library has
+errors. It registers the project's prefixes before it parses, so that
+`impl Priced for pricing::Price` is read correctly.
+
+It lists the declarations of the file: functions, structs with
 their fields, enums with their variants, traits with their methods, type
 aliases, top level `let` and `var`, and the methods of each `impl`
-([Q-outline-impl]). Parameters and local variables are left out. The checker starts recording
-each `impl`, which the records have no entry for today. Each entry has
-the whole declaration as its range and the name as its selection range, which
-the records already hold.
+([Q-outline-impl]). Parameters and local variables are left out. So is a half
+written declaration with no name. Each entry has the whole declaration as its
+range and the name as its selection range.
 
 Hover on a blank spot inside a block should show nothing. Today it shows the
 block's type ([Q-blank-hover]).
@@ -130,11 +173,27 @@ block's type ([Q-blank-hover]).
 **Solves:** finding every place a name is used.
 
 The server finds the declaration under the cursor, then returns every use of
-it. The declaration itself is included when the request asks for it.
+it. The declaration itself is included when the request asks for it. References
+on a struct or enum include `Self` ([Q-self-refs]).
+
+Before this, the checker records the names listed in the [Problem Statement]
+that it does not record today, and takes the position of a name from the source
+as it is written. It also lists each member used on a value of unknown type,
+which has no declaration to point at.
+
+Most natives are declared in the stdlib with `native fun`, and work like any
+stdlib name. `@print`, `@println`, `@eprint`, `@eprintln`, `@typeof`, `@is`,
+`@is_bool`, `@is_function`, `@is_number` and `@is_string` are not declared, so
+there are no references to list for them.
 
 For a name declared in a library, the server also checks the files that load the
 library: the project's `bin` file and the files of its examples folder
-([Q-library-users]).
+([Q-library-users]). It also checks the last library in `libs`, which loads all
+the others, so that a project with no program is still covered. To find the
+examples, the server has to be able to list a folder.
+
+For a name from the stdlib, the result is every use in the project's files, and
+none of the stdlib's own ([Q-stdlib-refs]).
 
 A trait method call and an `impl` method call are listed together
 ([Q-trait-links]). For this the checker records which trait method each `impl`
@@ -148,24 +207,100 @@ method implements.
 
 Rename changes the declaration and every reference from [Part 2].
 
-- A name from the stdlib, a builtin type, a native and `self` can't be renamed.
-  `prepareRename` answers no for them.
+- A name from the stdlib, a builtin type, a native, `self` and `Self` can't be
+  renamed. `prepareRename` answers no for them. So does a method that
+  implements a stdlib trait, such as `to_string`.
+- A top level `main` can't be renamed, and no top level function can be renamed
+  to `main`. The server checks a file as a library, where a missing `main` is
+  not an error.
+- Renaming a struct or enum leaves `Self` as it is.
+- A field or method can't be renamed while a checked file uses its name on a
+  value of unknown type, because the server can't tell whether that use is the
+  same member. The answer names the place.
 - A name written with a library prefix, such as `pricing::Price`, keeps the
   prefix. Only the last part changes.
 - Shorthand is written out. Renaming the field `x` to `left` turns `P { x }`
   into `P { left: x }`. Renaming the variable turns it into `P { x: left }`.
+  A rename started on the `x` of `P { x }` renames the variable
+  ([Q-shorthand-rename]).
 - A rename that would change what a name means is refused ([Q-collision]).
 - Files with errors may hide uses, so rename is refused when any file it checks
   has an error, and the answer names the file ([Q-rename-errors]).
+
+#### Part 4: Order of work
+
+<!-- [Part 4]: #part-4-order-of-work -->
+
+Each step is one patch. It builds, passes all tests and makes sense alone, and
+its tests are written first. Steps 1 to 5 don't need each other, though 3, 4
+and 5 all change `src/typecheck.c`. Step 6 needs 3, 4 and 5. Steps 7, 8 and 9
+each need the one before. Each step with a change a user can see adds its own
+`docs/CHANGELOG.md` line.
+
+**1. Hover shows nothing on a blank spot.** `InfoExpr` records that an entry is
+a block or a function body, and hover answers `null` when that is the smallest
+entry. This replaces the tests
+`hover_between_statements_shows_the_type_of_the_block` and
+`hover_on_a_keyword_in_a_comment_shows_the_block_type`. Hover on a space inside
+`1 + 2` still shows the sum's type.
+
+**2. Outline** ([Part 1]). A new `src/lsp_outline.{h,c}`. A client that does not
+announce `hierarchicalDocumentSymbolSupport` gets the protocol's flat list.
+
+**3. Name positions.** The syntax tree nodes for a type, a struct literal, a
+variable and an assignment keep the span of the name as written, and the
+checker uses it in place of `typchkNameSpanAtStart`. The use in
+`Source::[i64].next(x)` covers only `Source`.
+
+**4. The remaining records.** The names the [Problem Statement] lists as not
+recorded, and a list of the members read or assigned on a value of unknown type.
+The test that walks the type tables then also checks that every name has a use.
+
+**5. Trait method links** ([Q-trait-links]). `InfoDef` records which trait
+method an `impl` method implements, for a struct or enum, a primitive, and a
+list, array or tuple. `krb types` prints it.
+
+**6. References in one file** ([Part 2]). A new `src/lsp_references.{h,c}`. The
+cursor just after the last letter counts as on the name. Results are sorted and
+have no duplicates. A test tool renames one declaration and its references at a
+time, in every program under `tests/run` and `examples` that runs, and checks
+that each still does the same.
+
+**7. References across a project** ([Part 2]). Start with a throwaway prototype
+on a project with a prefixed library and two programs, to find out whether the
+points below are enough and how long a request takes.
+
+- Each check numbers its declarations separately, so a declaration is matched
+  between checks by its file and position.
+- A library is named by a relative path when it is loaded and by a full path
+  when it is open, so paths are made full first.
+- Open documents that are not saved are read and listed. `FileSource` gains
+  `list`.
+- What is needed is copied out while a check is open, because its tables are not
+  valid afterwards.
+- A file open in the editor is answered with the URI the editor used for it.
+
+**8. Rename** ([Part 3]). `textDocument/prepareRename` and
+`textDocument/rename`, with a new `src/lsp_rename.{h,c}`. The new name has to
+scan as one identifier. The changed text is checked in memory, in a second set
+of documents over the first. A refusal is a `RequestFailed` error whose message
+says why. The check functions have to return a file's errors, which
+`lspCheckWithInfo` drops today. The test tool of step 6 also runs on projects.
+
+**9. Documentation.** `docs/CLI.md`, `book/src/cli.md`, the file list in
+`AGENTS.md`, and the `kirby-add-language-feature` skill, so that a new kind of
+declaration gets an outline entry and a rename test.
 
 ## Impacts
 
 ### Existing Syntax Or Behavior
 
 - **No language change.**
-- **The type tables** gain an entry for each `impl`, and the link between a trait
-  method and the methods that implement it. `krb types` output may change with
-  them.
+- **The type tables** gain the names listed in the [Problem Statement] and the
+  link between a trait method and the methods that implement it. `krb types`
+  output changes with them.
+- **Go to definition** starts working on those names, and it and hover give the
+  right answer in a library with a prefix.
 - **Hover** no longer answers on a blank spot inside a block.
 
 ### Related Proposals
@@ -196,8 +331,17 @@ Two places: the parameter and the use in the sum.
 
 ##### NEW: tests/lsp/rename_a_field_written_as_shorthand.jsonl
 
-A `didOpen` with `struct P { x: i64; }`, `let x = 1;` and `P { x }`, then a
-rename of the field to `left`.
+A `didOpen` of:
+
+```kirby
+struct P { pub let x: i64; }
+fun main(): unit {
+  let x = 1;
+  let point = P { x };
+}
+```
+
+then a rename of the field to `left`, started on its declaration.
 
 ###### Expected Outcome
 
@@ -215,18 +359,23 @@ The result is `null`.
 Also: an outline of a file with each kind of declaration; rename of a local
 variable that another function also declares; rename refused on a stdlib name;
 rename refused while a file has an error; rename refused when the new name is
-already used; references on a trait method list the calls made through an
-`impl`;
-rename of a library function used by the program, in
-`tests/fixtures/types_project`.
+already used; rename of a field refused when it is read on a value of unknown
+type; hover on a field in a library with a prefix; references on a trait method
+list the calls made through an `impl`; rename of a library function used by the
+program, in `tests/fixtures/types_project`.
 
 #### Unit Tests
 
-Two checks on the tables that rename depends on, over the walk in
-`unit/type_info.c`:
+Checks over the walk in `unit/type_info.c`:
 
-- every use points at a declaration with the same name,
-- every parent's span holds the entry under it, which the outline depends on.
+- every name that refers to a declaration has a use,
+- every use points at a declaration with the same name. `Self` and a name with a
+  prefix, such as `pricing::Price`, are the exceptions.
+
+Over the outline: each entry's range holds its name and its children.
+
+A parent in the type tables does not always hold the entry under it: a method's
+parent is its struct, which is written elsewhere.
 
 ## Questions
 
@@ -329,6 +478,64 @@ by the [Type Info Proposal].
 
 (a) (2026-12-24).
 
+### **Q:** Is the outline read from the records or from the syntax tree?
+
+<!-- [Q-outline-source]: #q-is-the-outline-read-from-the-records-or-from-the-syntax-tree -->
+
+**Status:** Answered
+
+- **(a) The records.** One list of declaration kinds. The outline is short or
+  empty when a check fails or can't run, and each `impl` needs a new record.
+- **(b) The syntax tree.** Works with errors. A new kind of declaration has to be
+  added to the outline separately.
+
+#### Answer
+
+(b) (2026-12-28). rust-analyzer also reads its outline from syntax
+([source][ra-outline]).
+
+### **Q:** Which name does a rename on the `x` of `P { x }` change?
+
+<!-- [Q-shorthand-rename]: #q-which-name-does-a-rename-on-the-x-of-p--x--change -->
+
+**Status:** Answered
+
+- **(a) The variable.** The field can still be renamed from its declaration or
+  from `point.x`.
+- **(b) The field.**
+
+#### Answer
+
+(a) (2026-12-28), in values and in patterns. rust-analyzer picks the variable too
+([source][ra-rename]).
+
+### **Q:** Do references on a struct or enum include `Self`?
+
+<!-- [Q-self-refs]: #q-do-references-on-a-struct-or-enum-include-self -->
+
+**Status:** Answered
+
+- **(a) Yes.** `Self` refers to it.
+- **(b) No.** Only the places where the name is written.
+
+#### Answer
+
+(a) (2026-12-28). rust-analyzer includes it ([source][ra-search]).
+
+### **Q:** What do references on a stdlib name list?
+
+<!-- [Q-stdlib-refs]: #q-what-do-references-on-a-stdlib-name-list -->
+
+**Status:** Answered
+
+- **(a) Every use in the project's files.** On a method of an `impl` of a stdlib
+  trait, this lists every such method and every call, for any type.
+- **(b) Nothing.**
+
+#### Answer
+
+(a) (2026-12-28).
+
 ## Glossary
 
 These are both technical and non-technical terms used throughout the proposal.
@@ -337,6 +544,8 @@ These are both technical and non-technical terms used throughout the proposal.
 - **Declaration**: The place where a name is introduced.
 - **Use**: A place where a name refers to a declaration.
 - **Outline**: The list of what a file declares, which an editor shows beside it.
+- **Syntax tree**: The parsed form of a file, made before type checking.
+- **Records**: The type tables, which the checker fills in.
 
 ## Link References
 
@@ -344,21 +553,28 @@ These are both technical and non-technical terms used throughout the proposal.
 
 [Links]: #link-references
 [Glossary]: #glossary
+[Problem Statement]: #problem-statement
 [Questions]: #questions
 [Part 1]: #part-1-document-symbols
 [Part 2]: #part-2-find-references
 [Part 3]: #part-3-rename
+[Part 4]: #part-4-order-of-work
 [Q-outline-impl]: #q-where-do-the-methods-of-an-impl-go-in-the-outline
 [Q-trait-links]: #q-are-calls-through-the-trait-and-through-the-impl-listed-together
 [Q-library-users]: #q-how-are-a-librarys-users-found
 [Q-rename-errors]: #q-is-rename-allowed-while-a-file-has-errors
 [Q-collision]: #q-what-happens-when-the-new-name-is-already-taken
 [Q-blank-hover]: #q-what-does-hover-show-between-statements
+[Q-outline-source]: #q-is-the-outline-read-from-the-records-or-from-the-syntax-tree
+[Q-shorthand-rename]: #q-which-name-does-a-rename-on-the-x-of-p--x--change
+[Q-self-refs]: #q-do-references-on-a-struct-or-enum-include-self
+[Q-stdlib-refs]: #q-what-do-references-on-a-stdlib-name-list
 
 <!-- Outside links -->
 
 [ra-outline]: https://rust-lang.github.io/rust-analyzer/src/ide/file_structure.rs.html
 [ra-search]: https://rust-lang.github.io/rust-analyzer/src/ide_db/search.rs.html
+[ra-rename]: https://rust-lang.github.io/rust-analyzer/src/ide/rename.rs.html
 [gopls-rename]: https://go.googlesource.com/tools/+/HEAD/gopls/doc/features/transformation.md
 
 <!-- Related proposals -->

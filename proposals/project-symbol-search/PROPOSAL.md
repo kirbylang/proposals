@@ -67,13 +67,14 @@ The following is not covered here, and is not proposed yet:
 
 **Solves:** finding a declaration without knowing its file.
 
-The server checks the files the project names, which are its libraries, `bin`
+The server parses the files the project names, which are its libraries, `bin`
 and the examples ([Q-which-files]). It answers with the declarations whose names
 contain the typed letters in order, ignoring case ([Q-match]). It lists the same kinds
 of declaration as the outline of the [Code Navigation Proposal], each with its
 file and place. A method is shown with the name of its type.
 
-A file that does not check still gives the names it has, using what the
+It reads them the way the outline does, without type checking them, so a file
+with errors still gives the names it has, using what the
 [Error Recovery Proposal] built.
 
 ## Impacts
