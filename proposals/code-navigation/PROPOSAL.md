@@ -262,9 +262,7 @@ list, array or tuple. `krb types` prints it.
 
 **6. References in one file** ([Part 2]). A new `src/lsp_references.{h,c}`. The
 cursor just after the last letter counts as on the name. Results are sorted and
-have no duplicates. A test tool renames one declaration and its references at a
-time, in every program under `tests/run` and `examples` that runs, and checks
-that each still does the same.
+have no duplicates.
 
 **7. References across a project** ([Part 2]). Start with a throwaway prototype
 on a project with a prefixed library and two programs, to find out whether the
@@ -285,7 +283,7 @@ points below are enough and how long a request takes.
 scan as one identifier. The changed text is checked in memory, in a second set
 of documents over the first. A refusal is a `RequestFailed` error whose message
 says why. The check functions have to return a file's errors, which
-`lspCheckWithInfo` drops today. The test tool of step 6 also runs on projects.
+`lspCheckWithInfo` drops today.
 
 **9. Documentation.** `docs/CLI.md`, `book/src/cli.md`, the file list in
 `AGENTS.md`, and the `kirby-add-language-feature` skill, so that a new kind of
