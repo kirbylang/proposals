@@ -157,7 +157,7 @@ call of a function value, whose type has no names, shows the types alone.
   parameter names.
 - [Language Server Proposal] — Closed. It built the server, and left completion
   out.
-- [Code Navigation Proposal] — the other half of editor support.
+- [Code Navigation Proposal] — Closed. The other half of editor support.
 - [Refactorings Proposal] — depends on the saved scopes.
 - [Completion Extras Proposal] — adds to what is suggested.
 - [Default In Place Proposal] — a struct literal can offer `..`.

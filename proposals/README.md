@@ -21,6 +21,7 @@
 - ✅ [type-info](/proposals/type-info/PROPOSAL.md)
 - ✅ [language-server](/proposals/language-server/PROPOSAL.md)
 - ✅ [error-recovery](/proposals/error-recovery/PROPOSAL.md)
+- ✅ [code-navigation](/proposals/code-navigation/PROPOSAL.md)
 
 ## Draft
 
@@ -77,7 +78,6 @@ Grouped by category. See the [roadmap](/ROADMAP.md) for what each category means
 
 ### Tooling
 
-- [code-navigation](/proposals/code-navigation/PROPOSAL.md)
 - [completion](/proposals/completion/PROPOSAL.md)
 - [completion-extras](/proposals/completion-extras/PROPOSAL.md)
 - [debugger](/proposals/debugger/PROPOSAL.md)

@@ -1,14 +1,15 @@
 ---
-status: Draft
+status: Closed
 category: tooling
 created: 2026-12-23
-from_commit: 1f5473e1
+from_commit: 86e36cff
 ---
 
 # Proposal: Code Navigation
 
 An editor can show the outline of a file, list every place a name is used, and
-rename a name everywhere. Kirby's language server does none of these yet. The
+rename a name everywhere. Kirby's language server did none of these before
+this proposal. The
 type checker already records each declaration and each use of a name, for hover
 and go to definition, and these three features read the same records.
 
@@ -17,6 +18,12 @@ It has three features, and [Part 4] gives the order to build them in:
 1. [Document symbols][Part 1]: the outline of a file.
 2. [Find references][Part 2]: every use of a name.
 3. [Rename][Part 3]: change a name everywhere.
+
+| Part | Status |
+| ---- | ------ |
+| 1    | Built |
+| 2    | Built |
+| 3    | Built |
 
 ---
 
@@ -223,6 +230,10 @@ Rename changes the declaration and every reference from [Part 2].
   into `P { left: x }`. Renaming the variable turns it into `P { x: left }`.
   A rename started on the `x` of `P { x }` renames the variable
   ([Q-shorthand-rename]).
+- When a rename makes a field and its value or binding the same name, the
+  shorthand is written: `P { x: left }` becomes `P { left }`.
+- A client that takes `documentChanges` gets the version of each open file with
+  its edits, so it can turn down edits to a file that has changed since.
 - A rename that would change what a name means is refused ([Q-collision]).
 - Files with errors may hide uses, so rename is refused when any file it checks
   has an error, and the answer names the file ([Q-rename-errors]).
@@ -374,6 +385,23 @@ Over the outline: each entry's range holds its name and its children.
 
 A parent in the type tables does not always hold the entry under it: a method's
 parent is its struct, which is written elsewhere.
+
+## Outcome
+
+**Status:** Accepted
+
+All three parts are built (kirbylang [PR #335], [PR #336], [PR #337],
+[PR #338], [PR #340], [PR #341], [PR #342]).
+
+[Part 3] gained two behaviors after the first rename patch, to match other
+language servers: writing the shorthand when a rename leaves two names the same,
+and sending file versions with the edits.
+
+The test that renames a library function uses a project written in the test, not
+`tests/fixtures/types_project`.
+
+The unit check that every use points at a declaration with the same name is not
+written.
 
 ## Questions
 
@@ -570,6 +598,13 @@ These are both technical and non-technical terms used throughout the proposal.
 
 <!-- Outside links -->
 
+[PR #335]: https://github.com/kirbylang/kirbylang/pull/335
+[PR #336]: https://github.com/kirbylang/kirbylang/pull/336
+[PR #337]: https://github.com/kirbylang/kirbylang/pull/337
+[PR #338]: https://github.com/kirbylang/kirbylang/pull/338
+[PR #340]: https://github.com/kirbylang/kirbylang/pull/340
+[PR #341]: https://github.com/kirbylang/kirbylang/pull/341
+[PR #342]: https://github.com/kirbylang/kirbylang/pull/342
 [ra-outline]: https://rust-lang.github.io/rust-analyzer/src/ide/file_structure.rs.html
 [ra-search]: https://rust-lang.github.io/rust-analyzer/src/ide_db/search.rs.html
 [ra-rename]: https://rust-lang.github.io/rust-analyzer/src/ide/rename.rs.html

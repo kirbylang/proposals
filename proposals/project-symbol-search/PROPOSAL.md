@@ -85,7 +85,7 @@ with errors still gives the names it has, using what the
 
 ### Related Proposals
 
-- [Code Navigation Proposal] — depends on it, for the outline entries.
+- [Code Navigation Proposal] — Closed. This depends on it, for the outline entries.
 - [Error Recovery Proposal] — Closed. It lets broken files be listed.
 - [Testing Proposal] — test files should become project files, so that they are
   searched too.

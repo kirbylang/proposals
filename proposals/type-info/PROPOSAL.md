@@ -867,11 +867,13 @@ Accepted as built:
 - A rejected bare literal has no entry.
 - `Trait.method(value)` records the trait's method.
 
-Not done, and now in the [Code Navigation Proposal]:
+Not done here, and taken up by the [Code Navigation Proposal]:
 
-- Hover between statements shows the type of the block ([Part 9] gap 6).
+- Hover between statements shows nothing ([Part 9] gap 6). It is built.
 - The tests that every use points at a declaration with the same name, and that
-  every parent encloses its row ([Part 6]).
+  every parent encloses its row ([Part 6]). The first is not written. The second
+  covers the outline instead, as a method's parent is its struct, which is
+  written elsewhere.
 
 Names inside a struct literal of an unknown struct, or in an unknown field, are
 part of [Error Recovery Proposal] Part 3.

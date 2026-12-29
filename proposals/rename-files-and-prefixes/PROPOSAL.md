@@ -110,7 +110,7 @@ the text of the changed value is replaced.
 
 ### Related Proposals
 
-- [Code Navigation Proposal] — depends on it, for rename.
+- [Code Navigation Proposal] — Closed. This depends on it, for rename.
 - [Projects Proposal] — may change what `kirby.project.toml` holds.
 - [Modules Proposal] — Part 1 waits for it. Modules would also add lines in
   `.krb` files that a file rename has to change.

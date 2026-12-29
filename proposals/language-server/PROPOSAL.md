@@ -151,9 +151,8 @@ Checked at `from_commit` (see [Appendix A]):
 
 1. **A running check is not cancelled.** An edit that arrives during a check
    waits for it to end, and then every open document is checked again.
-2. **No find references, document symbols or completion.** The type tables hold
-   what the first two need. All three are in the [Code Navigation Proposal] and the
-   [Completion Proposal].
+2. **No completion.** It is in the [Completion Proposal]. Find references and
+   document symbols were built by the [Code Navigation Proposal].
 3. **Support for other editors is not written down.** The server works with any
    client that speaks LSP, and the book has no page that shows how.
 
