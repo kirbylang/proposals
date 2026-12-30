@@ -92,7 +92,8 @@ The first part of a `use` path is then always a project's real name.
   `colors`, then `use colors::red;` in `shop` is an error until `shop` lists
   `colors` too. Otherwise a change inside `logger` could break `shop`.
 - **Only `pub` names are visible,** as between any two modules.
-- **A dependency's `bin` and `examples` are not used.** Only its `src` is.
+- **A dependency's `bin` and `examples` are not used.** Only its
+  `src` is, all of it, as for the program's own project ([Modules: Q-loaded][Q-loaded]).
 - **Projects can't depend on each other in a circle.** Rust has the same rule: a
   cycle between two crates is `error: cyclic package dependency` (run with cargo). The
   error shows the whole chain, as Go and Cargo do.
@@ -305,6 +306,7 @@ These are both technical and non-technical terms used throughout the proposal.
 [Tooling Data Proposal]: ../tooling-support-data/PROPOSAL.md
 [Testing Proposal]: ../testing/PROPOSAL.md
 [Q-cycles]: ../modules/PROPOSAL.md#q-may-two-modules-use-each-other
+[Q-loaded]: ../modules/PROPOSAL.md#q-are-files-that-no-use-line-leads-to-loaded
 [Q-coherence]: ../modules/PROPOSAL.md#q-what-is-the-coherence-rule-across-modules
 [Q-use-forms]: ../modules/PROPOSAL.md#q-which-other-forms-does-use-have
 [Q-pub-project]: ../modules/PROPOSAL.md#q-can-a-name-be-shared-inside-a-project-but-hidden-from-others

@@ -190,8 +190,8 @@ The finding reads `file.krb:1: 'cart' is not used. [unused-use]`.
 
 One file is enough to know. Every path in code starts with a name from a `use` line
 or one the file declares, and a trait's methods need no `use` of the trait. A local
-that hides the name is not a use of it. This holds only if removing the line can't
-also drop an `impl` ([Modules: Q-loaded][Q-loaded]).
+that hides the name is not a use of it. Removing the line never drops an `impl`,
+because all of `src` is loaded ([Modules: Q-loaded][Q-loaded]).
 
 ### Implementation Plan
 

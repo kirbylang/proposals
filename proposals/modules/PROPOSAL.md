@@ -155,7 +155,7 @@ Read in the compilers' own source: Go `7e6bb52` (`types2`), Gleam `b4591ec`
 
 | | Go | Gleam | Rust | Here |
 | --- | --- | --- | --- | --- |
-| What is checked as one group | a package, all its files | one module | a crate, all its modules | a project, the modules that are used |
+| What is checked as one group | a package, all its files | one module | a crate, all its modules | a project, every file in its `src` |
 | A module in memory | `Package` with a `Scope` | `ModuleInterface`, with tables of types and values | `ModuleData`, with a table of names | `Module`, with a table of names |
 | What a name refers to | an `Object`, which holds its `Package` | the pair of module and name | a `Decl`, which holds its `parent_module` | a `Decl`, which holds its `Module` |
 | An imported name | an entry in the file's scope | an entry in the module's own tables | an entry in the module's own table, marked as an import | as in Rust |
@@ -236,6 +236,10 @@ checker and the compiler read the `Decl` and not the text. The full name,
 `shop::money::format`, is only put together for the program that runs, which finds
 globals by name, and for error messages.
 
+Two structs or enums are the same type when they have the same `Decl`, and the same
+goes for traits. Today `typesEqual` (`src/types.c`) compares names, which works only
+because prefixes are part of the name. Gleam compares the module and the name.
+
 `kirby.project.toml` gets a `name`. It is the first part of every module's name in
 the project. The folder with this file is what Gleam and Rust call a package, and Go
 a module.
@@ -247,14 +251,15 @@ a module.
 | `src/lib.krb`             | `shop` ([Q-root-file])      |
 | `bin/main.krb`            | none. Nothing can use it    |
 | `examples/checkout.krb`   | none. Nothing can use it    |
+| `tests/cart.krb`          | none. Nothing can use it    |
 
 - The folder `src` is not part of the name.
 - `src/cart.krb` and `src/cart/discount.krb` can both exist. The folder needs no
   file of its own.
 - There is no `mod` line, as Rust has. A file is a module because of where it is,
   as in Gleam.
-- Each folder and file name has to match `[a-z][a-z0-9_]*`, as in Gleam, and can't be a reserved word.
-  Any other name is an error where a `use` line names it.
+- Each folder and file name under `src` has to match `[a-z][a-z0-9_]*`, as in Gleam,
+  and can't be a reserved word. Any other name is an error.
 - `std` can't be a project's name.
 - A project with a `src` folder and no `name` is an error when something in it is
   used. `krb init` writes the name of the folder.
@@ -306,19 +311,23 @@ use shop::money::{format as show};   // show
 - A `use` of a name the file also declares, or of one name twice, is an error.
 - A trait's methods can be called without a `use` of the trait, as today.
 
-`krb` starts from the file it is given and loads what its `use` lines name, then
-what those files name ([Q-loaded] may change this). Other files in `src` are not read, so a mistake in a file that
-nothing uses is not reported. `krb check` reads them all.
+When a `use` line of the file `krb` is given names the project, `krb` loads every
+`.krb` file under the project's `src`, sorted by path so that errors come in the same
+order everywhere ([Q-loaded]). A mistake in any of them is an error, also in a file
+that nothing uses. A file that names only `std`, or has no `use` line, loads nothing
+from `src`.
 
 | Command                                           | Reads                                    |
 | ------------------------------------------------- | ---------------------------------------- |
-| `run`, `example`, `compile`, `build`, `types`     | the file and every module it leads to    |
+| `run`, `example`, `compile`, `build`, `types`     | the file, and all of `src` if it uses the project |
 | the language server                               | the same, for each open file             |
-| `check`                                           | every file in `src`, `bin` and `examples` |
+| `check`                                           | every file in `src`, `bin`, `examples` and `tests` |
 | `exec`, `repl`                                    | `std` only                               |
 | `lex`, `parse`                                    | the one file. No names are looked up     |
 
-`krb check` is new. It reports every mistake in the project and runs nothing. Gleam
+`krb check` is new. It reports every mistake in the project and runs nothing. The
+files in `bin`, `examples` and `tests` are programs, so each is checked on its own,
+with `src`. They are not modules, and two of them can each have a `main`. Gleam
 and Cargo have a command of that name.
 
 All loaded files of a project are parsed first, then their declarations are
@@ -501,7 +510,11 @@ Prints `$250` and `$100`.
 | `project_of_the_file_wins_over_the_current_one` | The file's own project is used                         |
 | `project_without_a_name_error`                 | Says to add `name`                                      |
 | `libs_is_removed_error`                        | Says what to do instead                                 |
-| `check_finds_a_mistake_in_an_unused_file`      | `krb check` reports it, `krb run` does not              |
+| `mistake_in_a_file_nothing_uses_error`         | `krb run` reports it                                    |
+| `impl_in_a_file_nothing_uses`                  | Runs, and the `impl` is found                           |
+| `program_without_use_ignores_src`              | Runs, with a mistake in `src`                           |
+| `invalid_file_name_in_src_error`               | Names the file                                          |
+| `check_reads_bin_examples_and_tests`           | `krb check` reports a mistake in each folder            |
 | `build_a_program_with_modules`                 | The built program runs without the sources              |
 
 ## Questions
@@ -720,9 +733,9 @@ Still open: `pub use`. It is proposed for later, with the [Dependencies Proposal
 
 <!-- [Q-loaded]: #q-are-files-that-no-use-line-leads-to-loaded -->
 
-**Status:** Open. Settle before [Part 3] is built.
+**Status:** Answered
 
-[Part 3] loads only what `use` lines lead to. That can lose an `impl`.
+Loading only what `use` lines lead to can lose an `impl`.
 [Q-coherence] allows one in a third file, which declares neither the trait nor the
 type:
 
@@ -740,7 +753,7 @@ A program that uses only `shapes` and `tile` never loads `report`, and
 would report the line and the formatter would remove it, which breaks the program.
 Today's `libs` behave this way when the file with the `impl` is left out (run).
 
-- **(a) Load all of a project's `src`** (proposed), once a `use` line names the
+- **(a) Load all of a project's `src`,** once a `use` line names the
   project. Every `impl` is then always there, and removing an unused `use` can never
   change a program. Gleam compiles every file in `src`, Go every file of a package.
   In Rust the same program works, because the `impl` is part of the crate (run with
@@ -751,6 +764,10 @@ Today's `libs` behave this way when the file with the `impl` is left out (run).
 - **(c) Load only what is used, and never call such a `use` unused.** The linter and
   the formatter then have to read the other file to know, and forgetting the line
   gives an error that does not name the cause.
+
+#### Answer
+
+2026-12-30: (a). `krb check` also reads `bin`, `examples` and `tests`.
 
 ### **Q:** Can a name be shared inside a project but hidden from others?
 

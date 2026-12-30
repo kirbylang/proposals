@@ -346,8 +346,9 @@ when the file never uses it, and the whole line when no name is left:
 - **A comment on or above a removed line is kept,** so the comment check does not
   change.
 - `krb format --check` lists a file with such a line.
-- It is safe only if removing the line can't also drop an `impl`
-  ([Modules: Q-loaded][Q-loaded]).
+- Removing the line never drops an `impl`, because all of `src` is loaded
+  ([Modules: Q-loaded][Q-loaded]). When the last `use` of the project goes, `src` is
+  not loaded, and then the file can hold none of its types.
 
 `gofmt` leaves unused imports alone (run with Go 1.27.5). `goimports`, a separate Go
 tool, removes them. In an editor that formats on save, a `use` line written before
