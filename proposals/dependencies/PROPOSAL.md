@@ -95,8 +95,7 @@ The first part of a `use` path is then always a project's real name.
 - **A dependency's `bin` and `examples` are not used.** Only its `src` is.
 - **Projects can't depend on each other in a circle.** Rust has the same rule: a
   cycle between two crates is `error: cyclic package dependency` (run with cargo).
-  This holds however modules inside a project are answered
-  ([Modules: Q-cycles][Q-cycles]).
+  Modules inside one project can use each other ([Modules: Q-cycles][Q-cycles]).
 - **The orphan rule keeps impls from clashing.** Two dependencies can never
   implement the same trait for the same type ([Modules: Q-coherence][Q-coherence]).
 - **A program holds one version of each project** ([Q-versions]).

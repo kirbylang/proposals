@@ -191,7 +191,10 @@ the project.
 - A project with a `src` folder and no `name` is an error when something in it is
   used. `krb init` writes the name of the folder.
 
-A file outside any project can use `std` and nothing else.
+A file belongs to the nearest project at or above its folder, whichever folder
+`krb` runs in. When there is none, it belongs to the project of the current folder,
+as `krb` finds projects today ([Projects: Q-root][Q-root]). With no project there
+either, the file still runs, and can use only `std`.
 
 #### Part 2: `pub` on a top-level declaration
 
@@ -220,6 +223,8 @@ and `var`. Without it, the name is private to its file ([Q-public]).
 use shop::cart;                      // cart::Cart, cart::total
 use shop::money::Money;              // Money
 use shop::money::{Money, format};    // Money, format
+use shop::cart as basket;            // basket::Cart
+use shop::money::{format as show};   // show
 ```
 
 - `use` becomes a reserved word. The lines go at the top of the file, before any
@@ -234,11 +239,19 @@ use shop::money::{Money, format};    // Money, format
 - A trait's methods can be called without a `use` of the trait, as today.
 
 `krb` starts from the file it is given and loads what its `use` lines name, then
-what those files name. Other files in `src` are not read.
+what those files name. Other files in `src` are not read, so a mistake in a file that
+nothing uses is not reported.
+
+| Command                                           | Reads                                    |
+| ------------------------------------------------- | ---------------------------------------- |
+| `run`, `example`, `compile`, `build`, `types`     | the file and every module it leads to    |
+| the language server                               | the same, for each open file             |
+| `exec`, `repl`                                    | `std` only                               |
+| `lex`, `parse`                                    | the one file. No names are looked up     |
 
 All loaded files of a project are parsed first, then their declarations are
 registered, then their bodies are checked. The order files are found in does not
-matter. Whether two modules may use each other is [Q-cycles].
+matter, and two modules of a project can use each other ([Q-cycles]).
 
 #### Part 4: Visibility and private fields
 
@@ -246,7 +259,18 @@ matter. Whether two modules may use each other is [Q-cycles].
 
 - Using a private name from another file is an error that names the file it is
   private to.
-- Private fields and methods get the rule in [Q-private-fields].
+- A private field or method can be used only in an `impl` of its type, as today, and
+  that `impl` has to be in the file that declares the type ([Q-private-fields]):
+
+  ```kirby
+  // src/report.krb
+  use shop::money::Money;
+
+  impl Money {
+      // Error: 'cents' is private to src/money.krb.
+      pub fun double(self): i64 = self.cents * 2;
+  }
+  ```
 
 #### Part 5: Who may write an `impl`
 
@@ -279,7 +303,8 @@ starting point:
 | `std::date`    | `Date`                                                    |
 | `std::list`    | methods and impls of lists and arrays, `ReducerFn`        |
 
-Some names need no `use` line ([Q-prelude]). A program may declare any of those
+`Option`, `Result` and every trait above need no `use` line ([Q-prelude]). The rest
+do, such as `use std::date::Date;`. A program may declare any of those
 names itself, and its own then wins in that file. The other files still see the
 standard one.
 
@@ -330,8 +355,8 @@ interfaces of what it uses.
 - **Breaking:** `use` is a reserved word.
 - **Breaking:** `libs` and `-p` are removed. Files move under `src`, get `use`
   lines, and mark shared names `pub`.
-- **Breaking:** names of the standard library that are not in [Q-prelude] need a
-  `use` line.
+- **Breaking:** `Date` and `ReducerFn` need a `use` line.
+- **Breaking:** an `impl` in another file can no longer read private fields.
 - A program in one file that uses only [Q-prelude] names keeps working.
 
 ### Related Proposals
@@ -389,12 +414,16 @@ Prints `$250` and `$100`.
 | `generic_function_calls_a_private_helper`      | Runs. The caller can't call the helper itself           |
 | `generic_struct_with_a_type_of_the_program`    | Runs                                                    |
 | `same_name_in_two_modules`                     | Runs, with both used as `cart::total` and `tax::total`  |
-| `private_field_read_by_an_impl_in_another_file_error` | As [Q-private-fields] is answered                |
+| `private_field_read_by_an_impl_in_another_file_error` | Error at the field                                |
 | `trait_impl_in_a_third_file`                   | Runs                                                    |
 | `impl_of_a_standard_trait_for_a_standard_type_error` | Error at the trait                                |
 | `program_declares_its_own_date`                | Runs                                                    |
-| `modules_that_use_each_other`                  | As [Q-cycles] is answered                               |
+| `modules_that_use_each_other`                  | Runs, for functions and for types that hold each other  |
+| `use_with_as`                                  | Two modules that both end in `cart` are used in one file |
 | `file_outside_a_project_uses_std`              | Runs                                                    |
+| `file_outside_a_project_uses_a_module_error`   | Says that no project was found                          |
+| `file_with_no_project_above_uses_the_current_one` | Runs                                                 |
+| `project_of_the_file_wins_over_the_current_one` | The file's own project is used                         |
 | `project_without_a_name_error`                 | Says to add `name`                                      |
 | `libs_is_removed_error`                        | Says what to do instead                                 |
 | `build_a_program_with_modules`                 | The built program runs without the sources              |
@@ -491,25 +520,30 @@ struct of your own.
 
 <!-- [Q-private-fields]: #q-may-an-impl-in-another-file-reach-private-fields -->
 
-**Status:** Open
+**Status:** Answered
 
 It can today. The orphan rule does not stop it inside a project. Rust has a second
 rule for this: a private field can be read only in the module that declares the
 type, or one nested in it. An `impl Tile` in another file is allowed, but
 `self.side` inside it is error E0616 (checked with rustc 1.100.1).
 
-- **(a) The field stays private** (proposed). An `impl` in another file is allowed,
+- **(a) The field stays private**. An `impl` in another file is allowed,
   and can use only `pub` fields and methods. Kirby would still not let code
   outside an `impl` of the type read a private field, even in the same file.
 - **(b) `impl Type` only in the file that declares it.** Simple, but a trait impl
   in another file has the same problem and still needs (a).
 - **(c) As today.** Private then means little inside a project.
 
+#### Answer
+
+2026-12-30: (a). Outside the type's own file, an `impl` can use only `pub` fields and
+methods.
+
 ### **Q:** May two modules use each other?
 
 <!-- [Q-cycles]: #q-may-two-modules-use-each-other -->
 
-**Status:** Open
+**Status:** Answered
 
 What others do. Each result was run, unless it says otherwise:
 
@@ -523,54 +557,72 @@ What others do. Each result was run, unless it says otherwise:
 The JavaScript problem can't happen in Kirby. A top-level `let` or `var` holds a
 comptime value and can't read another file's, so there is no order to get wrong.
 
-- **(a) Allowed inside a project, an error between projects** (proposed). It is
+- **(a) Allowed inside a project, an error between projects**. It is
   Rust's rule. Files can be split by topic without moving code to break a cycle.
   Two functions in one file can call each other today, so splitting that file
   keeps working. The cost is that a project is checked as a whole.
 - **(b) Never allowed.** Each file can be checked alone, in order. Two types that
   mention each other then have to be in one file.
 
+#### Answer
+
+2026-12-30: (a), Rust's rule: allowed inside a project, an error between projects.
+
 ### **Q:** Which file is the project's own module?
 
 <!-- [Q-root-file]: #q-which-file-is-the-projects-own-module -->
 
-**Status:** Open
+**Status:** Answered
 
 A project called `logger` wants `use logger::Logger;`, not
 `use logger::logger::Logger;`.
 
-- **(a) `src/lib.krb` is the module `logger`** (proposed). Kirby already gives that
+- **(a) `src/lib.krb` is the module `logger`**. Kirby already gives that
   file a meaning, and so does Rust. `lib` can then not be a module name at the top
   of `src`.
 - **(b) `src/logger.krb`,** the file named like the project. Nothing special about
   `lib`, but renaming the project renames a file.
 - **(c) None.** Every name has at least two parts before it.
 
+#### Answer
+
+2026-12-30: (a), `src/lib.krb`.
+
 ### **Q:** Which names need no `use` line?
 
 <!-- [Q-prelude]: #q-which-names-need-no-use-line -->
 
-**Status:** Open
+**Status:** Answered
 
-- **(a) What the language itself uses** (proposed): `Option`, `Result`, and the
+- **(a) What the language itself uses**: `Option`, `Result`, and the
   traits behind operators, `==`, `<`, printing and default values. `Date` needs
   `use std::date::Date;`.
 - **(b) Everything in `std`,** as today. Nothing breaks, and each new name in `std`
   is in every file.
 - **(c) Nothing.** Almost every file then starts with `use std::option::Option;`.
 
+#### Answer
+
+2026-12-30: (a). The path `std::date::Date` is fine for now, and may change.
+
 ### **Q:** Which other forms does `use` have?
 
 <!-- [Q-use-forms]: #q-which-other-forms-does-use-have -->
 
-**Status:** Open
+**Status:** Partly answered
 
-- **`use shop::cart as basket;`** Proposed now. Two modules can end with the same
-  name, and nothing else lets a file use both.
-- **`use shop::cart::*;`** Proposed never. A name's origin is no longer in the
-  file, and a new name in `cart` can break the file.
-- **`pub use shop::cart::Cart;`** Proposed later, with the [Dependencies Proposal].
-  It lets a project offer `shop::Cart` and keep its files free to move.
+- **`use shop::cart as basket;`** Two modules can end with the same name, and
+  nothing else lets a file use both.
+- **`use shop::cart::*;`** A name's origin is no longer in the file, and a new name
+  in `cart` can break the file.
+- **`pub use shop::cart::Cart;`** It lets a project offer `shop::Cart` and keep its
+  files free to move.
+
+#### Answer
+
+2026-12-30: `as` is added, and `*` is left out.
+
+Still open: `pub use`. It is proposed for later, with the [Dependencies Proposal].
 
 ### **Q:** Can a name be shared inside a project but hidden from others?
 
@@ -721,6 +773,7 @@ These are both technical and non technical terms used throughout the proposal.
 [Q-files]: ../tooling-support-data/PROPOSAL.md#q-how-are-multiple-source-files-identified
 [Q-paths]: ../tooling-support-data/PROPOSAL.md#q-what-form-does-the-recorded-source-path-take
 [Q-strip]: ../tooling-support-data/PROPOSAL.md#q-is-tooling-data-always-recorded
+[Q-root]: ../projects/PROPOSAL.md#q-how-is-the-project-root-found
 [Q-host-names]: ../embedded-library/PROPOSAL.md#q-what-names-may-host-functions-have
 [Embedded Lbrary Part 9]: ../embedded-library/PROPOSAL.md#part-9-compiled-scripts-and-a-runtime-only-build
 
