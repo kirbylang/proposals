@@ -123,9 +123,14 @@ holds it, and its place takes the name:
 ```
 
 **What can be selected.** The selection must be one whole expression. Spaces at
-its ends are ignored ([Q-selection]). An expression that is assigned to, such as
-the `order.cups` of `order.cups = 2`, is not offered, and neither is one of type
-`unit` or `never`.
+its ends are ignored ([Q-selection]). Not offered:
+
+- an expression that is assigned to, such as the `order.cups` of
+  `order.cups = 2`,
+- one of type `unit` or `never`,
+- a name that is being called. Without the call around it, `@println` no longer
+  prints a value through its `Display`,
+- the `if` after an `else`, which would run before the first `if`.
 
 **The type is always written** ([Q-written-type]). It is the type the checker
 recorded for the expression where it was. An expression whose type is not known is
@@ -135,7 +140,8 @@ not offered.
 selection is in the condition of a loop or of an `else if`
 ([Q-when-code-runs]). Code that is not in braces has no line to put it on, so
 braces are added. This is the case for a `match` arm, a branch of an `if`, and a
-function body written with `=`:
+function body written with `=`. The `;` after a branch of an `if` that has no
+`else` goes inside them.
 
 ```diff
 -  Option::Some(ml) => ml * 2 + 1,
@@ -172,16 +178,20 @@ extension.
 **Solves:** moving lines into a function by hand.
 
 The selected statements become a new function, written after the one they were
-in. The function is named `extracted` ([Q-new-name]), with a number when that is
+in. In an `impl` it is a private method of the same `impl`, so that it can use
+the type's private members and type parameters. The function is named `extracted` ([Q-new-name]), with a number when that is
 taken. The types come from the type tables.
 
 | In the selection | In the new function |
 | ---------------- | ------------------- |
 | A variable declared before it | A parameter |
 | A variable declared in it and used after it | Returned |
-| A variable declared before it, assigned in it and used after it | A parameter, returned and assigned at the call: `total = extracted(total, cups);` |
-| `self` | The new function is a private method of the same `impl`, called as `self.extracted()`. From the `impl` of a trait it goes in an `impl` of the type itself |
+| A variable declared before it, assigned in it and used after it, or by the next pass of a loop around it | A parameter, returned and assigned at the call: `total = extracted(total, cups);` |
+| `self` | The method takes `self` and is called as `self.extracted()`. Without it, a method is static and called as `Self.extracted()` |
+| The value of the block it ends | Returned, and the call is the value |
 | A type parameter of the function | Copied, with its bounds |
+
+From the `impl` of a trait, the method goes in a new `impl` of the type itself.
 
 Several returned values are returned as a tuple. A tuple can't be assigned to
 variables that exist already, so those are assigned one by one:
@@ -202,8 +212,10 @@ It is not offered for a selection:
 - with a `return`, unless it always returns ([Q-return]). The call is then
   `return extracted(cups);`,
 - with a `break` or `continue` of a loop outside it,
-- with a lambda that assigns a variable declared before the selection, since the
-  lambda would change the parameter in place of the variable.
+- when a variable it takes or gives back is used by a lambda and is assigned. The
+  lambda shares the variable, and a parameter is a copy,
+- that gives a value and also assigns a variable needed afterwards,
+- that gives a first value to a variable declared without one.
 
 #### Part 4: Fill in what is missing
 
@@ -220,9 +232,14 @@ In a `match`, an arm is added for each case that is not covered, with
 `@panic("not filled in")` as its body. The type checker finds one missing case at
 a time (`matchFindMissing` in `src/match_check.c`), so the case is added and the
 check asked again until nothing is missing. When a case can only be covered by
-`_`, as for numbers, a `_` arm is added.
+`_`, as for numbers, a `_` arm is added. With no arms written, an enum or a bool
+gets an arm for each of its values.
 
-A variant is written without type arguments, as `Option::None`. The checker's
+A `match` with no arms is a parse error today, and the check skips it. The check
+should also run for it, without adding an error.
+
+A value of a variant is written as `_`, or as `ml: _` when it has a name. A
+variant is written without type arguments, as `Option::None`. The checker's
 message writes `Option[i64]::None`, which is not a valid pattern.
 
 ## Impacts
@@ -244,7 +261,9 @@ message writes `Option[i64]::None`, which is not a valid pattern.
 
 #### E2E Tests
 
-Snapshot tests in `tests/lsp/`, one idea each.
+Snapshot tests of `krb lsp` in `tests/lsp/`, one idea each. They cover what the
+server sends. Each rule of an action has a unit test in
+`unit/lsp_code_action.c`, which compares a program before and after the edit.
 
 ##### NEW: tests/lsp/extract_a_variable_from_a_sum.jsonl
 
@@ -306,14 +325,15 @@ Also:
 
 - **Actions:** only the kinds asked for; no action that adds an error; an action
   in a file that has another error.
-- **Extract a variable:** each row of the naming table in [Part 2]; a name taken
+- **Extract a variable (unit):** each row of the naming table in [Part 2]; a name taken
   before the place and one taken after it; spaces at the ends of the selection; a
   `match` arm, a branch and a function body without braces; no action on an
-  expression that is assigned to or has type `unit`.
-- **Extract a function:** each row of the table in [Part 3]; several returned
+  expression that is assigned to or has type `unit`, a called name, or the `if`
+  after an `else`.
+- **Extract a function (unit):** each row of the table in [Part 3]; several returned
   values; lines that always return; comments and a string that spans lines; each
   selection that is not offered.
-- **Fill in:** a field from a variable, a private field, the arms of an enum, of
+- **Fill in (unit):** a field from a variable, a private field, the arms of an enum, of
   a tuple of enums and of a number.
 
 ## Questions
