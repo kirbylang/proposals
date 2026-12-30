@@ -7,7 +7,8 @@ from_commit: 0db4d9c4
 
 # Proposal: Modules
 
-A module is one `.krb` file with its own names. Other files reach those names
+A module is one `.krb` file, or a `module` block inside one, with its own names. Other
+modules reach those names
 with a `use` line, and only the ones marked `pub`. A module's name comes from its
 project's name and the file's place in the project, such as `shop::cart`.
 
@@ -113,7 +114,7 @@ The following is intentionally left out of scope for this proposal:
 
 - **Using another project.** That is the [Dependencies Proposal]. The names here
   leave room for it.
-- **Several modules in one file, and several files in one module.**
+- **Several files in one module.**
 
 ### What a program looks like
 
@@ -209,7 +210,7 @@ typedef enum { VISIBILITY_PRIVATE, VISIBILITY_PUBLIC } Visibility;
 
 // A top-level declaration
 typedef struct {
-  struct Module *module; // the file that declares it
+  struct Module *module; // the module that declares it
   Token name;            // as it is written
   Visibility visibility;
   Span span;
@@ -223,7 +224,8 @@ typedef struct {
 } ModuleName;
 
 typedef struct Module {
-  const char *path;  // "shop::money"
+  struct Module *parent; // the module a `module` block is in, or NULL
+  const char *path;      // "shop::money"
   int fileId;
   ModuleName *names; // looked up by name
   int nameCount;
@@ -269,12 +271,74 @@ A file belongs to the nearest project at or above its folder, whichever folder
 as `krb` finds projects today ([Projects: Q-root][Q-root]). With no project there
 either, the file still runs, and can use only `std`.
 
+#### Modules inside a file
+
+<!-- [Modules inside a file]: #modules-inside-a-file -->
+
+A `module` block is a module of its own, inside the one it is written in:
+
+```kirby
+// src/cart.krb, the module shop::cart
+pub module discount {
+    pub struct Coupon { pub percent: i64; }
+
+    pub fun apply(total: i64, coupon: Coupon): i64 = total - total * coupon.percent / 100;
+}
+
+pub fun half_price(total: i64): i64 = discount::apply(total, discount::Coupon { percent: 50 });
+```
+
+```kirby
+// bin/main.krb
+use shop::cart::discount::{Coupon, apply};
+```
+
+- Its name is the outer module's name and its own: `shop::cart::discount`.
+- It holds what a file can hold: `use` lines first, then declarations, and other
+  `module` blocks. It can only be at the top level of a file or of another block. Rust
+  also allows one inside a function.
+- It is private unless marked `pub`, like any declaration. To use a name in it from
+  another file, every `module` on the way has to be `pub`. A module that is a file is
+  always visible.
+- The outer module reaches it by its name, with no `use` line. It sees only what is
+  `pub` in it.
+- The block can use the private names and private fields of the modules around it,
+  as in Rust. It writes those names with `super` ([Q-outer-names]):
+
+  ```kirby
+  fun round(cents: i64): i64 = cents;
+
+  module discount {
+      pub fun half(cents: i64): i64 = super::round(cents / 2);
+  }
+  ```
+
+- `super` is the module around the block, and `self` is the module the code is in. Both
+  can start a path in code or in a `use` line, such as `use super::{Money, round};` and
+  `use self::discount::apply;`. `super` can be repeated: `super::super::round` goes up two
+  blocks ([Q-super-twice]). Going up past the top of the file is an error.
+- `super` works only inside a `module` block, so it never leaves the file. Rust also
+  allows it at the top of a file, where it is the file above.
+- A `module` block in `bin`, `examples`, `tests` or a file with no project works too.
+  Only the same file can reach it, since the file has no module name.
+- A `main` in it is an ordinary function.
+- Two modules with one name are an error, also a block `discount` in `src/cart.krb`
+  beside a file `src/cart/discount.krb`. Rust never looks at that file. Here all of
+  `src` is loaded ([Q-loaded]), so both would exist.
+- A type and a module can't share a name. In Rust that is error E0428.
+
+`module`, `super` and `use` become reserved words. No Kirby file in the repo uses
+`module` or `super` as a name. Rust's shorter `mod` would not work here: `Mod` is the
+trait behind `%`, and its method is `mod`, as in `a.mod(b)`. Rust reserves `mod` and
+calls that method `rem`.
+
 #### Part 2: `pub` on a top-level declaration
 
 <!-- [Part 2]: #part-2-pub-on-a-top-level-declaration -->
 
-`pub` can be written in front of `fun`, `struct`, `enum`, `trait`, `type`, `let`
-and `var`. Without it, the name is private to its file ([Q-public]).
+`pub` can be written in front of `fun`, `struct`, `enum`, `trait`, `type`, `let`,
+`var` and `module`. Without it, the name is private to its module and the `module` blocks
+inside that ([Q-public]).
 
 - The variants of a `pub` enum, and the methods of a `pub` trait, are public.
 - Fields and methods keep their own `pub`, as today.
@@ -302,10 +366,11 @@ use shop::money::{format as show};   // show
 
 - `use` becomes a reserved word. The lines go at the top of the file, before any
   declaration.
-- The path is always the full name, starting at a project's name or `std`. Nothing
-  means "the folder above", so moving a file never changes the `use` lines inside
-  it.
-- A path in code starts with a name from a `use` line. `shop::cart::total()` with
+- The path is the full name, starting at a project's name or `std`, or starts with
+  `self` or `super` ([Modules inside a file]). Nothing means "the folder above", so
+  moving a file never changes the `use` lines inside it.
+- A path in code starts with a name from a `use` line, a module the file declares,
+  `self` or `super`. `shop::cart::total()` with
   no `use shop::cart;` is an error that says which line to add. All the files a
   file needs are then listed at its top.
 - A `use` of a name the file also declares, or of one name twice, is an error.
@@ -338,10 +403,11 @@ matter, and two modules of a project can use each other ([Q-cycles]).
 
 <!-- [Part 4]: #part-4-visibility-and-private-fields -->
 
-- Using a private name from another file is an error that names the file it is
+- Using a private name from another module is an error that names the module it is
   private to.
 - A private field or method can be used only in an `impl` of its type, as today, and
-  that `impl` has to be in the file that declares the type ([Q-private-fields]):
+  that `impl` has to be in the module that declares the type, or in a `module` block
+  inside it ([Q-private-fields]):
 
   ```kirby
   // src/report.krb
@@ -405,7 +471,9 @@ add `use` lines. The `-p` option goes too, since a file's `use` lines say what t
 load. `src/project_libs.c` and most of `src/namespaces.c` are deleted.
 
 This is the last part of the first stage, so `libs` works until modules replace
-all of it.
+all of it. Rules that exist only for `libs` can go earlier when they are in the way,
+such as the one that a file can't use a file listed after it. The tests of `libs` that
+cover names, generics and traits across files become tests of modules.
 
 The language server moves in the same step: it checks an open file with the
 modules it uses. Renaming a file or folder also changes `use` lines ([Rename Files
@@ -434,7 +502,7 @@ interfaces of what it uses.
 
 ### Existing Syntax Or Behavior
 
-- **Breaking:** `use` is a reserved word.
+- **Breaking:** `use`, `module` and `super` are reserved words.
 - **Breaking:** `libs` and `-p` are removed. Files move under `src`, get `use`
   lines, and mark shared names `pub`.
 - **Breaking:** `Date` and `ReducerFn` need a `use` line.
@@ -515,6 +583,24 @@ Prints `$250` and `$100`.
 | `program_without_use_ignores_src`              | Runs, with a mistake in `src`                           |
 | `invalid_file_name_in_src_error`               | Names the file                                          |
 | `check_reads_bin_examples_and_tests`           | `krb check` reports a mistake in each folder            |
+| `module_block_used_from_its_own_file`             | Runs, with no `use` line                                |
+| `module_block_used_from_another_file`             | Runs                                                    |
+| `private_module_block_used_from_another_file_error` | Error at the module's name                            |
+| `private_name_in_a_module_block_error`            | The outer module can't use it                           |
+| `module_block_uses_a_private_name_around_it`      | Runs, written as [Q-outer-names] is answered            |
+| `module_block_reads_a_private_field_of_the_outer_module` | Runs                                             |
+| `module_block_in_a_module_block`                     | Runs                                                    |
+| `module_block_in_a_program`                       | Runs in a file with no project                          |
+| `module_block_in_a_function_error`                | Error at `module`                                          |
+| `module_block_and_file_with_one_name_error`       | Names both places                                       |
+| `super_names_the_module_around_the_block`      | Runs, for a function, a type and a private name         |
+| `super_twice_reaches_two_blocks_up`            | Runs                                                    |
+| `super_past_the_top_of_the_file_error`         | Error at the `super` that is one too many               |
+| `use_super_with_braces`                        | Runs                                                    |
+| `super_in_a_file_outside_any_block_error`      | Says that `super` needs a `module` block                |
+| `use_self_brings_in_a_name_of_a_block`         | Runs in a file with no project                          |
+| `self_path_in_a_method`                        | `self::name` and `self.name` both work                  |
+| `outer_name_without_super_error`               | Says to write `super::`                                 |
 | `build_a_program_with_modules`                 | The built program runs without the sources              |
 
 ## Questions
@@ -536,6 +622,40 @@ so a module called `logger` at the front of a path is the project `logger`. Path
 that go up from the current file, such as JavaScript's `../..`, are not wanted.
 
 Several files sharing a prefix was a way to imitate modules, and is dropped.
+
+### **Q:** How does a `module` block use the names around it?
+
+<!-- [Q-outer-names]: #q-how-does-a-module-block-use-the-names-around-it -->
+
+**Status:** Answered
+
+- **(a) Directly.** A name is looked up in the block, then in each module around it. C#
+  does this for a namespace inside a namespace ([C# names]).
+- **(b) Only through a `use` line with the full name.** A file in `bin` has no name to
+  write, so a block there could not use anything around it.
+- **(c) `super::round`,** as in Rust, where using `round` alone is error E0425 (run).
+
+#### Answer
+
+2026-12-30: (c), with `super` and `self`. What [Q-naming] rules out is a file path that
+goes up, such as `../..`.
+
+### **Q:** Can `super` be repeated?
+
+<!-- [Q-super-twice]: #q-can-super-be-repeated -->
+
+**Status:** Answered
+
+It matters only for a block inside a block. Rust allows `super::super::round` (run).
+
+- **(a) Yes.** In a file of `bin`, the inner block has no other way to name what is at
+  the top of the file.
+- **(b) No, one level only.** Paths stay short, and the outer block has to pass the
+  name on.
+
+#### Answer
+
+2026-12-30: (a). How deep to go is left to the developer.
 
 ### **Q:** Do source modules wait for compiled modules?
 
@@ -857,8 +977,8 @@ proposal.
 These are both technical and non technical terms used throughout the proposal.
 
 - **Changes**: Changes refer the proposed changes in this document
-- **Module**: One `.krb` file under a project's `src` folder, and the names it
-  declares.
+- **Module**: One `.krb` file under a project's `src` folder, or a `module` block, and
+  the names it declares.
 - **Project**: A folder with a `kirby.project.toml`. What Rust calls a crate.
 - **Prelude**: The names every file has without a `use` line.
 - **Visibility**: Whether a declaration can be used from other files.
@@ -915,6 +1035,7 @@ These are both technical and non technical terms used throughout the proposal.
 [Rust preludes]: https://doc.rust-lang.org/reference/names/preludes.html
 [Rust implementations]: https://doc.rust-lang.org/reference/items/implementations.html
 [Go import cycles]: https://dolthub.com/blog/2025-03-14-go-import-cycle-strategies
+[C# names]: https://learn.microsoft.com/dotnet/csharp/language-reference/language-specification/basic-concepts
 [E0428]: https://doc.rust-lang.org/error_codes/E0428.html
 
 <!-- Other proposals' questions -->
@@ -935,6 +1056,9 @@ These are both technical and non technical terms used throughout the proposal.
 [Q-public]: #q-which-declarations-carry-pub-and-what-are-the-defaults
 [Q-assembly]: #q-how-are-modules-named-resolved-and-assembled
 [Q-reflect-shared]: #q-how-do-modules-interact-with-compile-time-reflection
+[Modules inside a file]: #modules-inside-a-file
+[Q-outer-names]: #q-how-does-a-module-block-use-the-names-around-it
+[Q-super-twice]: #q-can-super-be-repeated
 [Q-stages]: #q-do-source-modules-wait-for-compiled-modules
 [Q-private-fields]: #q-may-an-impl-in-another-file-reach-private-fields
 [Q-cycles]: #q-may-two-modules-use-each-other
