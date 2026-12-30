@@ -2,7 +2,7 @@
 status: Draft
 category: tooling
 created: 2026-12-24
-from_commit: e812a39b
+from_commit: 78df3f01
 ---
 
 # Proposal: Completion Extras
@@ -46,9 +46,10 @@ Technical terms are kept to a minimum. Where a term is unavoidable, it is define
 
 ## Problem Statement
 
-Checked on `e812a39b`.
+Checked on `78df3f01`.
 
-Completion is not built, so nothing here can be done yet.
+Suggestions have no order of their own. The server lists every name that fits,
+and the editor sorts them.
 
 The VS Code extension has fixed snippets, such as `for`, `while`, `if` and
 `match` (`vsc/snippets.json`). They do not know the types in the file, so the
@@ -89,7 +90,7 @@ declarations: locals, parameters, the file, the project, the stdlib.
 
 **Solves:** typing what the types already say.
 
-Inside `match shape { }`, one suggestion writes an arm for each variant. Inside
+Inside `match (shape) { }`, one suggestion writes an arm for each variant. Inside
 `impl Describe for Recipe { }`, one writes each method the trait requires, with
 its signature.
 
@@ -114,7 +115,7 @@ others. Picking one would write the name and make the file loaded.
 
 ### Related Proposals
 
-- [Completion Proposal] — depends on it.
+- [Completion Proposal] — Closed. This adds to what it suggests.
 - [Refactorings Proposal] — filling missing match arms writes the same text as
   Part 2.
 - [Projects Proposal] and [Modules Proposal] — either may change how a file is

@@ -190,8 +190,9 @@ which has no declaration to point at.
 
 Most natives are declared in the stdlib with `native fun`, and work like any
 stdlib name. `@print`, `@println`, `@eprint`, `@eprintln`, `@typeof`, `@is`,
-`@is_bool`, `@is_function`, `@is_number` and `@is_string` are not declared, so
-there are no references to list for them.
+`@is_bool`, `@is_function`, `@is_number` and `@is_string` were not declared when
+this was built. The [Completion Proposal] declared them, so they now work the same
+way.
 
 For a name declared in a library, the server also checks the files that load the
 library: the project's `bin` file and the files of its examples folder
@@ -319,7 +320,7 @@ declaration gets an outline entry and a rename test.
   features out.
 - [Error Recovery Proposal] — Closed. With it, the type tables that all three
   features read exist while a file does not parse.
-- [Completion Proposal] — the other half of editor support.
+- [Completion Proposal] — Closed. The other half of editor support.
 - [Project Symbol Search Proposal], [Rename Files and Prefixes Proposal] and
   [Refactorings Proposal] — build on this one.
 

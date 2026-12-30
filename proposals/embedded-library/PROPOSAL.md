@@ -140,10 +140,11 @@ Checked at `from_commit` ([Appendix A]):
    compile time. Each VM is 394,832 bytes, almost all of it the value stack.
    ([A.8])
 6. **Host functions are unchecked.** A function that is not in the signature
-   table gets no type checking: `let x: i64 = @typeof(3)` compiles, and an
-   unknown `@nothing(1)` is only found when it runs. Worse for a host, an
-   argument keeps whatever kind the script gave it. `@host_add(1, 2)` passes two
-   `i64` values to a host function that reads `f64`s, and it returns
+   table gets no type checking. `let x: i64 = @typeof(3)` compiled when this was
+   checked, and stopped once the [Completion Proposal] gave `@typeof` a
+   signature. An unknown `@nothing(1)` is only found when it runs. Worse for a
+   host, an argument keeps whatever kind the script gave it. `@host_add(1, 2)`
+   passes two `i64` values to a host function that reads `f64`s, and it returns
    `1.5e-323`. Built-in signatures are Kirby type text, and 58 of the 73
    natives have one, but there is no way to give one to a host function.
    ([A.3])
@@ -2344,6 +2345,7 @@ These are both technical and non technical terms used throughout the proposal.
 [Macros Proposal]: ../macros/PROPOSAL.md
 [String Interpolation Proposal]: ../string-interpolation/PROPOSAL.md
 [Language Server Proposal]: ../language-server/PROPOSAL.md
+[Completion Proposal]: ../completion/PROPOSAL.md
 [Type Info Proposal]: ../type-info/PROPOSAL.md
 [Mut Proposal]: ../mut/PROPOSAL.md
 

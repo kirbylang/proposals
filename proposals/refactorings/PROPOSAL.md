@@ -2,7 +2,7 @@
 status: Draft
 category: tooling
 created: 2026-12-24
-from_commit: e812a39b
+from_commit: 78df3f01
 ---
 
 # Proposal: Refactorings
@@ -47,15 +47,15 @@ Technical terms are kept to a minimum. Where a term is unavoidable, it is define
 
 ## Problem Statement
 
-Checked on `e812a39b`.
+Checked on `78df3f01`.
 
-`krb lsp` answers `textDocument/hover` and `textDocument/definition` and no
-request that changes code. It does not answer `textDocument/codeAction`, which is
-how an editor asks what can be done with a selection.
+The only change to code that `krb lsp` makes is a rename. It does not answer
+`textDocument/codeAction`, which is how an editor asks what can be done with a
+selection.
 
 Writing a change by hand means finding every part it needs. A struct literal
-with a missing field is an error that names the field, and the writer then types
-it:
+with a missing field compiles, and stops the program when it runs, with
+`Missing required field 'cups'.` The writer then types the field:
 
 ```kirby
 struct Order { pub item: string; pub cups: i64; }
@@ -154,7 +154,7 @@ that is not covered, with `@panic("not filled in")` as its body.
 
 ### Related Proposals
 
-- [Completion Proposal] — depends on it, for the saved scopes.
+- [Completion Proposal] — Closed. This reads the scopes it saves.
 - [Code Navigation Proposal] — Closed. This shares the check that rename makes before it
   answers.
 - [Error Recovery Proposal] — Closed. Part 4 works on code that has errors.

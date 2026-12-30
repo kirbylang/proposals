@@ -1,23 +1,33 @@
 ---
-status: Draft
+status: Closed
 category: tooling
 created: 2026-12-23
-from_commit: e812a39b
+from_commit: 78df3f01
 ---
 
 # Proposal: Completion
 
 While someone types, an editor suggests what can come next: the fields and
 methods after `.`, the variants after `::`, and the names that can be used at
-the cursor. Inside a call, it shows the parameters. Kirby's language server does
-none of this yet.
+the cursor. Inside a call, it shows the parameters. Kirby's language server did
+none of this before this proposal.
 
-It has four parts:
+It has five parts:
 
 1. [Members][Part 1]: after `.`.
 2. [Variants and static methods][Part 2]: after `::`, and `.` on a type.
 3. [Names and keywords][Part 3]: anywhere else.
 4. [Parameter hints][Part 4]: inside the `(` of a call.
+5. [Skipped bodies][Part 5]: code the checker left out, where nothing could be
+   suggested.
+
+| Part | Status |
+| ---- | ------ |
+| 1    | Built  |
+| 2    | Built  |
+| 3    | Built  |
+| 4    | Built  |
+| 5    | Built  |
 
 It needs the [Error Recovery Proposal], because code that is being typed usually
 does not parse.
@@ -51,11 +61,21 @@ Technical terms are kept to a minimum. Where a term is unavoidable, it is define
 
 ## Problem Statement
 
-Checked on `e812a39b`.
+Checked on `86e36cff`, before this proposal was built.
 
 `krb lsp` does not answer `textDocument/completion` or
-`textDocument/signatureHelp`. A file that ends a line in `tea.` has a parse
-error, so nothing in it is type checked and the type of `tea` is not known.
+`textDocument/signatureHelp`.
+
+The server checks a file that has parse errors, but the code around the cursor
+can still be read as something else. A line can end in a dot, so
+
+```kirby
+tea.
+price(1);
+```
+
+is read as `tea.price(1)`, and nothing says that a name is being typed after
+`tea.`.
 
 The type tables alone do not hold what completion needs:
 
@@ -67,7 +87,12 @@ The type tables alone do not hold what completion needs:
   ends.
 
 Parameter names are in the tables: each parameter is a declaration with its
-function as parent.
+function as parent. Ten natives have no declaration in `stdlib/stdlib.krb`, so
+they have no parameter names: `@print`, `@println`, `@eprint`, `@eprintln`,
+`@typeof`, `@is`, `@is_bool`, `@is_function`, `@is_number` and `@is_string`.
+
+The checker also skips some function bodies, such as that of a function with an
+unknown parameter type. Nothing in a skipped body has a type.
 
 ## Proposed Changes
 
@@ -88,6 +113,19 @@ The following is not covered here:
 
 ### Implementation Plan
 
+#### Reading code that is being typed
+
+To answer a completion request, the server makes a copy of the open text, in
+memory only, and writes a made-up name at the cursor. `tea.` becomes
+`tea.kirbyCompletionMarker`, and `pri` becomes `prikirbyCompletionMarker`. It
+parses and checks the copy. Where the made-up name ends up in the tree says what
+is being typed: a member, a type, an expression, or a new name, for which
+nothing is suggested.
+
+rust-analyzer writes a name at the cursor too ([rust-analyzer
+context][ra-context]), and gopls repairs the source it parses for the same
+reason ([gopls parse][gopls-parse]).
+
 #### Part 1: Members
 
 <!-- [Part 1]: #part-1-members -->
@@ -101,9 +139,11 @@ Private members are offered only where they can be used.
 
 This part also adds the saved scopes ([Q-source]), which the later parts and the
 [Refactorings Proposal] read. The type tables gain a list of scopes, each with
-the text it covers, the scope around it, and its declarations. A local is visible
-only after its declaration. The members of a type are read from the checker's
-types before the session ends.
+the text it covers, and a list of the names in each scope, with the place from
+which each can be used. A local can be used only after its declaration. The
+scope around a scope is not stored, because it is the next larger one that covers
+the same place. The members of a type are read from the checker's types before
+the session ends.
 
 #### Part 2: Variants and static methods
 
@@ -122,7 +162,9 @@ After a library prefix such as `pricing::`, the names of that library.
 
 Anywhere else, the names that can be used at the cursor: locals declared before
 it, parameters, the top level names, natives and keywords. In a type
-annotation, only types ([Q-types-only]).
+annotation, only types ([Q-types-only]). Where a field name is written in a
+struct literal or a struct pattern, only the fields that are not written yet
+([Q-field-names]).
 
 A function is written without parentheses. A setting of the VS Code extension,
 `kirby.completion.addParentheses`, off by default, adds them ([Q-parens]). The
@@ -136,17 +178,55 @@ extension passes it to the server, so it belongs to the writer and not to
 **Solves:** not knowing what a function takes.
 
 Inside the parentheses of a call, the server shows the signature with parameter
-names, and marks the one being typed. The names come from the declaration. The
-print natives have no declaration, so their text comes from `docs/hovers/`. A
-call of a function value, whose type has no names, shows the types alone.
+names, and marks the one being typed. The names come from the declaration. A
+call of a function value or a variant, whose type has no names, shows the types
+alone.
+
+The server finds the call and the argument at the cursor from the tokens, not
+from the syntax tree.
+
+The ten natives that had no declaration have one in `stdlib/stdlib.krb`
+([Q-print-natives]), such as:
+
+```kirby
+native fun @is[T](value: T, name: string): bool;
+```
+
+Hover, go to definition and find references then work on them as on any other
+native. The declared print natives still write a value with its `Display` impl.
+
+#### Part 5: Skipped bodies
+
+<!-- [Part 5]: #part-5-skipped-bodies -->
+
+**Solves:** no suggestions in a function while its signature has a type error.
+
+The checker checks these bodies, which it used to skip, with the unknown type
+for what is missing ([Q-skipped-bodies]):
+
+- a function with a parameter that has no type or an unknown one, or with no
+  return type,
+- a method in an `impl` of an unknown type or an unknown trait,
+- a method the trait does not declare, or declares differently,
+- a lambda with a parameter type that is unknown or cannot be found.
+
+A lambda in a call that does not have all its arguments yet gets its parameter
+types from the parameter it is written for.
 
 ## Impacts
 
 ### Existing Syntax Or Behavior
 
-- **No language change.**
-- **The type tables** gain the scopes and the names in each. `krb types` output
-  may change with them.
+- **Breaking: calls of the ten natives are type checked.** `@is(1)` and
+  `let kind: i64 = @typeof(3);` are compile errors. Before, the first was a
+  runtime error, and the second ran.
+- **An arm of a `match` that prints returns `unit`.** The arms of a `match` need
+  one type, also when its value is not used, so an arm that prints beside one
+  that assigns needs braces around the assignment: `200 => { message = "ok"; }`.
+- **More errors in a file that has one:** type errors in the bodies of [Part 5]
+  are reported beside the one in the signature.
+- **The type tables** gain the scopes and the names in each. `krb types` does not
+  print them. It prints the type and the declaration of the ten natives.
 
 ### Related Proposals
 
@@ -160,8 +240,12 @@ call of a function value, whose type has no names, shows the types alone.
 - [Code Navigation Proposal] — Closed. The other half of editor support.
 - [Refactorings Proposal] — depends on the saved scopes.
 - [Completion Extras Proposal] — adds to what is suggested.
-- [Default In Place Proposal] — a struct literal can offer `..`.
-- [Trait Types Proposal] — a trait typed value lists the trait's methods.
+- [Embedded Library Proposal] — shows `@typeof` as an example of a native with no
+  signature, which [Part 4] gave it. A host's own functions still have none.
+- [Default In Place Proposal] — once `..` can be written in a struct literal, it
+  should be suggested there. That is part of that proposal.
+- [Trait Types Proposal] — once a value can have a trait type, its members are the
+  trait's methods. That is part of that proposal.
 
 ### Testing Plan
 
@@ -188,7 +272,26 @@ request.
 `add(left: i64, right: i64): i64` with `right` marked.
 
 Also: a private field inside and outside its `impl`; variants after `::`; a
-local declared after the cursor is not offered.
+local declared after the cursor is not offered; a field already written in a
+literal is not offered; a type error in each kind of body of [Part 5] is reported
+once.
+
+## Outcome
+
+**Status:** Accepted
+
+All five parts are built (kirbylang [PR #343], [PR #344], [PR #345]).
+
+Built differently from the plan:
+
+- The ten natives were declared first, in a change of their own, because it
+  affects more than the editor.
+- Parameter hints read the tokens around the cursor. The plan did not say how a
+  call would be found.
+
+The tests for the bodies of [Part 5] are in `tests/run/unknown_signatures/`. Most
+places a suggestion can be asked for are tested in `unit/lsp_completion.c`, and
+the rest in `tests/lsp/`.
 
 ## Questions
 
@@ -238,8 +341,73 @@ local declared after the cursor is not offered.
 #### Answer
 
 It is a setting (2026-12-24). By default only the name is written. With the
-setting on, the parentheses are written too, with the cursor inside, as
-rust-analyzer does by default ([rust-analyzer settings][ra-callable]).
+setting on, the parentheses are written too, with the cursor inside.
+rust-analyzer has the same choice as `add_parentheses`. Its default,
+`fill_arguments`, also writes the parameter names ([rust-analyzer
+settings][ra-callable]).
+
+### **Q:** What is suggested where a field name is written?
+
+<!-- [Q-field-names]: #q-what-is-suggested-where-a-field-name-is-written -->
+
+**Status:** Answered
+
+In `Tea { }`, only a field of `Tea` can be written first. The same goes for the
+pattern `Tea { }`.
+
+- **(a) The fields that are not written yet.** rust-analyzer ([rust-analyzer
+  record][ra-record]) and TypeScript ([TypeScript completions][ts-completions])
+  do this. gopls ([gopls completion][gopls-completion]) adds every name in scope
+  while the literal is empty, because Go takes a value there without a field
+  name. Kirby does not.
+- **(b) Nothing,** until a later proposal.
+
+#### Answer
+
+(a) (2026-12-29).
+
+### **Q:** Is a function's body checked when its signature has a type error?
+
+<!-- [Q-skipped-bodies]: #q-is-a-functions-body-checked-when-its-signature-has-a-type-error -->
+
+**Status:** Answered
+
+- **(a) Yes,** with the unknown type for what is missing. Real type errors in
+  the body are reported too, by `krb run` and `krb compile` as well.
+- **(b) No.** Nothing is suggested in the body until the signature is fixed.
+
+Go, rustc and TypeScript check the body of a function or a lambda with an unknown
+parameter type. Go and rustc check a method on an unknown type. TypeScript checks
+a method of a class that names an unknown interface. rustc does not check a
+method in an `impl` of an unknown trait, though rust-analyzer still suggests
+members in it.
+
+#### Answer
+
+(a) (2026-12-29), for every body listed in [Part 5], including those in an `impl`
+of an unknown trait. The [Error Recovery Proposal] made the same choice for the
+values given to an unknown struct.
+
+### **Q:** Where do the signatures of the undeclared natives come from?
+
+<!-- [Q-print-natives]: #q-where-do-the-signatures-of-the-undeclared-natives-come-from -->
+
+**Status:** Answered
+
+The files in `docs/hovers/` hold no signature. It was removed from them because
+it could differ from the one in the stdlib.
+
+- **(a) A signature in each of the ten files in `docs/hovers/`,** used for
+  parameter hints and hover only. gopls does this, with a file of declarations
+  that exist for documentation ([gopls format][gopls-format]).
+- **(b) No hint for the ten.**
+- **(c) Declare them in `stdlib/stdlib.krb`.** One place for the checker and the
+  editor, as TypeScript has. Their calls are then type checked. The four print
+  natives need a change in the checker for `Display`.
+
+#### Answer
+
+(c) (2026-12-29), for all ten.
 
 ## Glossary
 
@@ -250,6 +418,8 @@ These are both technical and non-technical terms used throughout the proposal.
 - **Parameter hint**: The signature an editor shows inside a call. LSP calls it
   signature help.
 - **Scope**: The part of a program where a name can be used.
+- **Unknown type**: A type the checker gives to something it cannot know. It fits
+  every other type, and cannot be written in a program.
 
 ## Link References
 
@@ -262,16 +432,28 @@ These are both technical and non-technical terms used throughout the proposal.
 [Part 2]: #part-2-variants-and-static-methods
 [Part 3]: #part-3-names-and-keywords
 [Part 4]: #part-4-parameter-hints
+[Part 5]: #part-5-skipped-bodies
 [Q-source]: #q-where-do-the-suggestions-come-from
 [Q-types-only]: #q-are-only-types-suggested-in-a-type-annotation
 [Q-parens]: #q-does-choosing-a-function-also-write-its-parentheses
+[Q-field-names]: #q-what-is-suggested-where-a-field-name-is-written
+[Q-skipped-bodies]: #q-is-a-functions-body-checked-when-its-signature-has-a-type-error
+[Q-print-natives]: #q-where-do-the-signatures-of-the-undeclared-natives-come-from
 
 <!-- Outside links -->
 
-[gopls-completion]: https://go.googlesource.com/tools/+/master/gopls/internal/golang/completion/completion.go
+[PR #343]: https://github.com/kirbylang/kirbylang/pull/343
+[PR #344]: https://github.com/kirbylang/kirbylang/pull/344
+[PR #345]: https://github.com/kirbylang/kirbylang/pull/345
+[gopls-completion]: https://github.com/golang/tools/blob/622f56d6f9eea39e72932a06f22c5a85dc24af15/gopls/internal/golang/completion/completion.go
 [gopls-extract]: https://go.googlesource.com/tools/+/master/gopls/internal/golang/extract.go
 [clangd-completion]: https://llvm.googlesource.com/llvm-project/+/refs/heads/main/clang-tools-extra/clangd/CodeComplete.cpp
-[ra-callable]: https://rust.googlesource.com/rust/+/be90b53d2b756c83f14ea80c4e607fc81dfa3d1d/src/tools/rust-analyzer/docs/user/generated_config.adoc
+[ra-callable]: https://github.com/rust-lang/rust-analyzer/blob/7840703b44218e2f35f330868757f40bdd6228cf/crates/rust-analyzer/src/config.rs
+[ra-context]: https://github.com/rust-lang/rust-analyzer/blob/7840703b44218e2f35f330868757f40bdd6228cf/crates/ide-completion/src/context.rs
+[ra-record]: https://github.com/rust-lang/rust-analyzer/blob/7840703b44218e2f35f330868757f40bdd6228cf/crates/ide-completion/src/completions/record.rs
+[gopls-parse]: https://github.com/golang/tools/blob/622f56d6f9eea39e72932a06f22c5a85dc24af15/gopls/internal/cache/parsego/parse.go
+[gopls-format]: https://github.com/golang/tools/blob/622f56d6f9eea39e72932a06f22c5a85dc24af15/gopls/internal/golang/types_format.go
+[ts-completions]: https://github.com/microsoft/TypeScript/blob/v5.9.3/src/services/completions.ts
 
 <!-- Related proposals -->
 
@@ -283,3 +465,4 @@ These are both technical and non-technical terms used throughout the proposal.
 [Trait Types Proposal]: ../trait-types/PROPOSAL.md
 [Refactorings Proposal]: ../refactorings/PROPOSAL.md
 [Completion Extras Proposal]: ../completion-extras/PROPOSAL.md
+[Embedded Library Proposal]: ../embedded-library/PROPOSAL.md

@@ -265,7 +265,7 @@ checks each with the type checker.
   a broken file gets from [Part 3].
 - [Language Server Proposal] — answers [Q-parse-errors] there, which is that
   hover and go to definition should work on a broken file.
-- [Completion Proposal] — depends on it. A half typed name is an empty name in
+- [Completion Proposal] — Closed. It depends on this one. A half typed name is an empty name in
   the tree.
 - [Formatter Proposal] and [Linter Proposal] — both walk the tree. They do not
   run on a file with a parse error, so they never see a hole.

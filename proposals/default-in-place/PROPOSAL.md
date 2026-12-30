@@ -238,7 +238,7 @@ Rules:
 
 #### Part 4: Documentation and the editor
 
-Both forms are documented in `book/` next to struct literals and traits. The VS Code grammar already scopes `..`, and needs no change. A completion inside a struct literal can offer `..` when the struct implements `Default`, which is left to the [Completion Proposal].
+Both forms are documented in `book/` next to struct literals and traits. The VS Code grammar already scopes `..`, and needs no change. Completion, built by the [Completion Proposal], should also suggest `..` inside a struct literal when the struct implements `Default`.
 
 ## Impacts
 

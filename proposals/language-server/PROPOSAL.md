@@ -151,8 +151,8 @@ Checked at `from_commit` (see [Appendix A]):
 
 1. **A running check is not cancelled.** An edit that arrives during a check
    waits for it to end, and then every open document is checked again.
-2. **No completion.** It is in the [Completion Proposal]. Find references and
-   document symbols were built by the [Code Navigation Proposal].
+2. **No completion.** Built since by the [Completion Proposal]. Find references
+   and document symbols were built by the [Code Navigation Proposal].
 3. **Support for other editors is not written down.** The server works with any
    client that speaks LSP, and the book has no page that shows how.
 
@@ -678,7 +678,7 @@ Moved to other proposals:
 
 - Find references, document symbols and rename are in the
   [Code Navigation Proposal].
-- Completion and parameter hints are in the [Completion Proposal].
+- Completion and parameter hints are in the [Completion Proposal]. Built.
 - Hover and go to definition on a file that does not parse are in the
   [Error Recovery Proposal].
 - Formatting is the [Formatter Proposal].

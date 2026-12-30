@@ -22,6 +22,7 @@
 - ✅ [language-server](/proposals/language-server/PROPOSAL.md)
 - ✅ [error-recovery](/proposals/error-recovery/PROPOSAL.md)
 - ✅ [code-navigation](/proposals/code-navigation/PROPOSAL.md)
+- ✅ [completion](/proposals/completion/PROPOSAL.md)
 
 ## Draft
 
@@ -78,20 +79,19 @@ Grouped by category. See the [roadmap](/ROADMAP.md) for what each category means
 
 ### Tooling
 
-- [completion](/proposals/completion/PROPOSAL.md)
 - [completion-extras](/proposals/completion-extras/PROPOSAL.md)
 - [debugger](/proposals/debugger/PROPOSAL.md)
 - [embedded-library](/proposals/embedded-library/PROPOSAL.md)
 - [formatter](/proposals/formatter/PROPOSAL.md)
 - [linter](/proposals/linter/PROPOSAL.md)
 - [lua-transpiler](/proposals/lua-transpiler/PROPOSAL.md)
+- [project-symbol-search](/proposals/project-symbol-search/PROPOSAL.md)
+- [refactorings](/proposals/refactorings/PROPOSAL.md)
+- [rename-files-and-prefixes](/proposals/rename-files-and-prefixes/PROPOSAL.md)
 - [style-guide](/proposals/style-guide/PROPOSAL.md)
 - [testing](/proposals/testing/PROPOSAL.md)
 
 ### Experimental
 
 - [mut](/proposals/mut/PROPOSAL.md)
-- [project-symbol-search](/proposals/project-symbol-search/PROPOSAL.md)
-- [refactorings](/proposals/refactorings/PROPOSAL.md)
-- [rename-files-and-prefixes](/proposals/rename-files-and-prefixes/PROPOSAL.md)
 - [where-clauses](/proposals/where-clauses/PROPOSAL.md)

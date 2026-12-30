@@ -98,33 +98,32 @@ in any of them.
 **Tooling.** Editor support (IntelliSense) is the primary goal. Linting,
 formatting and debugging come next, all at the same level.
 
-First, editor support: completion (suggestions as you type), parameter hints,
-document symbols, find references and rename, on files that may not parse,
-then symbol search, file renames, refactorings and completion extras. Prefix
-rename and suggesting names from files that are not loaded wait for [Modules].
-Diagnostics, hover, go to definition, document symbols, find references and
-rename are built.
+The current focus is [Refactorings]: extracting a variable or a function, and
+filling in missing struct fields and `match` arms. Symbol search, file renames and
+completion extras follow. Prefix rename and suggesting names from files that are
+not loaded wait for [Modules]. Diagnostics, hover, go to definition, document
+symbols, find references, rename, completion and parameter hints are built.
 
 | Step | Proposal                         | Covers                                              | Needs |
 | ---- | -------------------------------- | --------------------------------------------------- | ----- |
-| T3   | [Completion]                     | Completion and parameter hints                      |       |
+| T3   | [Refactorings]                   | Extract and fill in                                 |       |
 | T4   | [Project Symbol Search]          | Jump to a declaration by name                       |       |
 | T5   | [Rename Files and Prefixes]      | Update the project file when a file is renamed      |       |
-| T6   | [Refactorings]                   | Extract and fill in                                 | T3    |
-| T7   | [Completion Extras]              | Order and templates                                 | T3    |
+| T6   | [Completion Extras]              | Order and templates                                 |       |
 
-T3 to T5 can be built now, in any order. T6 and T7 need T3.
+T3 comes first. Nothing else has to be built before any of these, so T4 to T6 can
+follow in any order.
 
 Then linting, formatting and debugging, in any order. Whether spans on the AST
 are enough for the formatter, or a concrete syntax tree is needed, is not
-covered by a proposal yet. Settle it before T10.
+covered by a proposal yet. Settle it before T9.
 
 | Step | Proposal                                                          | Needs |
 | ---- | ----------------------------------------------------------------- | ----- |
-| T8   | [Linter]: the `var-never-reassigned` and `comma-after-rest` rules |       |
-| T9   | [Formatter]: [Part 1: comments][fm-1], [Part 5: the check][fm-5]  |       |
-| T10  | [Formatter]: [Part 3: the style][fm-3] onwards                    | T9    |
-| T11  | [Debugger]                                                        |       |
+| T7   | [Linter]: the `var-never-reassigned` and `comma-after-rest` rules |       |
+| T8   | [Formatter]: [Part 1: comments][fm-1], [Part 5: the check][fm-5]  |       |
+| T9   | [Formatter]: [Part 3: the style][fm-3] onwards                    | T8    |
+| T10  | [Debugger]                                                        |       |
 
 **Modules.** Modules need monomorphization because they must ship generic
 bodies ([body form][Q-bodyform]). Collection Methods do not wait for it. The
@@ -162,11 +161,11 @@ The dispatch question for tuples and tuple structs
 | [Language Server]: [Part 1: messages][ls-1] to [Part 3: diagnostics][ls-3], [Part 5: VS Code][ls-5]           |                                                              | Done        | [PR #305], [PR #307], [PR #308], [PR #309]. A library file is checked with the libraries listed before it |
 | [Language Server]: [Part 4: hover and go to definition][ls-4]                                                 | **type-info**                                                | Done        | [PR #310], [PR #312], [PR #314]. Hover and go to definition work in the checked file, the project's libraries and the stdlib. They work while the file does not parse ([Error Recovery]) |
 | [Code Navigation]                                                                                             | **type-info**                                                | Done        | Document symbols, find references and rename. [PR #335], [PR #336], [PR #337], [PR #338], [PR #340], [PR #341], [PR #342]|
-| [Completion]                                                                                                  | **error-recovery**                                           | Ready       | Completion and parameter hints, in `krb lsp`                                                                    |
+| [Completion]                                                                                                  | **error-recovery**                                           | Done        | Completion and parameter hints, in `krb lsp`. Calls of the ten natives that had no signature, and function bodies whose signature has a type error, are now type checked. [PR #343], [PR #344], [PR #345] |
 | [Project Symbol Search]                                                                                       | **code-navigation**                                          | Ready       | `workspace/symbol` |
 | [Rename Files and Prefixes]                                                                                   | **code-navigation**                                          | Ready       | The paths in `kirby.project.toml`. Prefix rename waits for modules |
-| [Refactorings]                                                                                                | **completion**: saved scopes                                 | Not started | Extract a variable or function, fill in fields and arms |
-| [Completion Extras]                                                                                           | **completion**                                               | Not started | Order and templates from types. Names not loaded wait for modules |
+| [Refactorings]                                                                                                | **completion**: saved scopes                                 | Ready       | Extract a variable or function, fill in fields and arms |
+| [Completion Extras]                                                                                           | **completion**                                               | Ready       | Order and templates from types. Names not loaded wait for modules |
 | [Lua Transpiler]                                                                                              |                                                              | Ready       |                                                                                                                       |
 | [Debugger]                                                                                                    | **tooling-data: instruction origins to what reaches the VM** | Ready       |                                                                                                                       |
 | [Testing]                                                                                                     | **top-level-declarations**                                   | Ready       | Easier after embedded-library                                                                                         |
@@ -243,10 +242,10 @@ The dispatch question for tuples and tuple structs
 | [Trait Parameter Bounds] | feature  | Not started |
 | [Try Operator]           | feature  | Not started |
 | [Code Navigation]        | tooling  | Done        |
-| [Completion]             | tooling  | Not started |
-| [Completion Extras]      | tooling  | Not started |
+| [Completion]             | tooling  | Done        |
+| [Completion Extras]      | tooling  | Ready       |
 | [Project Symbol Search]  | tooling  | Ready       |
-| [Refactorings]           | tooling  | Not started |
+| [Refactorings]           | tooling  | Ready       |
 | [Rename Files and Prefixes] | tooling  | Ready       |
 | [Debugger]               | tooling  | Not started |
 | [Embedded Library]       | tooling  | In progress |
@@ -463,6 +462,9 @@ proposal, and generic types doesn't reopen.
 [PR #340]: https://github.com/kirbylang/kirbylang/pull/340
 [PR #341]: https://github.com/kirbylang/kirbylang/pull/341
 [PR #342]: https://github.com/kirbylang/kirbylang/pull/342
+[PR #343]: https://github.com/kirbylang/kirbylang/pull/343
+[PR #344]: https://github.com/kirbylang/kirbylang/pull/344
+[PR #345]: https://github.com/kirbylang/kirbylang/pull/345
 [PR #319]: https://github.com/kirbylang/kirbylang/pull/319
 [PR #245]: https://github.com/kirbylang/kirbylang/pull/245
 [PR #261]: https://github.com/kirbylang/kirbylang/pull/261
