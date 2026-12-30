@@ -238,7 +238,7 @@ types from the parameter it is written for.
 - [Language Server Proposal] — Closed. It built the server, and left completion
   out.
 - [Code Navigation Proposal] — Closed. The other half of editor support.
-- [Refactorings Proposal] — depends on the saved scopes.
+- [Refactorings Proposal] — Closed. It reads the saved scopes.
 - [Completion Extras Proposal] — adds to what is suggested.
 - [Embedded Library Proposal] — shows `@typeof` as an example of a native with no
   signature, which [Part 4] gave it. A host's own functions still have none.

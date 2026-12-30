@@ -321,8 +321,9 @@ declaration gets an outline entry and a rename test.
 - [Error Recovery Proposal] — Closed. With it, the type tables that all three
   features read exist while a file does not parse.
 - [Completion Proposal] — Closed. The other half of editor support.
-- [Project Symbol Search Proposal], [Rename Files and Prefixes Proposal] and
-  [Refactorings Proposal] — build on this one.
+- [Project Symbol Search Proposal] and [Rename Files and Prefixes Proposal] —
+  build on this one.
+- [Refactorings Proposal] — Closed. It checks a change in memory as rename does.
 
 ### Testing Plan
 

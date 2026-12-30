@@ -23,6 +23,7 @@
 - ✅ [error-recovery](/proposals/error-recovery/PROPOSAL.md)
 - ✅ [code-navigation](/proposals/code-navigation/PROPOSAL.md)
 - ✅ [completion](/proposals/completion/PROPOSAL.md)
+- ✅ [refactorings](/proposals/refactorings/PROPOSAL.md)
 
 ## Draft
 
@@ -86,7 +87,6 @@ Grouped by category. See the [roadmap](/ROADMAP.md) for what each category means
 - [linter](/proposals/linter/PROPOSAL.md)
 - [lua-transpiler](/proposals/lua-transpiler/PROPOSAL.md)
 - [project-symbol-search](/proposals/project-symbol-search/PROPOSAL.md)
-- [refactorings](/proposals/refactorings/PROPOSAL.md)
 - [rename-files-and-prefixes](/proposals/rename-files-and-prefixes/PROPOSAL.md)
 - [style-guide](/proposals/style-guide/PROPOSAL.md)
 - [testing](/proposals/testing/PROPOSAL.md)

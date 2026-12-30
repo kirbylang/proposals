@@ -267,6 +267,7 @@ Both forms are documented in `book/` next to struct literals and traits. The VS 
 - [Trailing Commas Proposal] — a comma may follow the last item wherever commas separate items, and `..` in a struct literal is no exception ([Q-rest-comma] there).
 - [Lua Transpiler Proposal] — its first example is the `StringBuilder` of this proposal, with `StringBuilder.default()`. The writer sees `Default.default()` as an ordinary call to a known function once the checker has resolved it, and `..` as a call followed by field reads. Nothing changes there.
 - [Mut Proposal] — `Default.default()` and `Point { .. }` make new values, which can start a `mut` name with no marker. The examples here that call `push` on a `let` list need `mut`.
+- [Refactorings Proposal] — Closed. The language server offers to fill in the missing fields of a struct literal. A literal that ends in `..` has none, so the action should not be offered for one. That is part of Part 3 here.
 
 ### Testing Plan
 
@@ -787,6 +788,7 @@ These are both technical and non-technical terms used throughout the proposal.
 [Lua Transpiler Proposal]: ../lua-transpiler/PROPOSAL.md
 [Language Server Proposal]: ../language-server/PROPOSAL.md
 [Completion Proposal]: ../completion/PROPOSAL.md
+[Refactorings Proposal]: ../refactorings/PROPOSAL.md
 [Macros Proposal]: ../macros/PROPOSAL.md
 [Mut Proposal]: ../mut/PROPOSAL.md
 [Array Length Value Proposal]: ../array-length-value/PROPOSAL.md

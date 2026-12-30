@@ -116,8 +116,9 @@ others. Picking one would write the name and make the file loaded.
 ### Related Proposals
 
 - [Completion Proposal] — Closed. This adds to what it suggests.
-- [Refactorings Proposal] — filling missing match arms writes the same text as
-  Part 2.
+- [Refactorings Proposal] — Closed. Filling in missing match arms writes the same
+  text as Part 2. The type tables hold the missing cases of each `match`, which
+  Part 2 can read.
 - [Projects Proposal] and [Modules Proposal] — either may change how a file is
   loaded. Part 3 waits for that.
 
