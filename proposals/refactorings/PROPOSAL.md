@@ -2,7 +2,7 @@
 status: Draft
 category: tooling
 created: 2026-12-24
-from_commit: 78df3f01
+from_commit: a5947cc8
 ---
 
 # Proposal: Refactorings
@@ -47,7 +47,7 @@ Technical terms are kept to a minimum. Where a term is unavoidable, it is define
 
 ## Problem Statement
 
-Checked on `78df3f01`.
+Checked on `a5947cc8`.
 
 The only change to code that `krb lsp` makes is a rename. It does not answer
 `textDocument/codeAction`, which is how an editor asks what can be done with a
@@ -78,6 +78,9 @@ What this proposal covers:
 The following is not covered here, and is not proposed yet:
 
 - **Other refactorings**, such as inlining a function or changing a signature.
+- **Leaving out a type that is not needed** on an extracted variable
+  ([Q-written-type]).
+- **Extracting lines that only sometimes return** ([Q-return]).
 - **Fixes for linter rules.** The [Linter Proposal] asks whether its rules offer
   them.
 
@@ -90,9 +93,17 @@ The following is not covered here, and is not proposed yet:
 **Solves:** no way for the server to offer a change.
 
 For a selection, the server should list the changes that apply to it, each as an
-edit the editor applies. A change that would add an error is not offered. The
-server checks this as rename does: it applies the edit in memory and checks the
-file again.
+edit the editor applies. The editor can ask for some kinds of change only, and
+the server then lists only those.
+
+A change that would add an error is not offered. The server applies the edit in
+memory and checks the file again, as rename does. Rename refuses a file that has
+any error. That rule does not fit here, because a `match` with a missing arm
+already is an error. So the errors before and after the edit are compared, and
+only a new one stops the change.
+
+The check finds errors, not changes in what the program does
+([Q-when-code-runs]).
 
 #### Part 2: Extract a variable
 
@@ -101,8 +112,41 @@ file again.
 **Solves:** naming part of an expression by hand.
 
 The selected expression becomes a `let` on the line before the statement that
-holds it, and its place takes the name. The name must not already be visible
-there, which the saved scopes of the [Completion Proposal] answer.
+holds it, and its place takes the name:
+
+```diff
+ fun total(price: i64, cups: i64, tip: i64): i64 {
+-  return price * cups + tip;
++  let value: i64 = price * cups;
++  return value + tip;
+ }
+```
+
+**What can be selected.** The selection must be one whole expression. Spaces at
+its ends are ignored ([Q-selection]). An expression that is assigned to, such as
+the `order.cups` of `order.cups = 2`, is not offered, and neither is one of type
+`unit` or `never`.
+
+**The type is always written** ([Q-written-type]). It is the type the checker
+recorded for the expression where it was. An expression whose type is not known is
+not offered.
+
+**Where the `let` goes.** It goes before the whole statement, also when the
+selection is in the condition of a loop or of an `else if`
+([Q-when-code-runs]). Code that is not in braces has no line to put it on, so
+braces are added. This is the case for a `match` arm, a branch of an `if`, and a
+function body written with `=`:
+
+```diff
+-  Option::Some(ml) => ml * 2 + 1,
++  Option::Some(ml) => { let value: i64 = ml * 2; value + 1 },
+```
+
+**The name must be free in the whole function**, not only visible at that place.
+Kirby does not let a function declare a name twice, even in an inner block, so a
+`value` declared further down is a clash too. The saved scopes of the
+[Completion Proposal] give the names that are visible. The names declared later
+come from the function's declarations in the type tables.
 
 The name is guessed from the code ([Q-new-name]). The first of these that gives
 a name is used:
@@ -127,12 +171,39 @@ extension.
 
 **Solves:** moving lines into a function by hand.
 
-The selected statements become a new function. A variable declared outside the
-selection and used inside it becomes a parameter. A variable declared inside and
-used after it becomes the return value. The types come from the type tables. The
-function is named `extracted` ([Q-new-name]). A
-selection that cannot be moved, such as one with a `break` of a loop outside it,
-is not offered.
+The selected statements become a new function, written after the one they were
+in. The function is named `extracted` ([Q-new-name]), with a number when that is
+taken. The types come from the type tables.
+
+| In the selection | In the new function |
+| ---------------- | ------------------- |
+| A variable declared before it | A parameter |
+| A variable declared in it and used after it | Returned |
+| A variable declared before it, assigned in it and used after it | A parameter, returned and assigned at the call: `total = extracted(total, cups);` |
+| `self` | The new function is a private method of the same `impl`, called as `self.extracted()`. From the `impl` of a trait it goes in an `impl` of the type itself |
+| A type parameter of the function | Copied, with its bounds |
+
+Several returned values are returned as a tuple. A tuple can't be assigned to
+variables that exist already, so those are assigned one by one:
+
+```kirby
+let (new_total, tip) = extracted(price, cups, total);
+total = new_total;
+```
+
+A field that is changed needs nothing, because a struct is shared and not copied.
+
+The text of the selection is moved as it is, so its comments stay. Its
+indentation is changed to fit, except inside a string that spans lines.
+
+It is not offered for a selection:
+
+- that is not one or more whole statements of one block,
+- with a `return`, unless it always returns ([Q-return]). The call is then
+  `return extracted(cups);`,
+- with a `break` or `continue` of a loop outside it,
+- with a lambda that assigns a variable declared before the selection, since the
+  lambda would change the parameter in place of the variable.
 
 #### Part 4: Fill in what is missing
 
@@ -141,9 +212,18 @@ is not offered.
 **Solves:** typing every field or variant.
 
 In a struct literal, the missing fields are added. A field takes a visible
-variable of the same name and type when there is one, and otherwise
-`@panic("not filled in")` ([Q-placeholder]). In a `match`, an arm is added for each variant
-that is not covered, with `@panic("not filled in")` as its body.
+variable of the same name and type when there is one, written as the shorthand
+`cups`, and otherwise `@panic("not filled in")` ([Q-placeholder]). It is not
+offered when a missing field is private there.
+
+In a `match`, an arm is added for each case that is not covered, with
+`@panic("not filled in")` as its body. The type checker finds one missing case at
+a time (`matchFindMissing` in `src/match_check.c`), so the case is added and the
+check asked again until nothing is missing. When a case can only be covered by
+`_`, as for numbers, a `_` arm is added.
+
+A variant is written without type arguments, as `Option::None`. The checker's
+message writes `Option[i64]::None`, which is not a valid pattern.
 
 ## Impacts
 
@@ -185,9 +265,56 @@ the braces.
 
 `cups: @panic("not filled in")` is added.
 
-Also: one test for each row of the naming table in [Part 2], and one for a taken
-name; extract a function with a parameter and a return value; no action on a
-selection that cannot be moved; fill match arms.
+##### NEW: tests/lsp/extract_a_number_with_its_type.jsonl
+
+A `didOpen` of `fun half(price: f64): f64 { return price * 2; }`, then a code
+action request with `2` selected.
+
+###### Expected Outcome
+
+`let value: f64 = 2;`. Without the type, `value` would be an `i64` and
+`price * value` an error.
+
+##### NEW: tests/lsp/extract_part_of_a_sum_is_not_offered.jsonl
+
+A `didOpen` of a function that returns `price + cups + tip`, then a code action
+request with `cups + tip` selected.
+
+###### Expected Outcome
+
+No action to extract a variable.
+
+##### NEW: tests/lsp/extract_a_loop_condition.jsonl
+
+A `didOpen` of a function with `while (cups < 3)`, then a code action request
+with `cups < 3` selected.
+
+###### Expected Outcome
+
+`let value: bool = cups < 3;` before the loop, and `while (value)`.
+
+##### NEW: tests/lsp/extract_lines_that_sometimes_return_is_not_offered.jsonl
+
+A `didOpen` of a function that starts with `if (cups == 0) { return 0; }`, then a
+code action request with that `if` selected.
+
+###### Expected Outcome
+
+No action to extract a function.
+
+Also:
+
+- **Actions:** only the kinds asked for; no action that adds an error; an action
+  in a file that has another error.
+- **Extract a variable:** each row of the naming table in [Part 2]; a name taken
+  before the place and one taken after it; spaces at the ends of the selection; a
+  `match` arm, a branch and a function body without braces; no action on an
+  expression that is assigned to or has type `unit`.
+- **Extract a function:** each row of the table in [Part 3]; several returned
+  values; lines that always return; comments and a string that spans lines; each
+  selection that is not offered.
+- **Fill in:** a field from a variable, a private field, the arms of an enum, of
+  a tuple of enums and of a number.
 
 ## Questions
 
@@ -222,6 +349,97 @@ not; and `???` of the [Unimplemented Proposal], which is not built.
 
 An extracted function has nothing to guess from and is named `extracted`.
 
+### **Q:** What if extracting a variable changes when its code runs?
+
+<!-- [Q-when-code-runs]: #q-what-if-extracting-a-variable-changes-when-its-code-runs -->
+
+**Status:** Answered
+
+#### Answer
+
+2026-12-29: it is offered, and the writer decides whether it is right.
+
+A `let` runs once, at its line. The code it was taken from may run many times or
+not at all. This loop stops at 3:
+
+```kirby
+while (cups < 3) { cups = cups + 1; }
+```
+
+After extracting `cups < 3` it never stops, because `value` keeps its first
+answer:
+
+```kirby
+let value: bool = cups < 3;
+while (value) { cups = cups + 1; }
+```
+
+The right side of `&&`, `||` and `??` is the same. In
+`@list_len(cups) > 0 && cups[0] > 1`, extracting `cups[0] > 1` reads the first
+item before the length is checked. The file still compiles, so the check of
+[Part 1] does not find either.
+
+rust-analyzer does the same for `while` and `&&` ([extract_variable.rs][ra-variable]),
+which was checked by running it. gopls puts the variable before a `for` too, from
+reading [its source][gopls-extract].
+
+Not chosen: not offering it in these places; and moving a loop's condition into
+its body, which rewrites much more than was selected.
+
+### **Q:** Does an extracted variable get a written type?
+
+<!-- [Q-written-type]: #q-does-an-extracted-variable-get-a-written-type -->
+
+**Status:** Answered
+
+#### Answer
+
+2026-12-29: always. Leaving it out where it is not needed can come later.
+
+Kirby gives some expressions a type from where they are used. In `price * 2`,
+where `price` is an `f64`, the `2` is an `f64`. In `let value = 2;` it is an
+`i64`, and `price * value` is an error. `Option::None` and `[]` can't be given to
+a `let` without a type at all.
+
+rust-analyzer and gopls write no type for a variable.
+
+### **Q:** Which selections can be extracted into a variable?
+
+<!-- [Q-selection]: #q-which-selections-can-be-extracted-into-a-variable -->
+
+**Status:** Answered
+
+#### Answer
+
+2026-12-29: one whole expression, ignoring spaces at the ends, as gopls does.
+
+`price + cups + tip` is `(price + cups) + tip` to the parser. So `price + cups`
+can be extracted, and `cups + tip` can't. gopls gives the same answers, which was
+checked by running [`canExtractVariable`][gopls-extract] on this sum.
+
+Not chosen:
+
+- Widening the selection, as rust-analyzer does. It extracts the whole sum when
+  `cups + tip` is selected, and works from a cursor with nothing selected.
+- Taking any run of values joined by the same `+`, `*`, `&&` or `||`. This can be
+  added later without changing the rest.
+
+### **Q:** Can lines with a `return` be extracted into a function?
+
+<!-- [Q-return]: #q-can-lines-with-a-return-be-extracted-into-a-function -->
+
+**Status:** Answered
+
+#### Answer
+
+2026-12-29: only when the selection always returns. The call becomes
+`return extracted(cups);`. Lines that only sometimes return can come later.
+
+In the new function, `return` leaves that function and not the one it came from.
+For lines that only sometimes return, the new function has to say whether it did.
+rust-analyzer returns an `Option` ([extract_function.rs][ra-function]) and gopls
+an extra `bool`, and both test it after the call.
+
 ## Glossary
 
 These are both technical and non-technical terms used throughout the proposal.
@@ -237,17 +455,25 @@ These are both technical and non-technical terms used throughout the proposal.
 [Links]: #link-references
 [Glossary]: #glossary
 [Questions]: #questions
+[Problem Statement]: #problem-statement
 [Part 1]: #part-1-code-actions
 [Part 2]: #part-2-extract-a-variable
 [Part 3]: #part-3-extract-a-function
 [Part 4]: #part-4-fill-in-what-is-missing
 [Q-placeholder]: #q-what-is-written-for-a-value-that-cannot-be-guessed
 [Q-new-name]: #q-how-is-the-new-variable-or-function-named
+[Q-when-code-runs]: #q-what-if-extracting-a-variable-changes-when-its-code-runs
+[Q-written-type]: #q-does-an-extracted-variable-get-a-written-type
+[Q-selection]: #q-which-selections-can-be-extracted-into-a-variable
+[Q-return]: #q-can-lines-with-a-return-be-extracted-into-a-function
 
 <!-- Other languages -->
 
 [todo]: https://doc.rust-lang.org/std/macro.todo.html
 [gopls-fill]: https://go.googlesource.com/tools/+/74a6bbb3463be9c30a133a80d4e5bbdbd0b6ee2c%5E%21/
+[ra-variable]: https://github.com/rust-lang/rust-analyzer/blob/fbe7817207cf3e3163db4a1255bd5fad30cf91bd/crates/ide-assists/src/handlers/extract_variable.rs
+[ra-function]: https://github.com/rust-lang/rust-analyzer/blob/fbe7817207cf3e3163db4a1255bd5fad30cf91bd/crates/ide-assists/src/handlers/extract_function.rs
+[gopls-extract]: https://github.com/golang/tools/blob/2a74ffd7465898522ffb205c5a2b135fd9867bd7/gopls/internal/golang/extract.go
 [suggest-name]: https://rust-lang.github.io/rust-analyzer/src/ide_db/syntax_helpers/suggest_name.rs.html
 
 <!-- Related proposals -->
