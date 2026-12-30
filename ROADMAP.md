@@ -120,6 +120,7 @@ covered by a proposal yet. Settle it before T8.
 | Step | Proposal                                                          | Needs |
 | ---- | ----------------------------------------------------------------- | ----- |
 | T6   | [Linter]: the `var-never-reassigned` and `comma-after-rest` rules |       |
+| T6a  | [Linter]: the `unused-use` rule, [Formatter]: remove unused `use` lines | M3, T6, T8 |
 | T7   | [Formatter]: [Part 1: comments][fm-1], [Part 5: the check][fm-5]  |       |
 | T8   | [Formatter]: [Part 3: the style][fm-3] onwards                    | T7    |
 | T9   | [Debugger]                                                        |       |

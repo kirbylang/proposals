@@ -94,6 +94,8 @@ fun main(): unit {
   the file, line and the rule's name ([The command]).
 - Two rules to start: `var-never-reassigned` ([The first rule]) and
   `comma-after-rest` ([The second rule]).
+- A third rule once modules are built: `unused-use` ([The third rule]).
+- A level for each rule, set in `kirby.project.toml` ([Q-level]).
 - A way to turn a rule off ([Q-off]).
 
 The following is intentionally left out of scope for this proposal:
@@ -168,6 +170,29 @@ The finding reads `file.krb:1: A comma after '..' is not needed.
 [Rest Position Proposal]. Once the [Default In Place Proposal] is built, the rule
 also covers `Point { x: 1, .., }` and `Point { ..Default.default(), }`.
 
+### The third rule
+
+<!-- [The third rule]: #the-third-rule -->
+
+**`unused-use`.** Needs the [Modules Proposal]. A name from a `use` line that the
+file never uses is reported. Its level is `warn` unless the project sets another.
+
+```kirby
+use shop::cart;                      // reported: nothing starts with `cart::`
+use shop::money::{Money, format};    // reports `format` only
+
+fun main(): unit {
+    @println(Money.new(250).get_cents());
+}
+```
+
+The finding reads `file.krb:1: 'cart' is not used. [unused-use]`.
+
+One file is enough to know. Every path in code starts with a name from a `use` line
+or one the file declares, and a trait's methods need no `use` of the trait. A local
+that hides the name is not a use of it. This holds only if removing the line can't
+also drop an `impl` ([Modules: Q-loaded][Q-loaded]).
+
 ### Implementation Plan
 
 #### Part 1: A pass that finds assignments
@@ -212,6 +237,7 @@ None. The compiler and the language do not change. `krb lint` is a new command.
   second rule reports.
 - [Default In Place Proposal] and [Rest Position Proposal] — their forms of `..`
   are covered by the second rule.
+- [Modules Proposal] — the third rule needs `use` lines.
 - [Mut Proposal] — a `mut` argument can change the value behind a name but does
   not give the name a new value, so it does not count as an assignment.
 - [Language Server Proposal] — its diagnostics could show findings in the
@@ -224,6 +250,31 @@ Parts 3 and 4 list the tests. They are `krb lint` snapshots under `tests/lint/`.
 
 ## Questions
 
+### **Q-level:** Can a project choose how serious a rule is?
+
+<!-- [Q-level]: #q-level-can-a-project-choose-how-serious-a-rule-is -->
+
+**Status:** Partly answered
+
+#### Answer
+
+2026-12-30: `unused-use` can be configured, and is a warning by default.
+
+Proposed for the rest:
+
+- The same three levels for every rule, with `warn` as the default:
+
+  ```toml
+  [lint]
+  unused-use = "warn"
+  ```
+
+- The names `off`, `warn` and `error`, as in ESLint. Rust's lints use `allow`, `warn`
+  and `deny`.
+- `krb lint` exits `1` only for a finding of an `error` rule. [The command] says it
+  does for any finding, which was written before there were levels. A project that
+  wants its checks to fail sets the rule to `error`.
+
 ### **Q-off:** How is a rule turned off?
 
 <!-- [Q-off]: #q-off-how-is-a-rule-turned-off -->
@@ -232,7 +283,8 @@ Parts 3 and 4 list the tests. They are `krb lint` snapshots under `tests/lint/`.
 
 - **(a) A comment on the line before:** `// lint-allow: var-never-reassigned`.
   Needs the scanner to keep comments, which the [Formatter Proposal] adds.
-- **(b) A list in `kirby.project.toml`.** Applies to the whole project.
+- **(b) A list in `kirby.project.toml`.** Applies to the whole project. The levels
+  of [Q-level] give this.
 - **(c) Both.**
 
 ### **Q-patterns:** What happens when only some names in a `var` pattern change?
@@ -296,6 +348,7 @@ These are both technical and non-technical terms used throughout the proposal.
 [The command]: #the-command
 [The first rule]: #the-first-rule
 [The second rule]: #the-second-rule
+[The third rule]: #the-third-rule
 
 <!-- Questions -->
 
@@ -306,8 +359,12 @@ These are both technical and non-technical terms used throughout the proposal.
 [Q-names]: #q-names-should-a-rule-check-names
 [Q-editor-lint]: #q-editor-lint-do-findings-show-in-the-editor
 
+[Q-level]: #q-level-can-a-project-choose-how-serious-a-rule-is
+[Q-loaded]: ../modules/PROPOSAL.md#q-are-files-that-no-use-line-leads-to-loaded
+
 <!-- Proposals -->
 
+[Modules Proposal]: ../modules/PROPOSAL.md
 [Formatter Proposal]: ../formatter/PROPOSAL.md
 [Never Type Proposal]: ../never-type/PROPOSAL.md
 [Style Guide Proposal]: ../style-guide/PROPOSAL.md

@@ -160,7 +160,8 @@ The following is intentionally left out of scope for this proposal:
   struct literal fields) are broken over lines when too long. A long `a + b +
 c` or method chain stays on one line ([Q-long-lines]).
 - **Sorting or moving code.** Nothing is reordered, added or removed, apart
-  from spaces, line breaks and extra blank lines. Parentheses are never added
+  from spaces, line breaks, extra blank lines and `use` lines that are not used
+  ([Unused use lines]). Parentheses are never added
   or removed, even when they are not needed.
 - **Formatting part of a file.** An editor's "format selection" formats the
   whole file. `textDocument/rangeFormatting` can come later.
@@ -323,6 +324,34 @@ compile together).
 
 The tests also check that formatting is **stable**: formatting the output a
 second time changes nothing ([Part 8]). That is not checked on every run.
+
+#### Unused `use` lines
+
+<!-- [Unused use lines]: #unused-use-lines -->
+
+Built once the [Modules Proposal] is. `krb format` removes a name from a `use` line
+when the file never uses it, and the whole line when no name is left:
+
+```diff
+-use shop::cart;
+-use shop::money::{Money, format};
++use shop::money::Money;
+```
+
+- It uses the same function as the linter's `unused-use` rule ([Linter Proposal]),
+  which needs only the one file.
+- **The check changes.** This is the one edit that changes the tree. The formatter
+  removes the names from the tree it parsed first, and [Part 5] compares the output
+  with that.
+- **A comment on or above a removed line is kept,** so the comment check does not
+  change.
+- `krb format --check` lists a file with such a line.
+- It is safe only if removing the line can't also drop an `impl`
+  ([Modules: Q-loaded][Q-loaded]).
+
+`gofmt` leaves unused imports alone (run with Go 1.27.5). `goimports`, a separate Go
+tool, removes them. In an editor that formats on save, a `use` line written before
+the code that needs it is removed on the first save.
 
 #### Part 6: The command
 
@@ -549,6 +578,8 @@ Tests: `tests/format/number_suffix_lower.krb`, `number_suffix_upper.krb` and
 - [Embedded Library Proposal] — its Part 4 sends compile errors through a
   hook. `krb format` reports parse errors the same way `krb compile` does, so it
   follows whatever that proposal changes.
+- [Modules Proposal] — adds `use` lines and `pub` in front of declarations. Unused
+  `use` lines are removed ([Unused use lines]).
 - [Mut Proposal] — `mut` is a keyword that is printed with one space after it, in a type, before an argument and before `self`.
 
 ### Testing Plan
@@ -976,6 +1007,8 @@ These are both technical and non-technical terms used throughout the proposal.
 [Part 8]: #part-8-testing
 [Part 9]: #part-9-suggested-order
 [Part 10]: #part-10-settings
+[Unused use lines]: #unused-use-lines
+[Q-loaded]: ../modules/PROPOSAL.md#q-are-files-that-no-use-line-leads-to-loaded
 
 <!-- Questions -->
 
@@ -1007,6 +1040,7 @@ These are both technical and non-technical terms used throughout the proposal.
 [Rest Binding Proposal]: ../rest-binding/PROPOSAL.md
 [Rest Position Proposal]: ../rest-position/PROPOSAL.md
 [Mut Proposal]: ../mut/PROPOSAL.md
+[Modules Proposal]: ../modules/PROPOSAL.md
 [Style Guide Proposal]: ../style-guide/PROPOSAL.md
 [Trailing Commas Proposal]: ../trailing-commas/PROPOSAL.md
 [Linter Proposal]: ../linter/PROPOSAL.md

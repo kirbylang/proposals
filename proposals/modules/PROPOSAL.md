@@ -307,7 +307,7 @@ use shop::money::{format as show};   // show
 - A trait's methods can be called without a `use` of the trait, as today.
 
 `krb` starts from the file it is given and loads what its `use` lines name, then
-what those files name. Other files in `src` are not read, so a mistake in a file that
+what those files name ([Q-loaded] may change this). Other files in `src` are not read, so a mistake in a file that
 nothing uses is not reported. `krb check` reads them all.
 
 | Command                                           | Reads                                    |
@@ -450,6 +450,8 @@ interfaces of what it uses.
   Renaming a file also changes `use` lines.
 - [Completion Extras Proposal]: a suggestion from a file that is not loaded can
   add the `use` line.
+- [Linter Proposal]: reports a `use` that is not used.
+- [Formatter Proposal]: removes it.
 - [Scripts Proposal]: a script can't be a module.
 - [Embedded Library Proposal]: whether a host function can belong to a module is
   [Q-host-names]. Its file format is the start of [Q-interface].
@@ -677,7 +679,8 @@ A project called `logger` wants `use logger::Logger;`, not
 
 #### Answer
 
-2026-12-30: (a). The path `std::date::Date` is fine for now, and may change.
+2026-12-30: (a). `Date` moves to `std::date`. It was put in the standard library to
+try structs out, and nothing in the language depends on it.
 
 ### **Q:** Which other forms does `use` have?
 
@@ -702,12 +705,52 @@ Still open: `pub use`. It is proposed for later, with the [Dependencies Proposal
 
 <!-- [Q-unused-use]: #q-what-happens-to-a-use-that-is-not-used -->
 
-**Status:** Open. Can wait.
+**Status:** Answered
 
-- **(a) A rule of the [Linter Proposal]** (proposed). Kirby has no warnings, only
-  errors.
+- **(a) A rule of the [Linter Proposal].** The compiler has no warnings, only errors.
 - **(b) An error,** as in Go. Files stay tidy, but commenting out one line can stop
   a program.
+
+#### Answer
+
+2026-12-30: (a). The rule can be configured, and is a warning by default. The
+[Formatter Proposal] removes the line. The compiler says nothing.
+
+### **Q:** Are files that no `use` line leads to loaded?
+
+<!-- [Q-loaded]: #q-are-files-that-no-use-line-leads-to-loaded -->
+
+**Status:** Open. Settle before [Part 3] is built.
+
+[Part 3] loads only what `use` lines lead to. That can lose an `impl`.
+[Q-coherence] allows one in a third file, which declares neither the trait nor the
+type:
+
+```kirby
+// src/report.krb
+use shop::shapes::Area;
+use shop::tile::Tile;
+
+impl Area for Tile { fun area(self): f64 = self.side * self.side; }
+```
+
+A program that uses only `shapes` and `tile` never loads `report`, and
+`tile.area()` is the error `Tile has no field or method 'area'`. Adding
+`use shop::report;` fixes it, but nothing in the file names `report`, so the linter
+would report the line and the formatter would remove it, which breaks the program.
+Today's `libs` behave this way when the file with the `impl` is left out (run).
+
+- **(a) Load all of a project's `src`** (proposed), once a `use` line names the
+  project. Every `impl` is then always there, and removing an unused `use` can never
+  change a program. Gleam compiles every file in `src`, Go every file of a package.
+  In Rust the same program works, because the `impl` is part of the crate (run with
+  rustc 1.100.1). The cost: a mistake in any file of `src` stops `krb run`.
+- **(b) Load only what is used, and allow an `impl` only in the file of its trait or
+  its type.** Whoever has both has the `impl` too. Stricter than the rule chosen in
+  [Q-coherence].
+- **(c) Load only what is used, and never call such a `use` unused.** The linter and
+  the formatter then have to read the other file to know, and forgetting the line
+  gives an error that does not name the cause.
 
 ### **Q:** Can a name be shared inside a project but hidden from others?
 
@@ -841,6 +884,7 @@ These are both technical and non technical terms used throughout the proposal.
 [Macros Proposal]: ../macros/PROPOSAL.md
 [Scripts Proposal]: ../scripts/PROPOSAL.md
 [Linter Proposal]: ../linter/PROPOSAL.md
+[Formatter Proposal]: ../formatter/PROPOSAL.md
 [Prefixed Native Functions Proposal]: ../prefixed-native-functions/PROPOSAL.md
 
 [Debugger Proposal]: ../debugger/PROPOSAL.md
@@ -880,5 +924,6 @@ These are both technical and non technical terms used throughout the proposal.
 [Q-root-file]: #q-which-file-is-the-projects-own-module
 [Q-prelude]: #q-which-names-need-no-use-line
 [Q-unused-use]: #q-what-happens-to-a-use-that-is-not-used
+[Q-loaded]: #q-are-files-that-no-use-line-leads-to-loaded
 [Q-use-forms]: #q-which-other-forms-does-use-have
 [Q-pub-project]: #q-can-a-name-be-shared-inside-a-project-but-hidden-from-others
