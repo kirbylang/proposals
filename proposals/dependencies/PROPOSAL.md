@@ -94,7 +94,8 @@ The first part of a `use` path is then always a project's real name.
 - **Only `pub` names are visible,** as between any two modules.
 - **A dependency's `bin` and `examples` are not used.** Only its `src` is.
 - **Projects can't depend on each other in a circle.** Rust has the same rule: a
-  cycle between two crates is `error: cyclic package dependency` (run with cargo).
+  cycle between two crates is `error: cyclic package dependency` (run with cargo). The
+  error shows the whole chain, as Go and Cargo do.
   Modules inside one project can use each other ([Modules: Q-cycles][Q-cycles]).
 - **The orphan rule keeps impls from clashing.** Two dependencies can never
   implement the same trait for the same type ([Modules: Q-coherence][Q-coherence]).

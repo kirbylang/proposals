@@ -1516,7 +1516,9 @@ so the answer here affects both.
 infinitely many specializations of itself?
 **Options:** (a) bound the specialization depth and error when exceeded
 (simple, safe first version, Part 5.4); (b) a more complete detection of
-genuinely unbounded instantiation.
+genuinely unbounded instantiation. Go does (b) while checking types: it draws a graph
+of which type parameters are filled from which others, and reports a cycle in which a
+type grows (`mono.go` in its `types2`).
 **Why open:** (a) is easy and prevents a hang but can reject some legitimate
 deep-but-finite cases; (b) is more precise and more work.
 

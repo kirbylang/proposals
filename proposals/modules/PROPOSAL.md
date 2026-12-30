@@ -148,13 +148,46 @@ fun main(): unit {
 }
 ```
 
+### How others build it
+
+Read in the compilers' own source: Go `7e6bb52` (`types2`), Gleam `b4591ec`
+(`compiler-core`) and Rust `b0e6c14` (`rustc_resolve`).
+
+| | Go | Gleam | Rust | Here |
+| --- | --- | --- | --- | --- |
+| What is checked as one group | a package, all its files | one module | a crate, all its modules | a project, the modules that are used |
+| A module in memory | `Package` with a `Scope` | `ModuleInterface`, with tables of types and values | `ModuleData`, with a table of names | `Module`, with a table of names |
+| What a name refers to | an `Object`, which holds its `Package` | the pair of module and name | a `Decl`, which holds its `parent_module` | a `Decl`, which holds its `Module` |
+| An imported name | an entry in the file's scope | an entry in the module's own tables | an entry in the module's own table, marked as an import | as in Rust |
+| Where names are looked up | while checking types | while checking types | in a pass before types | in a pass before types |
+| Visibility | a capital letter | `Publicity`: `Public`, `Private`, `Internal` | `Visibility`: `Public`, `Restricted(module)` | `Visibility`: public, private |
+| Names that need no import | `Universe`, the outermost scope | the module `gleam` | a prelude module, looked up after the file's own names | as in Rust |
+| Two modules that use each other | error, with the chain of imports | error, with the chain | allowed inside a crate | as in Rust |
+| A public function with a private type | not looked into | error (`PrivateTypeLeak`) | warning | error |
+| An import that is not used | error | warning | warning | [Q-unused-use] |
+
+What this proposal takes from them:
+
+- **A name is never rewritten.** All three keep the name as it was written, and
+  record what it refers to. Kirby's prefixes do the opposite: `renameTo`
+  (`src/namespaces.c`) replaces the text `Logger` with `logger::Logger`, and
+  `Token.addedLength` then has to undo that for error positions. [Part 1] replaces
+  it.
+- **Names in a separate pass,** as in Rust. Kirby has that pass already
+  (`namespacesApply`).
+- **Declarations first, bodies last.** Go collects the declarations of every file
+  of a package, then types, then function bodies. `typchkCheckUnit` has the same
+  order for one file.
+- **One pass over the `use` lines is enough.** Rust repeats its pass until nothing
+  changes. Without `*`, macros that make declarations, and `pub use`, one pass finds
+  everything. `pub use` would need a second look here.
+
 ### Rules monomorphization needs
 
 These hold from the first stage, so that nothing has to be redone:
 
-- **A name is resolved in the file that wrote it,** to its full name, before any
-  copy of the code is made. `namespacesApply` (`src/namespaces.c`) works this way
-  today.
+- **A name is resolved in the file that wrote it,** to its declaration, before any
+  copy of the code is made. A copy keeps the same declarations.
 - **`pub` is checked in the file that wrote the code.** A copy of a generic
   function made for another file can still call its own file's private helpers.
 - **A type implements a trait at most once in a program** ([Q-coherence]), so
@@ -169,8 +202,43 @@ These hold from the first stage, so that nothing has to be redone:
 
 <!-- [Part 1]: #part-1-module-names -->
 
+In the compiler, a module and a declaration are two records:
+
+```c
+typedef enum { VISIBILITY_PRIVATE, VISIBILITY_PUBLIC } Visibility;
+
+// A top-level declaration
+typedef struct {
+  struct Module *module; // the file that declares it
+  Token name;            // as it is written
+  Visibility visibility;
+  Span span;
+} Decl;
+
+// A name in a module: its own declaration, or one from a `use` line
+typedef struct {
+  Decl *decl;
+  UseNode *use; // NULL for the module's own
+  bool used;
+} ModuleName;
+
+typedef struct Module {
+  const char *path;  // "shop::money"
+  int fileId;
+  ModuleName *names; // looked up by name
+  int nameCount;
+} Module;
+```
+
+The pass over names sets the `Decl` on each place that uses a top-level name. A name
+is looked up among the locals, then the module's names, then the prelude. The type
+checker and the compiler read the `Decl` and not the text. The full name,
+`shop::money::format`, is only put together for the program that runs, which finds
+globals by name, and for error messages.
+
 `kirby.project.toml` gets a `name`. It is the first part of every module's name in
-the project.
+the project. The folder with this file is what Gleam and Rust call a package, and Go
+a module.
 
 | File                      | Module                      |
 | ------------------------- | --------------------------- |
@@ -185,7 +253,7 @@ the project.
   file of its own.
 - There is no `mod` line, as Rust has. A file is a module because of where it is,
   as in Gleam.
-- Each folder and file name has to be `snake_case`, and can't be a reserved word.
+- Each folder and file name has to match `[a-z][a-z0-9_]*`, as in Gleam, and can't be a reserved word.
   Any other name is an error where a `use` line names it.
 - `std` can't be a project's name.
 - A project with a `src` folder and no `name` is an error when something in it is
@@ -240,14 +308,18 @@ use shop::money::{format as show};   // show
 
 `krb` starts from the file it is given and loads what its `use` lines name, then
 what those files name. Other files in `src` are not read, so a mistake in a file that
-nothing uses is not reported.
+nothing uses is not reported. `krb check` reads them all.
 
 | Command                                           | Reads                                    |
 | ------------------------------------------------- | ---------------------------------------- |
 | `run`, `example`, `compile`, `build`, `types`     | the file and every module it leads to    |
 | the language server                               | the same, for each open file             |
+| `check`                                           | every file in `src`, `bin` and `examples` |
 | `exec`, `repl`                                    | `std` only                               |
 | `lex`, `parse`                                    | the one file. No names are looked up     |
+
+`krb check` is new. It reports every mistake in the project and runs nothing. Gleam
+and Cargo have a command of that name.
 
 All loaded files of a project are parsed first, then their declarations are
 registered, then their bodies are checked. The order files are found in does not
@@ -306,7 +378,8 @@ starting point:
 `Option`, `Result` and every trait above need no `use` line ([Q-prelude]). The rest
 do, such as `use std::date::Date;`. A program may declare any of those
 names itself, and its own then wins in that file. The other files still see the
-standard one.
+standard one. As in Rust, they are the names of one module, `std::prelude`, that is
+looked in last.
 
 Native functions stay global and keep their `@` ([Prefixed Native Functions
 Proposal]).
@@ -426,6 +499,7 @@ Prints `$250` and `$100`.
 | `project_of_the_file_wins_over_the_current_one` | The file's own project is used                         |
 | `project_without_a_name_error`                 | Says to add `name`                                      |
 | `libs_is_removed_error`                        | Says what to do instead                                 |
+| `check_finds_a_mistake_in_an_unused_file`      | `krb check` reports it, `krb run` does not              |
 | `build_a_program_with_modules`                 | The built program runs without the sources              |
 
 ## Questions
@@ -624,6 +698,17 @@ A project called `logger` wants `use logger::Logger;`, not
 
 Still open: `pub use`. It is proposed for later, with the [Dependencies Proposal].
 
+### **Q:** What happens to a `use` that is not used?
+
+<!-- [Q-unused-use]: #q-what-happens-to-a-use-that-is-not-used -->
+
+**Status:** Open. Can wait.
+
+- **(a) A rule of the [Linter Proposal]** (proposed). Kirby has no warnings, only
+  errors.
+- **(b) An error,** as in Go. Files stay tidy, but commenting out one line can stop
+  a program.
+
 ### **Q:** Can a name be shared inside a project but hidden from others?
 
 <!-- [Q-pub-project]: #q-can-a-name-be-shared-inside-a-project-but-hidden-from-others -->
@@ -715,6 +800,8 @@ These are both technical and non technical terms used throughout the proposal.
 - **Module**: One `.krb` file under a project's `src` folder, and the names it
   declares.
 - **Project**: A folder with a `kirby.project.toml`. What Rust calls a crate.
+- **Prelude**: The names every file has without a `use` line.
+- **Visibility**: Whether a declaration can be used from other files.
 - **Full name**: A name with its project and module in front, such as
   `shop::cart::Cart`.
 - **Module Interface**: What a compiled module says about itself: its public
@@ -753,6 +840,7 @@ These are both technical and non technical terms used throughout the proposal.
 [From and Into Proposal]: ../from-into/PROPOSAL.md
 [Macros Proposal]: ../macros/PROPOSAL.md
 [Scripts Proposal]: ../scripts/PROPOSAL.md
+[Linter Proposal]: ../linter/PROPOSAL.md
 [Prefixed Native Functions Proposal]: ../prefixed-native-functions/PROPOSAL.md
 
 [Debugger Proposal]: ../debugger/PROPOSAL.md
@@ -791,5 +879,6 @@ These are both technical and non technical terms used throughout the proposal.
 [Q-cycles]: #q-may-two-modules-use-each-other
 [Q-root-file]: #q-which-file-is-the-projects-own-module
 [Q-prelude]: #q-which-names-need-no-use-line
+[Q-unused-use]: #q-what-happens-to-a-use-that-is-not-used
 [Q-use-forms]: #q-which-other-forms-does-use-have
 [Q-pub-project]: #q-can-a-name-be-shared-inside-a-project-but-hidden-from-others
