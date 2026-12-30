@@ -31,6 +31,7 @@ Grouped by category. See the [roadmap](/ROADMAP.md) for what each category means
 
 ### Epics
 
+- [dependencies](/proposals/dependencies/PROPOSAL.md)
 - [generic-types](/proposals/generic-types/PROPOSAL.md)
 - [macros](/proposals/macros/PROPOSAL.md)
 - [modules](/proposals/modules/PROPOSAL.md)

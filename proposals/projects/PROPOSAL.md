@@ -7,7 +7,7 @@ from_commit: b56a2a9
 
 # Proposal: Projects
 
-This proposal adds a project structure & [conventions], a project manager CLI. Out of scope: dependency management, and requiring a main function to make Kirby files runnable/executable, which is the [Top-Level Declarations Proposal].
+This proposal adds a project structure & [conventions], a project manager CLI. Out of scope: dependency management, which is the [Dependencies Proposal], and requiring a main function to make Kirby files runnable/executable, which is the [Top-Level Declarations Proposal].
 
 ---
 
@@ -62,7 +62,10 @@ Checked at `a097505`, except the search for the project file, which is newer:
 ## Conventions
 
 - Root project folder [kirby.toml]
-- Source folder: `src/**/*.krb`
+- `name`: the first part of every module's name in the project ([Modules])
+- Source folder: `src/**/*.krb`. Each file is a module, and the folders under `src` are part of its name: `src/cart/discount.krb` is `shop::cart::discount`
+- `[dependencies]`: other projects ([Dependencies Proposal])
+- `libs` is removed once modules replace it
 
 ## Questions
 
@@ -90,8 +93,8 @@ proposal does not give yet:
   root. What path is recorded then?
 - **What the path looks like.** Does it include the source folder
   (`src/main.krb` or `main.krb`)? Is it written with `/` on every system?
-- **Files or names.** Whether a module is a file or a name is [Q-naming] in the
-  [Modules] proposal, and decides how much the path matters.
+- **Files or names.** Answered in [Q-naming] of the [Modules] proposal: a module
+  is a file, and its name comes from its path under `src`.
 - **Editors.** The [Language Server Proposal] and `krb` find the root of a file
   the same way. They differ only for a file with no project above it: `krb` then
   looks from the current folder, and the server uses the editor's workspace
@@ -134,6 +137,7 @@ These are both technical and non technical terms used throughout the proposal.
 [Tooling Data Proposal]: ../tooling-support-data/PROPOSAL.md
 [Top-Level Declarations Proposal]: ../top-level-declarations/PROPOSAL.md
 [Language Server Proposal]: ../language-server/PROPOSAL.md
+[Dependencies Proposal]: ../dependencies/PROPOSAL.md
 [Formatter Proposal]: ../formatter/PROPOSAL.md
 
 <!-- Other proposals' questions -->

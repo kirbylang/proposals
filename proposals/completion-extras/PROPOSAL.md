@@ -70,7 +70,7 @@ What this proposal covers:
 
 The following is not covered here, and is not proposed yet:
 
-- **Suggesting from outside the project.** Kirby has no packages.
+- **Suggesting from outside the project.** Waits for the [Dependencies Proposal].
 - **Learning an order from what the writer picks.**
 
 ### Implementation Plan
@@ -100,12 +100,11 @@ its signature.
 
 **Solves:** not knowing a file has what you need.
 
-**Waits for the [Modules Proposal]** ([Q-unloaded]), which will likely change
-how files are loaded. Until then such names are not suggested. What follows is
-the idea to start from.
+**Waits for the [Modules Proposal]** to be built ([Q-unloaded]). It removes `libs`,
+and a file is loaded when a `use` line names it.
 
-Public names of project files that are not in `libs` are offered after all
-others. Picking one would write the name and make the file loaded.
+`pub` names of the project's modules that the file does not use are offered after
+all others. Picking one writes the name and adds the `use` line.
 
 ## Impacts
 
@@ -177,3 +176,4 @@ These are both technical and non-technical terms used throughout the proposal.
 [Refactorings Proposal]: ../refactorings/PROPOSAL.md
 [Projects Proposal]: ../projects/PROPOSAL.md
 [Modules Proposal]: ../modules/PROPOSAL.md
+[Dependencies Proposal]: ../dependencies/PROPOSAL.md

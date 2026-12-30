@@ -1173,7 +1173,7 @@ fits. The open part is what happens on a clash and when modules exist.
 - **(b) A sub-namespace,** such as `@game.spawn`. It needs a rule for `.` in a
   native's name, which looks like property access.
 - **(c) A host module** once the [Modules Proposal] has namespaces:
-  `engine.spawn(...)`. It fits how `std.len` was imagined in the [Prefixed
+  `engine::spawn(...)`. It fits how `std.len` was imagined in the [Prefixed
   Native Functions Proposal]'s own question, and it needs modules first.
 
 ### **Q:** How are host function types written?

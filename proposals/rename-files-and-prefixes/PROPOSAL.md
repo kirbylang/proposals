@@ -84,6 +84,10 @@ The following is not covered here, and is not proposed yet:
 until modules decide how names are written. Until then a prefix is changed by
 hand. What follows is the plan if prefixes stay.
 
+**Expected to be dropped.** The [Modules Proposal] removes `libs` and its prefixes.
+A module is then named by its file, so renaming the file ([Part 2]) is how the name
+is changed.
+
 Rename on the `pricing` of `pricing::total` should change every use of the prefix
 in the files the project names, and the entry in `libs`. The rules of the
 [Code Navigation Proposal] apply: refused while a file has an error, and refused
@@ -98,6 +102,10 @@ when the result would not check or would change what a name means.
 When the editor renames a file or folder (`workspace/willRenameFiles`), the
 server should answer with an edit of `kirby.project.toml` for each path that
 named it. Kirby has no import lines, so no `.krb` file changes.
+
+Once modules are built, a file under `src` is not named in the project file. Renaming
+it changes its module's name instead, so the edit is to the `use` lines that name
+it, and to a path such as `cart::total` when the last part changes.
 
 Both parts must change the toml file without losing its comments or layout: only
 the text of the changed value is replaced.

@@ -232,7 +232,7 @@ After this:
 
 ### Related Proposals
 
-- [Generic Types Proposal] — Part 4 here needs Part 5, monomorphization. The orphan rule in 6.4 has to allow `impl From[Meters] for f64` in the module that declares `Meters` ([Q-primitive-impls]).
+- [Generic Types Proposal] — Part 4 here needs Part 5, monomorphization. The orphan rule in 6.4 allows `impl From[Meters] for f64` in the project that declares `Meters` ([Q-primitive-impls]).
 - [Generic Traits Proposal] — Closed. Built several impls of a generic trait. Static methods were left as one impl, and Part 1 here changes that.
 - [Repeated Trait Impls Proposal] — needed by Part 4, so that a number or a list can have several `Into`s. Its impls need Part 1 here too, for static methods.
 - [Primitive Impls Proposal] — Closed. Lets only the standard library implement its traits for primitives. Part 2 here relaxes that for `From` and `Into`.

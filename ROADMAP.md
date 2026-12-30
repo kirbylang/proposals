@@ -10,13 +10,15 @@ This is a high level view of the proposals and how they relate to each other.
 | 1     | [Tooling Data]: [Part 1: the span][td-1], [Part 2: a span on every node][td-2]             |                                                                   | Done        | [PR #291], [PR #295]                                                                                                 |
 | 1     | [Tooling Data]: [Part 4: instruction origins][td-4] to [Part 7: what reaches the VM][td-7] |                                                                   | Done        | [PR #292], [PR #293], [PR #294], [PR #296], [PR #297], [PR #298]. Source names, lines, columns, local variable names |
 | 1     | [Generic Types]: [Part 3: type parameters][gt-3]                                           |                                                                   | Done        | [PR #169], [PR #170]                                                                                                 |
-| 1     | [Projects]                                                                                 |                                                                   | Ready       | Design with modules ([module naming][Q-naming]). Multi-file projects wait for modules                                |
+| 1     | [Projects]                                                                                 |                                                                   | Ready       | Built with source modules, which add `name` ([module naming][Q-naming])                                |
 | 2     | [Generic Types]: [Part 4: trait bounds][gt-4]                                              | generic-types: type parameters                                    | Done        | [PR #176]                                                                                                            |
 | 2     | [Macros], with [spans that survive generation][mc-8]                                       | tooling-data: spans                                               | Ready       | Macros need origins on spans. Builds on the comptime values of top-level-declarations ([Q-comptime])                 |
 | 2     | [Type Info]                                                                                | tooling-data: spans                                               | Done        | [PR #310], [PR #312], [PR #314], [PR #319]. Keeping going past a parse error moved to [Error Recovery]                                                                                                                                                                |
 | 3     | [Generic Types]: [4.7: a primitive fills a bound][gt-4.7]                                  | generic-types: trait bounds; primitive-impls                      | Done        | [PR #262]. A number, string, bool, unit, list or array with an impl fills a bound. Generic code finds the method by name when it runs. [PR #265] gives lists and arrays `Display`, `Eq` and `Ord` |
 | 3     | [Generic Types]: [Part 5: monomorphization][gt-5]                                          | generic-types: type parameters, trait bounds; tooling-data: spans | Ready       | Each specialized copy keeps its source spans. Calls on primitives in generic code become direct ([4.7][gt-4.7])      |
-| 4     | [Modules]                                                                                  | generic-types: monomorphization; top-level-declarations           | Not started | Must ship generic bodies ([body form][Q-bodyform])                                                                   |
+| 2     | [Modules]: [source modules][mo-1]                                                          | top-level-declarations                                            | Ready       | `use`, `pub` and `std` modules. Replaces `libs`. Does not need monomorphization                                      |
+| 3     | [Dependencies]                                                                             | modules: source modules                                           | Not started | Using another project, from a folder or git                                                                          |
+| 4     | [Modules]: [compiled modules][mo-8]                                                        | generic-types: monomorphization; modules: source modules          | Not started | Must ship generic bodies ([body form][Q-bodyform])                                                                   |
 
 ## Features
 
@@ -122,8 +124,10 @@ covered by a proposal yet. Settle it before T8.
 | T8   | [Formatter]: [Part 3: the style][fm-3] onwards                    | T7    |
 | T9   | [Debugger]                                                        |       |
 
-**Modules.** Modules need monomorphization because they must ship generic
-bodies ([body form][Q-bodyform]). Collection Methods do not wait for it. The
+**Modules.** Modules compiled from source need nothing that is not built. Modules
+shipped without their source need monomorphization, because they must ship generic
+bodies ([body form][Q-bodyform]). [Dependencies] are compiled from source, so they
+do not wait for it either. Collection Methods do not wait for it. The
 standard library writes list and array methods in Kirby and the VM finds them by
 name at run time ([4.7][gt-4.7], [PR #265], [Q-generics-order]).
 Monomorphization will make those calls direct.
@@ -132,7 +136,9 @@ Monomorphization will make those calls direct.
 | ---- | ------------------------------------------------- | ------------------------------------------------------------- |
 | M1   | [Generic Types]: [Part 5: monomorphization][gt-5] |                                                               |
 | M2   | [Collection Methods]                              | L7 if methods go through `Iterator`                          |
-| M3   | [Modules], with [Projects]                        | M1                                                            |
+| M3   | [Modules]: [source modules][mo-1], with [Projects] |                                                               |
+| M4   | [Dependencies]                                    | M3                                                            |
+| M5   | [Modules]: [compiled modules][mo-8]               | M1, M3                                                        |
 
 Not in a track, and can be built any time their needs are done:
 [Tuple Structs], [Rest Binding], [Rest Position], [List Literals],
@@ -183,6 +189,7 @@ The dispatch question for tuples and tuple structs
 | Proposal                 | Category | Status      |
 | ------------------------ | -------- | ----------- |
 | [Generic Types]          | epic     | Partial     |
+| [Dependencies]           | epic     | Not started |
 | [Macros]                 | epic     | Not started |
 | [Modules]                | epic     | Not started |
 | [Projects]               | epic     | Not started |
@@ -258,7 +265,9 @@ The dispatch question for tuples and tuple structs
 ## Critical paths
 
 - **Epics:** generic-types: type parameters → trait bounds → monomorphization
-  → modules. Four stages.
+  → compiled modules. Four stages.
+- **Modules:** top-level-declarations (built) → source modules → dependencies. It
+  does not wait on monomorphization.
 - **Standard library methods:** primitive-impls (built) and monomorphization
   (M1) → collection-methods. A generic method that calls `to_string` on an
   item works for numbers and strings ([4.7][gt-4.7]) by a run-time lookup, and
@@ -393,6 +402,9 @@ proposal, and generic types doesn't reopen.
 [Where Clauses]: ./proposals/where-clauses/PROPOSAL.md
 [Q-map-where]: ./proposals/map/PROPOSAL.md#q-is-the-map-a-runtime-object-in-c-or-a-struct-in-the-standard-library
 [Modules]: ./proposals/modules/PROPOSAL.md
+[Dependencies]: ./proposals/dependencies/PROPOSAL.md
+[mo-1]: ./proposals/modules/PROPOSAL.md#part-1-module-names
+[mo-8]: ./proposals/modules/PROPOSAL.md#part-8-compiled-modules
 [Pattern Matching]: ./proposals/pattern-matching/PROPOSAL.md
 [Match Guards]: ./proposals/match-guards/PROPOSAL.md
 [Never Type]: ./proposals/never-type/PROPOSAL.md

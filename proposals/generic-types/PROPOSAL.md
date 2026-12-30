@@ -402,8 +402,8 @@ named.
    later compilation instantiate this module's generics with new types, with
    no access to the original source. (Part 6.)
 5. **A coherence rule governs impls across modules.** A trait may be
-   implemented for a type only in the module that defines the trait or the
-   module that defines the type. This is Rust's "orphan rule." (Part 6.4.)
+   implemented for a type only in the project that defines the trait or the
+   project that defines the type. This is Rust's "orphan rule." (Part 6.4.)
 6. **Macros are ordinary Kirby code that runs at compile time** and transforms
    syntax. They are a separate system from generics. Hygiene is automatic and
    composes correctly through nested macros. Macro expansion is its own pass,
@@ -1114,6 +1114,11 @@ A module is a unit of Kirby code that can be compiled on its own and used by
 other code that may not have its source. This part describes what a module must
 carry and the rules that make cross-module generics and impls well-defined.
 
+The [Modules Proposal] is the current design, and wins where the two differ. It
+builds modules in two stages. Modules compiled from source come first and do not
+need Part 5. This part is about the second stage, modules shipped without their
+source.
+
 ### 6.1 The problem modules introduce
 
 Today the checker always has the whole program's source at once
@@ -1160,9 +1165,9 @@ designing to be complete and stable, not minimal.
 A module needs a boundary between what it exposes and what is internal. Kirby
 already has a `pub` marker on struct fields and methods (`src/parser.c`).
 Extending that idea, a module's interface contains exactly its `pub` items and
-the types they mention. The exact surface (whether whole structs, functions,
-and traits also carry `pub`, and defaults) is a detail to settle during
-implementation; the principle is that the interface is the public surface and
+the types they mention. Whole structs, functions, enums, traits and other
+top-level declarations also carry `pub`, and are private without it
+([Modules: Q-public][mod-public]); the principle is that the interface is the public surface and
 nothing more.
 
 ### 6.4 Coherence across modules (the orphan rule)
@@ -1175,8 +1180,12 @@ conflicting implementations with no principled way to choose.
 
 The rule that prevents this — **the orphan rule**, as in Rust:
 
-> An `impl Trait for Type` is allowed only in the module that defines `Trait`
-> or the module that defines `Type`.
+> An `impl Trait for Type` is allowed only in the project that defines `Trait`
+> or the project that defines `Type`.
+
+The rule is per project and not per module, as Rust's is per crate
+([Modules: Q-coherence][mod-coherence]). Below, "module" means a module of another
+project.
 
 You may always implement your own trait for anyone's type, and anyone's trait
 for your own type. You may not implement someone else's trait for someone
@@ -1184,9 +1193,9 @@ else's type. Because at least one side is always "yours," two different modules
 can never both be allowed to write the same conflicting impl, so conflicts
 cannot arise.
 
-A trait's arguments may need to count as well. `impl From[Meters] for f64` is in
-neither the module that defines `From` nor the one that defines `f64`, but only
-the module that defines `Meters` could sensibly write it. Rust allows it. See
+A trait's arguments count as well. `impl From[Meters] for f64` is in
+neither the project that defines `From` nor the one that defines `f64`, but only
+the project that defines `Meters` could sensibly write it. Rust allows it. See
 the [From and Into Proposal].
 
 When a programmer genuinely needs to implement a foreign trait for a foreign
@@ -1513,6 +1522,9 @@ deep-but-finite cases; (b) is more precise and more work.
 
 ### 10.6 Module public-surface details
 
+**Answered** (2026-12-30): `pub` on any top-level declaration, private by default
+([Modules: Q-public][mod-public]).
+
 **Question:** exactly which declarations carry `pub`, and what the defaults are,
 for the module boundary (Part 6.3).
 **Options:** extend `pub` to whole structs / functions / traits with
@@ -1726,3 +1738,7 @@ just build                 # produces build/debug/krb
 [Q-equality-enums]: ../enums/PROPOSAL.md#q-how-does-equality-work-on-enums
 [Q-equality-payload]: ../enums/PROPOSAL.md#q-how-does-equality-work-on-variants-with-values
 [From and Into Proposal]: ../from-into/PROPOSAL.md
+
+[mod-public]: ../modules/PROPOSAL.md#q-which-declarations-carry-pub-and-what-are-the-defaults
+[mod-coherence]: ../modules/PROPOSAL.md#q-what-is-the-coherence-rule-across-modules
+[Modules Proposal]: ../modules/PROPOSAL.md

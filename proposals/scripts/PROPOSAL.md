@@ -201,7 +201,8 @@ A file that is a script is compiled with the script rules and run from its
 first line to its last. How Kirby knows a file is a script is
 [Q-script-marker], so this part waits for that answer. Its tests are new:
 a script file with statements and no `main` runs, a script file with a `main`
-does not call it, and a script file named by a project's `libs` is an error.
+does not call it, and a script file named by a `use` line ([Modules Proposal]) is
+an error.
 
 ## Impacts
 
