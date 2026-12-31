@@ -38,16 +38,19 @@ Technical terms are kept to a minimum. Where a term is unavoidable, it' is defin
 
 ## Problem Statement
 
-Kirby has only the smallest concept of a project (see What Exists Today) and without [Modules], Kirby is limited to executing single files.
+Kirby has only a small concept of a project (see What Exists Today). A project can have [Modules], but it can not use another project yet.
 
 ## What Exists Today
 
-Checked at `a097505`, except the search for the project file, which is newer:
+Checked at `a097505`, except the search for the project file, `name` and `krb check`,
+which are newer:
 
-- `krb init` writes `kirby.project.toml` in the current folder. It has two
-  settings, both commented out until set: `bin`, the file `krb run` runs when
-  it is given no path, and `examples`, the folder `krb example NAME` runs
+- `krb init` writes `kirby.project.toml` in the current folder. It has
+  `name`, taken from the folder, or commented out when the folder's name can not be
+  one. Two more settings are commented out until set: `bin`, the file `krb run` runs
+  when it is given no path, and `examples`, the folder `krb example NAME` runs
   `NAME.krb` from (`examples` by default).
+- `krb check` checks the files in `src`, `bin` and `examples` ([Modules]).
 - `krb config` prints the file, and `krb config KEY` prints one setting.
 - `krb` finds the file from any folder inside a project. Given a file, it looks
   in the file's folder and then each folder above it. Given none, or when none of
@@ -65,7 +68,7 @@ Checked at `a097505`, except the search for the project file, which is newer:
 - `name`: the first part of every module's name in the project ([Modules])
 - Source folder: `src/**/*.krb`. Each file is a module, and the folders under `src` are part of its name: `src/cart/discount.krb` is `shop::cart::discount`
 - `[dependencies]`: other projects ([Dependencies Proposal])
-- `libs` is removed once modules replace it
+- `libs` is removed. A project file that still has it is an error
 
 ## Questions
 
@@ -77,7 +80,7 @@ Checked at `a097505`, except the search for the project file, which is newer:
 
 **Finding the root (answered 2026-12-21, built).** `krb` searches for
 `kirby.project.toml` as the language server does. A command given a file, such as
-`krb run -p path/to/file.krb`, searches the file's folder and then each folder
+`krb run path/to/file.krb`, searches the file's folder and then each folder
 above it. A command given no file, such as `krb run`, `krb config` or
 `krb example NAME`, searches from the current folder upward, and so does a
 command whose file has no project above it. The nearest one is used, and paths

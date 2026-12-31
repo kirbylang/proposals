@@ -200,7 +200,9 @@ proposal has to say what counts. The first version accepts:
 
 Nothing else is accepted. That rules out calls of any kind (natives, functions,
 methods, constructors), field access, indexing, `if` and block expressions,
-names of `var`s, and assignments.
+names of `var`s, and assignments. It also rules out an operator that calls the method
+of an `impl`, such as `+` on a struct with `impl Add`. Only the type checker knows
+which operators do, so that is checked after it, by `topLevelCheckOperators()`.
 
 Other proposals add forms that only build data: tuple literals, tuple struct
 values, and enum variants. They would join this table on the same grounds as
@@ -989,7 +991,8 @@ Two smaller choices inside (b):
 #### Answer
 
 Option (b). A comptime value is a literal, an operator over comptime values
-(including `and`, `or` and `??`, and parentheses), an array or struct literal of
+(including `and`, `or` and `??`, and parentheses, but not one that calls the method of
+an `impl`), an array or struct literal of
 comptime values, a lambda, the name of a top-level `fun`, or the name of an
 _earlier_ comptime `let`. A call, a field access, indexing, or the name of a
 `var` is not one. `if` and block expressions are left out. The check is

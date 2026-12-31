@@ -94,7 +94,7 @@ fun main(): unit {
   the file, line and the rule's name ([The command]).
 - Two rules to start: `var-never-reassigned` ([The first rule]) and
   `comma-after-rest` ([The second rule]).
-- A third rule once modules are built: `unused-use` ([The third rule]).
+- A third rule: `unused-use` ([The third rule]).
 - A level for each rule, set in `kirby.project.toml` ([Q-level]).
 - A way to turn a rule off ([Q-off]).
 
@@ -174,7 +174,7 @@ also covers `Point { x: 1, .., }` and `Point { ..Default.default(), }`.
 
 <!-- [The third rule]: #the-third-rule -->
 
-**`unused-use`.** Needs the [Modules Proposal]. A name from a `use` line that the
+**`unused-use`.** The `use` lines of the [Modules Proposal] are built. A name from a `use` line that the
 file never uses is reported. Its level is `warn` unless the project sets another.
 
 ```kirby

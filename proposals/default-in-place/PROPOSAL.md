@@ -80,7 +80,7 @@ Missing required field 'b'.
 [main.krb:7:22] in main()
 ```
 
-A struct that already says what its default is (`impl Default for P`) has no way to use it inside a literal. A struct with a private field is the sharper case. A program outside the struct can not write the field at all (`Field 'value' is private to 'SB'.`), so the only way to make one is a `pub` function that the struct's own author wrote.
+A struct that already says what its default is (`impl Default for P`) has no way to use it inside a literal. A struct with a private field is the sharper case. Code in another module than the struct's can not write the field at all (`Field 'value' is private to src/sb.krb.`), so the only way to make one is a `pub` function that the struct's own author wrote.
 
 `..` is already a token (`TOKEN_DOT_DOT`, used for the rest of an array pattern in [Destructuring Proposal]), but a struct literal does not accept it:
 

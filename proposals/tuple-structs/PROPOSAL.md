@@ -131,7 +131,7 @@ Several rules for regular structs at `from_commit` affect this design. Each was 
 
 - **Calling a struct.** `Struct(123)` fails at run time with `Can only call functions and structs.` (exit code 70), and the type checker does not stop it. Even `Self(1)` inside an `impl` block compiles and only fails when it runs. The 0.4.0 entry in `docs/CHANGELOG.md` says "Deprecate the call syntax e.g. `Point()`". See [Q-constructor].
 - **Field mutability.** A field cannot be assigned unless it is declared with `var`. The `let` keyword is optional, so `let x: f64;` and `x: f64;` mean the same thing. Assigning to an immutable field is a run time error: `Field 'x' is immutable` (exit code 70). This only stops the field being reassigned. The value it holds can still change, such as a list being pushed to. See [Q-enforcement].
-- **Field privacy.** A private field can be used by the methods in the struct's own `impl` block, on any instance of that struct. Visibility is per struct, not per instance. Using one from outside is a compile error: `Field 'balance' is private to 'Account'.` (kirbylang [PR #320]).
+- **Field privacy.** A private field can be used by all the code in the struct's module, on any instance of that struct. Using one from another module is a compile error: `Field 'balance' is private to src/account.krb.`
 - **Printing.** `@println(S { x: 1 });` prints `S instance`.
 
 ## Proposed Changes
@@ -306,11 +306,15 @@ Prints `1` then `a`.
 ##### NEW: tests/tuple_structs/tuple_struct_private_field_outside.krb
 
 ```kirby
-struct Value(f64);
+module amounts {
+    pub struct Value(f64);
 
-let val = Value(123);
+    pub fun first(): Value = Value(123);
+}
 
-@println(val.0);
+fun main(): unit {
+    @println(amounts::first().0);
+}
 ```
 
 ###### Expected Outcome
@@ -456,14 +460,20 @@ Compile error that the pattern for `Point` has one field and `Point` has two. Ex
 ##### NEW: tests/tuple_structs/tuple_struct_destructure_private_field.krb
 
 ```kirby
-struct Meters(f64);
+module lengths {
+    pub struct Meters(f64);
 
-let Meters(value) = Meters(1);
+    pub fun short(): Meters = Meters(1);
+}
+
+fun main(): unit {
+    let lengths::Meters(value) = lengths::short();
+}
 ```
 
 ###### Expected Outcome
 
-An error saying the field is private. It is reported the same way as reading `Meters(1).0` from outside the `impl`: a compile error.
+An error saying the field is private. It is reported the same way as reading `lengths::short().0` in `main`: a compile error.
 
 ## Questions
 
@@ -495,7 +505,7 @@ Tuple items cannot be assigned to ([Q-mutability-tuples]).
 
 **Status:** Open, for mutability only
 
-Visibility is settled for regular structs: using a private field outside its `impl` is a compile error (kirbylang [PR #320]). Tuple structs should do the same.
+Visibility is settled for regular structs: using a private field outside its struct's module is a compile error. Tuple structs should do the same.
 
 Assigning to an immutable field is still reported when the program runs, as `Field 'x' is immutable` with exit code 70.
 
@@ -562,7 +572,7 @@ These are both technical and non-technical terms used throughout the proposal.
 - **Tuple struct**: A struct whose fields have no names and are read by position.
 - **Position**: The number that says which field is meant. The first field is at position `0`.
 - **Field**: One value stored in a struct.
-- **Private field**: A field that can only be used inside the `impl` blocks of its own struct.
+- **Private field**: A field that can only be used in the module of its struct.
 - **Immutable**: Cannot be reassigned. The value it holds can still change.
 - **Alias**: Another name for an existing type, made with `type`. It does not make a new type.
 - **Call syntax**: Writing a name followed by arguments in parentheses, like `Value(123)`.
@@ -610,4 +620,3 @@ These are both technical and non-technical terms used throughout the proposal.
 [Q-representation]: #q-is-a-tuple-struct-a-regular-struct-with-numbered-fields
 [Q-equality]: #q-does-equality-compare-tuple-structs-by-their-fields
 [Q-print]: #q-how-does-a-tuple-struct-print
-[PR #320]: https://github.com/kirbylang/kirbylang/pull/320

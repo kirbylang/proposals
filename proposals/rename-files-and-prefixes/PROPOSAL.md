@@ -13,7 +13,8 @@ language server does neither yet.
 
 It has two parts:
 
-1. [Rename a library prefix][Part 1].
+1. [Rename a library prefix][Part 1]. Dropped: the [Modules Proposal] is built, and
+   there are no prefixes any more.
 2. [Rename a file][Part 2].
 
 ---
@@ -59,13 +60,18 @@ Its names are then written `pricing::total`. Changing the prefix means editing
 Renaming `src/pricing.krb` in the editor leaves the path in `libs` pointing at a
 file that is gone. The same holds for `bin` and `examples`.
 
+`libs` and prefixes are gone since the [Modules Proposal] was built. What is left is
+the same problem in another place: renaming `src/pricing.krb` changes the name of its
+module, and every `use shop::pricing;` is then an error until it is edited by hand.
+
 ## Proposed Changes
 
 ### Goals and Non Goals
 
 What this proposal covers:
 
-- Renaming a library prefix, updating its uses and `kirby.project.toml`.
+- Updating the `use` lines, and the paths that start with their names, when a file or
+  folder in `src` is renamed.
 - Updating `kirby.project.toml` when a file or folder it names is renamed.
 
 The following is not covered here, and is not proposed yet:
@@ -80,13 +86,9 @@ The following is not covered here, and is not proposed yet:
 
 **Solves:** changing a prefix by hand.
 
-**Waits for the [Modules Proposal]** ([Q-prefix-when]). Prefixes are a stopgap
-until modules decide how names are written. Until then a prefix is changed by
-hand. What follows is the plan if prefixes stay.
-
-**Expected to be dropped.** The [Modules Proposal] removes `libs` and its prefixes.
-A module is then named by its file, so renaming the file ([Part 2]) is how the name
-is changed.
+**Dropped.** The [Modules Proposal] removed `libs` and its prefixes. A module is named
+by its file, so renaming the file ([Part 2]) is how the name is changed. What follows
+is the plan as it was.
 
 Rename on the `pricing` of `pricing::total` should change every use of the prefix
 in the files the project names, and the entry in `libs`. The rules of the
@@ -100,14 +102,13 @@ when the result would not check or would change what a name means.
 **Solves:** a project that stops loading after a file is renamed.
 
 When the editor renames a file or folder (`workspace/willRenameFiles`), the
-server should answer with an edit of `kirby.project.toml` for each path that
-named it. Kirby has no import lines, so no `.krb` file changes.
+server should answer with the edits that keep the project working:
 
-Once modules are built, a file under `src` is not named in the project file. Renaming
-it changes its module's name instead, so the edit is to the `use` lines that name
-it, and to a path such as `cart::total` when the last part changes.
+- For a file under `src`, whose name is part of its module's name: the `use` lines that
+  name it, and a path such as `cart::total` when the last part changes.
+- For a path that `kirby.project.toml` names (`bin` and `examples`): that path.
 
-Both parts must change the toml file without losing its comments or layout: only
+The toml file must be changed without losing its comments or layout: only
 the text of the changed value is replaced.
 
 ## Impacts
@@ -120,31 +121,29 @@ the text of the changed value is replaced.
 
 - [Code Navigation Proposal] — Closed. This depends on it, for rename.
 - [Projects Proposal] — may change what `kirby.project.toml` holds.
-- [Modules Proposal] — Part 1 waits for it. Modules would also add lines in
-  `.krb` files that a file rename has to change.
+- [Modules Proposal] — its first stage is built. It removed prefixes, and added the
+  `use` lines that a file rename has to change.
 
 ### Testing Plan
 
 #### E2E Tests
 
-##### NEW: tests/lsp/rename_a_library_prefix.jsonl
+##### NEW: tests/lsp/renaming_a_module_updates_the_use_lines.jsonl
 
-Written with Part 1, which waits for modules.
-
-In a fixture project with a prefixed library, rename the prefix from a use in
-`bin`.
+A `workspace/willRenameFiles` request for `src/pricing.krb`, which a program and a file
+in `src` use.
 
 ###### Expected Outcome
 
-Edits to the uses and to `libs`.
+Edits to both `use` lines, and to each `pricing::` in those files.
 
-##### NEW: tests/lsp/renaming_a_library_file_updates_the_project_file.jsonl
+##### NEW: tests/lsp/renaming_the_bin_file_updates_the_project_file.jsonl
 
-A `workspace/willRenameFiles` request for the library file.
+The same request for the file that `bin` names.
 
 ###### Expected Outcome
 
-One edit, to the path in `libs`. Comments in the file are untouched.
+One edit, to the path in `bin`. Comments in the project file are untouched.
 
 ## Questions
 
@@ -164,7 +163,7 @@ renamed ([Part 2]) does not depend on that and stays.
 
 <!-- [Q-prefix-from]: #q-where-can-a-prefix-rename-be-started -->
 
-**Status:** Open. Asked again once modules settle how names are written.
+**Status:** Dropped with [Part 1].
 
 - **(a) Only from a use in a `.krb` file.** The server already reads those.
 - **(b) Also from `kirby.project.toml`.** The extension would have to send toml

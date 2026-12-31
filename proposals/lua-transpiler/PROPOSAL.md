@@ -280,7 +280,7 @@ use of a top-level name, and it is what keeps a large file from breaking Lua's
 limits ([A.7]). A file's table is also what the host calls into: the file ends
 with `return M`, and `M.on_update(dt)` is the Lua form of the Embedded Library Proposal's
 `krbCallGlobal` ([Part 9]). **Private fields** need no code: the type checker rejects their
-use from outside the struct before anything is written ([Q-privacy]).
+use from another module before anything is written ([Q-privacy]).
 
 ### Goals and Non Goals
 
@@ -677,7 +677,8 @@ A plain Lua table cannot hold a private field. At `from_commit`, Kirby checked
 #### Answer
 
 (a). Built for Kirby itself in kirbylang [PR #320] (2026-12-24): using a private
-field outside its struct is a compile error.
+field outside its struct is a compile error. Since the Modules Proposal, using it outside
+the module of its struct is.
 
 ### **Q:** How are arrays written, and are they checked?
 

@@ -104,8 +104,8 @@ Since the [Top-Level Declarations Proposal] landed, loading a file has no side e
 Today `kirby.project.toml` names libraries, `bin` and examples. It could list
 test files the same way, or take the pattern `krb test` already searches with.
 
-`krb check` reads the files in `tests` ([Modules Proposal]). If this question gives
-them another place, `krb check` follows it.
+`krb check` leaves out the `tests` folder ([Modules Proposal]). If this question gives
+tests another place, `krb check` leaves that out.
 
 ## Glossary
 

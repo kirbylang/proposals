@@ -55,7 +55,7 @@ The VS Code extension has fixed snippets, such as `for`, `while`, `if` and
 `match` (`vsc/snippets.json`). They do not know the types in the file, so the
 `match` snippet cannot list an enum's variants.
 
-A function in a file that is not in `libs` cannot be used, and nothing suggests
+A function in a file that has no `use` line cannot be used, and nothing suggests
 adding the file.
 
 ## Proposed Changes
@@ -100,8 +100,9 @@ its signature.
 
 **Solves:** not knowing a file has what you need.
 
-**Waits for the [Modules Proposal]** to be built ([Q-unloaded]). It removes `libs`,
-and a file is loaded when a `use` line names it.
+The [Modules Proposal] is built, so this no longer waits ([Q-unloaded]). All of a
+project's `src` is loaded for a file that has a `use` line for the project, and for a
+file in `src`. For any other file the server would have to load `src` first.
 
 `pub` names of the project's modules that the file does not use are offered after
 all others. Picking one writes the name and adds the `use` line.
@@ -119,7 +120,7 @@ all others. Picking one writes the name and adds the `use` line.
   text as Part 2. The type tables hold the missing cases of each `match`, which
   Part 2 can read.
 - [Projects Proposal] and [Modules Proposal] — either may change how a file is
-  loaded. Part 3 waits for that.
+  loaded. The Modules Proposal has: Part 3 builds on its `use` lines.
 
 ### Testing Plan
 
@@ -147,6 +148,9 @@ Also: a value of the wanted type is listed before others.
 
 2026-12-24: not for now. Part 3 waits until the [Modules Proposal] decides how
 files are loaded.
+
+2026-12-30: the question is gone. A file is loaded because of a `use` line, so a
+suggestion edits only the open file.
 
 Not chosen: editing `libs` when a suggestion is picked, which can still fail to
 check because the order of `libs` matters; and naming the file to add.

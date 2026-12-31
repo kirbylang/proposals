@@ -19,6 +19,9 @@ The work is in two stages:
 2. **Compiled modules** ([Part 8]). A module is shipped without its source. This
    waits for monomorphization.
 
+The first stage is built. [What is built](#what-is-built) says where it differs from
+the plan.
+
 ---
 
 ## How to read this document
@@ -97,6 +100,34 @@ compiler produces that code, not how files find each other's names.
 Only [Part 8] waits. To copy a generic function for a new type, the compiler needs
 the function's body. A module compiled from source always has it. A module shipped
 without its source has to carry it ([Q-bodyform]).
+
+## What is built
+
+[Part 1] to [Part 7]: source modules, `pub`, `krb check`, the `std` modules, modules in
+the language server, and the end of `libs` ([PR #348], [PR #349], [PR #350]). The
+problem statement above describes Kirby before them.
+
+Where it differs from the plan, or settles what the plan left open:
+
+- **The standard library is one file.** `stdlib/stdlib.krb` holds a `pub module` block
+  for each module of [Part 6]. The names are the same as with one file each, and
+  `krb` still carries one source.
+- **A private method belongs to the module of the `impl` that has it,** and a private
+  field to the module of its type. So an `impl` in another file can call a private
+  helper that it declares itself. Rust does the same.
+- **A private field with the name of a method** can be used in its module, but
+  `value.name` means the method there, except in an `impl` of the type. So a getter
+  can have the name of its field. In Rust `value.name()` is always the method and
+  `value.name` is always the field.
+- **A program's own `Option`, `Eq` or other [Q-prelude] name** is shown as
+  `self::Option` in errors and by a running program, to tell it from the standard one.
+- **`pub` on a variable** is checked against the type that is written. A type that is
+  worked out from the value is not checked yet.
+- **[Part 5] has no exception for a type in the trait's arguments.** The standard
+  library has no trait with arguments, so nothing can reach that rule. It is needed by
+  the [From and Into Proposal].
+- **Renaming a file does not change `use` lines.** That is Part 2 of the [Rename Files
+  and Prefixes Proposal].
 
 ## Proposed Changes
 
@@ -390,10 +421,11 @@ from `src`.
 | `exec`, `repl`                                    | `std` only                               |
 | `lex`, `parse`                                    | the one file. No names are looked up     |
 
-`krb check` is new. It reports every mistake in the project and runs nothing. The
-files in `bin`, `examples` and `tests` are programs, so each is checked on its own,
-with `src`. They are not modules, and two of them can each have a `main`. Gleam
-and Cargo have a command of that name.
+`krb check` is new. It reports every mistake in `src`, `bin` and `examples` and runs
+nothing. The files in `bin` and `examples` are programs, so each is checked on its own,
+with `src`. It leaves out `tests`, as a test can have a mistake on purpose. Cargo's
+`check` leaves out tests too, unless it gets `--tests`. Programs are not modules, and
+two of them can each have a `main`. Gleam and Cargo have a command of that name.
 
 All loaded files of a project are parsed first, then their declarations are
 registered, then their bodies are checked. The order files are found in does not
@@ -405,9 +437,10 @@ matter, and two modules of a project can use each other ([Q-cycles]).
 
 - Using a private name from another module is an error that names the module it is
   private to.
-- A private field or method can be used only in an `impl` of its type, as today, and
-  that `impl` has to be in the module that declares the type, or in a `module` block
-  inside it ([Q-private-fields]):
+- A private field or method can be used by any code in the module that declares it, and
+  in the `module` blocks inside it: functions, other types' methods and top-level
+  values too. Code in another module can't use it, also not in an `impl` of the type
+  ([Q-private-fields]):
 
   ```kirby
   // src/report.krb
@@ -476,8 +509,8 @@ such as the one that a file can't use a file listed after it. The tests of `libs
 cover names, generics and traits across files become tests of modules.
 
 The language server moves in the same step: it checks an open file with the
-modules it uses. Renaming a file or folder also changes `use` lines ([Rename Files
-and Prefixes Proposal]).
+modules it uses. Renaming a file or folder should also change `use` lines, which is
+not built ([Rename Files and Prefixes Proposal]).
 
 #### Part 8: Compiled modules
 
@@ -507,6 +540,8 @@ interfaces of what it uses.
   lines, and mark shared names `pub`.
 - **Breaking:** `Date` and `ReducerFn` need a `use` line.
 - **Breaking:** an `impl` in another file can no longer read private fields.
+- Code outside the `impl` blocks of a type can use its private fields and methods, when
+  it is in the same module. That was an error.
 - A program in one file that uses only [Q-prelude] names keeps working.
 
 ### Related Proposals
@@ -567,6 +602,8 @@ Prints `$250` and `$100`.
 | `generic_struct_with_a_type_of_the_program`    | Runs                                                    |
 | `same_name_in_two_modules`                     | Runs, with both used as `cart::total` and `tax::total`  |
 | `private_field_read_by_an_impl_in_another_file_error` | Error at the field                                |
+| `struct_private_members_in_the_same_module`    | Runs, for a function and for the `impl` of another type |
+| `private_method_of_a_block_called_by_the_outer_module_error` | Error at the method                       |
 | `trait_impl_in_a_third_file`                   | Runs                                                    |
 | `impl_of_a_standard_trait_for_a_standard_type_error` | Error at the trait                                |
 | `program_declares_its_own_date`                | Runs                                                    |
@@ -582,7 +619,7 @@ Prints `$250` and `$100`.
 | `impl_in_a_file_nothing_uses`                  | Runs, and the `impl` is found                           |
 | `program_without_use_ignores_src`              | Runs, with a mistake in `src`                           |
 | `invalid_file_name_in_src_error`               | Names the file                                          |
-| `check_reads_bin_examples_and_tests`           | `krb check` reports a mistake in each folder            |
+| `check_reads_bin_and_examples`                 | `krb check` reports a mistake in each, none in `tests`  |
 | `module_block_used_from_its_own_file`             | Runs, with no `use` line                                |
 | `module_block_used_from_another_file`             | Runs                                                    |
 | `private_module_block_used_from_another_file_error` | Error at the module's name                            |
@@ -739,14 +776,18 @@ type, or one nested in it. An `impl Tile` in another file is allowed, but
 - **(a) The field stays private**. An `impl` in another file is allowed,
   and can use only `pub` fields and methods. Kirby would still not let code
   outside an `impl` of the type read a private field, even in the same file.
+  Swift's `private` is like this ([SE-0169]).
+- **(d) Rust's rule.** Private means private to the module: any code in the module
+  that declares the type can use the field, and no other code can. Go has the same
+  rule for a package.
 - **(b) `impl Type` only in the file that declares it.** Simple, but a trait impl
   in another file has the same problem and still needs (a).
 - **(c) As today.** Private then means little inside a project.
 
 #### Answer
 
-2026-12-30: (a). Outside the type's own file, an `impl` can use only `pub` fields and
-methods.
+2026-12-30: (d). `pub` then means one thing everywhere: a function, a type, a field and
+a method without it are all private to their module. (a) was built first.
 
 ### **Q:** May two modules use each other?
 
@@ -887,7 +928,7 @@ Today's `libs` behave this way when the file with the `impl` is left out (run).
 
 #### Answer
 
-2026-12-30: (a). `krb check` also reads `bin`, `examples` and `tests`.
+2026-12-30: (a). `krb check` also reads `bin` and `examples`.
 
 ### **Q:** Can a name be shared inside a project but hidden from others?
 
@@ -1067,4 +1108,8 @@ These are both technical and non technical terms used throughout the proposal.
 [Q-unused-use]: #q-what-happens-to-a-use-that-is-not-used
 [Q-loaded]: #q-are-files-that-no-use-line-leads-to-loaded
 [Q-use-forms]: #q-which-other-forms-does-use-have
+[PR #348]: https://github.com/kirbylang/kirbylang/pull/348
+[PR #349]: https://github.com/kirbylang/kirbylang/pull/349
+[PR #350]: https://github.com/kirbylang/kirbylang/pull/350
+[SE-0169]: https://github.com/swiftlang/swift-evolution/blob/main/proposals/0169-improve-interaction-between-private-declarations-and-extensions.md
 [Q-pub-project]: #q-can-a-name-be-shared-inside-a-project-but-hidden-from-others

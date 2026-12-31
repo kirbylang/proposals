@@ -271,7 +271,7 @@ request.
 
 `add(left: i64, right: i64): i64` with `right` marked.
 
-Also: a private field inside and outside its `impl`; variants after `::`; a
+Also: a private field inside and outside its module; variants after `::`; a
 local declared after the cursor is not offered; a field already written in a
 literal is not offered; a type error in each kind of body of [Part 5] is reported
 once.

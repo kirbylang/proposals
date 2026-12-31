@@ -10,14 +10,14 @@ This is a high level view of the proposals and how they relate to each other.
 | 1     | [Tooling Data]: [Part 1: the span][td-1], [Part 2: a span on every node][td-2]             |                                                                   | Done        | [PR #291], [PR #295]                                                                                                 |
 | 1     | [Tooling Data]: [Part 4: instruction origins][td-4] to [Part 7: what reaches the VM][td-7] |                                                                   | Done        | [PR #292], [PR #293], [PR #294], [PR #296], [PR #297], [PR #298]. Source names, lines, columns, local variable names |
 | 1     | [Generic Types]: [Part 3: type parameters][gt-3]                                           |                                                                   | Done        | [PR #169], [PR #170]                                                                                                 |
-| 1     | [Projects]                                                                                 |                                                                   | Ready       | Built with source modules, which add `name` ([module naming][Q-naming])                                |
+| 1     | [Projects]                                                                                 |                                                                   | Done        | [PR #350]. Built with source modules, which add `name` ([module naming][Q-naming])                                   |
 | 2     | [Generic Types]: [Part 4: trait bounds][gt-4]                                              | generic-types: type parameters                                    | Done        | [PR #176]                                                                                                            |
 | 2     | [Macros], with [spans that survive generation][mc-8]                                       | tooling-data: spans                                               | Ready       | Macros need origins on spans. Builds on the comptime values of top-level-declarations ([Q-comptime])                 |
 | 2     | [Type Info]                                                                                | tooling-data: spans                                               | Done        | [PR #310], [PR #312], [PR #314], [PR #319]. Keeping going past a parse error moved to [Error Recovery]                                                                                                                                                                |
 | 3     | [Generic Types]: [4.7: a primitive fills a bound][gt-4.7]                                  | generic-types: trait bounds; primitive-impls                      | Done        | [PR #262]. A number, string, bool, unit, list or array with an impl fills a bound. Generic code finds the method by name when it runs. [PR #265] gives lists and arrays `Display`, `Eq` and `Ord` |
 | 3     | [Generic Types]: [Part 5: monomorphization][gt-5]                                          | generic-types: type parameters, trait bounds; tooling-data: spans | Ready       | Each specialized copy keeps its source spans. Calls on primitives in generic code become direct ([4.7][gt-4.7])      |
-| 2     | [Modules]: [source modules][mo-1]                                                          | top-level-declarations                                            | Ready       | `use`, `pub` and `std` modules. Replaces `libs`. Does not need monomorphization                                      |
-| 3     | [Dependencies]                                                                             | modules: source modules                                           | Not started | Using another project, from a folder or git                                                                          |
+| 2     | [Modules]: [source modules][mo-1]                                                          | top-level-declarations                                            | Done        | [PR #348], [PR #349], [PR #350]. `use`, `pub`, `module` blocks, `std` modules and `krb check`. Replaced `libs`       |
+| 3     | [Dependencies]                                                                             | modules: source modules                                           | Ready       | Using another project, from a folder or git                                                                          |
 | 4     | [Modules]: [compiled modules][mo-8]                                                        | generic-types: monomorphization; modules: source modules          | Not started | Must ship generic bodies ([body form][Q-bodyform])                                                                   |
 
 ## Features
@@ -100,16 +100,15 @@ in any of them.
 **Tooling.** Editor support (IntelliSense) is the primary goal. Linting,
 formatting and debugging come next, all at the same level.
 
-Next are symbol search, file renames and completion extras. Prefix rename and
-suggesting names from files that are not loaded wait for [Modules]. Diagnostics,
-hover, go to definition, document symbols, find references, rename, completion,
-parameter hints and refactorings are built.
+Next are symbol search, file renames and completion extras. Diagnostics, hover, go to
+definition, document symbols, find references, rename, completion, parameter hints and
+refactorings are built.
 
 | Step | Proposal                         | Covers                                              | Needs |
 | ---- | -------------------------------- | --------------------------------------------------- | ----- |
 | T3   | [Project Symbol Search]          | Jump to a declaration by name                       |       |
-| T4   | [Rename Files and Prefixes]      | Update the project file when a file is renamed      |       |
-| T5   | [Completion Extras]              | Order and templates                                 |       |
+| T4   | [Rename Files and Prefixes]      | Update `use` lines when a file is renamed           |       |
+| T5   | [Completion Extras]              | Order, templates and names not loaded               |       |
 
 Nothing has to be built before any of these, so they can be built in any order.
 
@@ -120,12 +119,12 @@ covered by a proposal yet. Settle it before T8.
 | Step | Proposal                                                          | Needs |
 | ---- | ----------------------------------------------------------------- | ----- |
 | T6   | [Linter]: the `var-never-reassigned` and `comma-after-rest` rules |       |
-| T6a  | [Linter]: the `unused-use` rule, [Formatter]: remove unused `use` lines | M3, T6, T8 |
+| T6a  | [Linter]: the `unused-use` rule, [Formatter]: remove unused `use` lines | T6, T8     |
 | T7   | [Formatter]: [Part 1: comments][fm-1], [Part 5: the check][fm-5]  |       |
 | T8   | [Formatter]: [Part 3: the style][fm-3] onwards                    | T7    |
 | T9   | [Debugger]                                                        |       |
 
-**Modules.** Modules compiled from source need nothing that is not built. Modules
+**Modules.** Modules compiled from source are built. Modules
 shipped without their source need monomorphization, because they must ship generic
 bodies ([body form][Q-bodyform]). [Dependencies] are compiled from source, so they
 do not wait for it either. Collection Methods do not wait for it. The
@@ -137,9 +136,8 @@ Monomorphization will make those calls direct.
 | ---- | ------------------------------------------------- | ------------------------------------------------------------- |
 | M1   | [Generic Types]: [Part 5: monomorphization][gt-5] |                                                               |
 | M2   | [Collection Methods]                              | L7 if methods go through `Iterator`                          |
-| M3   | [Modules]: [source modules][mo-1], with [Projects] |                                                               |
-| M4   | [Dependencies]                                    | M3                                                            |
-| M5   | [Modules]: [compiled modules][mo-8]               | M1, M3                                                        |
+| M4   | [Dependencies]                                    |                                                               |
+| M5   | [Modules]: [compiled modules][mo-8]               | M1                                                            |
 
 Not in a track, and can be built any time their needs are done:
 [Tuple Structs], [Rest Binding], [Rest Position], [List Literals],
@@ -167,9 +165,9 @@ The dispatch question for tuples and tuple structs
 | [Code Navigation]                                                                                             | **type-info**                                                | Done        | Document symbols, find references and rename. [PR #335], [PR #336], [PR #337], [PR #338], [PR #340], [PR #341], [PR #342]|
 | [Completion]                                                                                                  | **error-recovery**                                           | Done        | Completion and parameter hints, in `krb lsp`. Calls of the ten natives that had no signature, and function bodies whose signature has a type error, are now type checked. [PR #343], [PR #344], [PR #345] |
 | [Project Symbol Search]                                                                                       | **code-navigation**                                          | Ready       | `workspace/symbol` |
-| [Rename Files and Prefixes]                                                                                   | **code-navigation**                                          | Ready       | The paths in `kirby.project.toml`. Prefix rename waits for modules |
+| [Rename Files and Prefixes]                                                                                   | **code-navigation**                                          | Ready       | The `use` lines and the paths in `kirby.project.toml`              |
 | [Refactorings]                                                                                                | **completion**: saved scopes                                 | Done        | [PR #346]. Extract a variable, function or method, and fill in struct fields and match arms, in `krb lsp` |
-| [Completion Extras]                                                                                           | **completion**                                               | Ready       | Order and templates from types. Names not loaded wait for modules |
+| [Completion Extras]                                                                                           | **completion**                                               | Ready       | Order and templates from types, and names from files that are not loaded |
 | [Lua Transpiler]                                                                                              |                                                              | Ready       |                                                                                                                       |
 | [Debugger]                                                                                                    | **tooling-data: instruction origins to what reaches the VM** | Ready       |                                                                                                                       |
 | [Testing]                                                                                                     | **top-level-declarations**                                   | Ready       | Easier after embedded-library                                                                                         |
@@ -192,8 +190,8 @@ The dispatch question for tuples and tuple structs
 | [Generic Types]          | epic     | Partial     |
 | [Dependencies]           | epic     | Not started |
 | [Macros]                 | epic     | Not started |
-| [Modules]                | epic     | Not started |
-| [Projects]               | epic     | Not started |
+| [Modules]                | epic     | Partial     |
+| [Projects]               | epic     | Partial     |
 | [Tooling Data]           | epic     | Done        |
 | [Top-Level Declarations] | epic     | Done        |
 | [Type Info]              | epic     | Done        |
@@ -267,7 +265,7 @@ The dispatch question for tuples and tuple structs
 
 - **Epics:** generic-types: type parameters → trait bounds → monomorphization
   → compiled modules. Four stages.
-- **Modules:** top-level-declarations (built) → source modules → dependencies. It
+- **Modules:** top-level-declarations (built) → source modules (built) → dependencies. It
   does not wait on monomorphization.
 - **Standard library methods:** primitive-impls (built) and monomorphization
   (M1) → collection-methods. A generic method that calls `to_string` on an
@@ -476,6 +474,9 @@ proposal, and generic types doesn't reopen.
 [PR #344]: https://github.com/kirbylang/kirbylang/pull/344
 [PR #345]: https://github.com/kirbylang/kirbylang/pull/345
 [PR #346]: https://github.com/kirbylang/kirbylang/pull/346
+[PR #348]: https://github.com/kirbylang/kirbylang/pull/348
+[PR #349]: https://github.com/kirbylang/kirbylang/pull/349
+[PR #350]: https://github.com/kirbylang/kirbylang/pull/350
 [PR #319]: https://github.com/kirbylang/kirbylang/pull/319
 [PR #245]: https://github.com/kirbylang/kirbylang/pull/245
 [PR #261]: https://github.com/kirbylang/kirbylang/pull/261
