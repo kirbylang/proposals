@@ -107,6 +107,9 @@ file in `src`. For any other file the server would have to load `src` first.
 `pub` names of the project's modules that the file does not use are offered after
 all others. Picking one writes the name and adds the `use` line.
 
+The same goes for the methods of a trait that the file has no `use` line for. They are
+not suggested today, as calling one is an error.
+
 ## Impacts
 
 ### Existing Syntax Or Behavior

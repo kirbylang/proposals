@@ -267,7 +267,7 @@ The following is intentionally left out of scope for this proposal:
   around it does not parse. The [Error Recovery Proposal] makes that possible,
   and completion is the [Completion Proposal].
 - **Types in the compiled output.** `CompiledUnit` stores no types, and that
-  stays with the [Modules Proposal]'s interface.
+  stays with the interface of the [Compiled Modules Proposal].
 - **The compiler reading the tables.** `src/compiler.c` does not include
   `types.h` and works out nothing from types today. Nothing here changes that.
 - **How a program finds other files.** Which files exist and how they are named
@@ -1133,6 +1133,7 @@ These are both technical and non-technical terms used throughout the proposal.
 [Generic Types Proposal]: ../generic-types/PROPOSAL.md
 [Trait Types Proposal]: ../trait-types/PROPOSAL.md
 [Modules Proposal]: ../modules/PROPOSAL.md
+[Compiled Modules Proposal]: ../compiled-modules/PROPOSAL.md
 [Embedded Library Proposal]: ../embedded-library/PROPOSAL.md
 [Macros Proposal]: ../macros/PROPOSAL.md
 [Mut Proposal]: ../mut/PROPOSAL.md

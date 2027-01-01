@@ -18,7 +18,6 @@ This is a high level view of the proposals and how they relate to each other.
 | 3     | [Generic Types]: [Part 5: monomorphization][gt-5]                                          | generic-types: type parameters, trait bounds; tooling-data: spans | Ready       | Each specialized copy keeps its source spans. Calls on primitives in generic code become direct ([4.7][gt-4.7])      |
 | 2     | [Modules]: [source modules][mo-1]                                                          | top-level-declarations                                            | Done        | [PR #348], [PR #349], [PR #350]. `use`, `pub`, `module` blocks, `std` modules and `krb check`. Replaced `libs`       |
 | 3     | [Dependencies]                                                                             | modules: source modules                                           | Ready       | Using another project, from a folder or git                                                                          |
-| 4     | [Modules]: [compiled modules][mo-8]                                                        | generic-types: monomorphization; modules: source modules          | Not started | Must ship generic bodies ([body form][Q-bodyform])                                                                   |
 
 ## Features
 
@@ -53,11 +52,25 @@ This is a high level view of the proposals and how they relate to each other.
 | 3     | [Generic Traits]                                                          | generic-types: type parameters, trait bounds                                                             | Done        | Parts 1 to 4: traits with their own type parameters, impls on generic types and several impls of one trait ([PR #270], [PR #271], [PR #272])         |
 | 3     | [Generic Trait Methods]                                                   | generic-types: type parameters, trait bounds                                                             | Ready       | Trait method signatures with type parameters, such as `fun sort[T: Ord](items: [T]): unit;`. Works in an `impl` today                                |
 | 3     | [Error Recovery]                                                          | type-info                                                                                                | Done        | A broken file gets type errors, hover and go to definition. [PR #322], [PR #323], [PR #324], [PR #325], [PR #326]                                                        |
+| 3     | [Folder Lib Files]                                                        | modules: source modules                                                                                  | Ready       | `src/math/lib.krb` is `shop::math`. Breaks a module called `lib` |
+| 3     | [Module Constants]                                                        | modules: source modules                                                                                  | Ready       | A top-level `let` that uses one from another module |
+| 3     | [Names Through Super]                                                     | modules: source modules                                                                                  | Ready       | `super::Tea` when the file has `use shop::tea::Tea;` |
+| 3     | [Nested Use Lists]                                                        | modules: source modules                                                                                  | Ready       | `use shop::{math::{add, sub}, cart};` |
+| 3     | [Parent File Names]                                                       | modules: source modules                                                                                  | Ready       | `src/math/trig.krb` sees the private names of `src/math.krb` |
+| 3     | [Paths Without Use]                                                       | modules: source modules                                                                                  | Ready       | `shop::math::add(1, 2)` with no `use` line |
+| 3     | [Prelude Wildcard]                                                        | modules: source modules                                                                                  | Ready       | `use shop::prelude::*;`, and no other `*` |
+| 3     | [Project Visibility]                                                      | modules: source modules                                                                                  | Ready       | `pub` inside the project only. Best before projects are shared |
+| 3     | [Re-Exports]                                                              | modules: source modules                                                                                  | Ready       | `pub use shop::money::Money;` |
+| 3     | [Static Trait Calls]                                                      | modules: source modules                                                                                  | Ready       | Which trait a static method is from. Syntax is [open][Q-static-syntax] |
+| 3     | [Use Enum Variants]                                                       | modules: source modules                                                                                  | Ready       | `use shop::shapes::Shape::Circle;`. Patterns are [open][Q-variant-patterns] |
+| 3     | [Use In Blocks]                                                           | modules: source modules                                                                                  | Ready       | A `use` line in a function or block |
+| 3     | [Use Self]                                                                | modules: source modules                                                                                  | Ready       | `use shop::math::{self, add};` |
 | 3     | [Ranges]                                                                  | for-each: arrays; generic-types: type parameters, trait bounds                                           | Not started | `a..b`, `a..=b`, `Range[T]`. `Display` and `Eq` for it wait for [generic-traits][Generic Traits]                                                     |
 | 3     | [Enums]: [Part B: variants that carry values][en-b]                       | pattern-matching                                                                                         | Done        | [PR #254]                                                                                                                                            |
 | 3     | [Match Guards]                                                            | pattern-matching                                                                                         | Ready       | `n if (n < 0) => ...`. No new token. A guarded arm does not count toward handling every case                                                         |
 | 3     | [Match Alternatives]                                                      | pattern-matching                                                                                         | Ready       | `1                                                                                                                                                   |
 | 3     | [Binding Patterns]                                                        | pattern-matching                                                                                         | Ready       | A name for the whole value. Syntax is [open][Q-binding-syntax]: `@` clashes with natives                                                             |
+| 4     | [Compiled Modules]                                                        | generic-types: monomorphization; modules: source modules                                                 | Not started | A module without its source. Must ship generic bodies ([body form][Q-bodyform]) |
 | 4     | [Associated Types]                                                        | generic-traits                                                                                           | Ready       | `type Item;` in a trait, `type Item = i64;` in an impl, `I::Item`, and `Source[Item = i64]` in a bound. Draft                                        |
 | 4     | [Generic Supertraits]                                                     | generic-traits                                                                                           | Ready       | `trait Numbered: Source[i64]`                                                                                                                        |
 | 4     | [Trait Parameter Bounds]                                                  | generic-traits                                                                                           | Ready       | `trait Report[T: Display]`                                                                                                                           |
@@ -137,7 +150,7 @@ Monomorphization will make those calls direct.
 | M1   | [Generic Types]: [Part 5: monomorphization][gt-5] |                                                               |
 | M2   | [Collection Methods]                              | L7 if methods go through `Iterator`                          |
 | M4   | [Dependencies]                                    |                                                               |
-| M5   | [Modules]: [compiled modules][mo-8]               | M1                                                            |
+| M5   | [Compiled Modules]                                | M1                                                            |
 
 Not in a track, and can be built any time their needs are done:
 [Tuple Structs], [Rest Binding], [Rest Position], [List Literals],
@@ -148,8 +161,10 @@ Not in a track, and can be built any time their needs are done:
 [Try Operator], [Non-Stopping Functions], [Option Equality],
 [Comparison Type Inference], [Combined Type Arguments], [Never Variant Match],
 [Collection Variant Equality], [Native Enum Arguments], [Generic Supertraits],
-[Trait Parameter Bounds], [Repeated Trait Impls] and [From and Into]'s first
-two parts. [Macros], with [spans that survive generation][mc-8], is not in a
+[Trait Parameter Bounds], [Repeated Trait Impls], [Re-Exports], [Use In Blocks], [Use Self],
+[Nested Use Lists], [Use Enum Variants], [Paths Without Use], [Folder Lib Files],
+[Prelude Wildcard], [Project Visibility], [Parent File Names], [Names Through Super],
+[Module Constants], [Static Trait Calls] and [From and Into]'s first two parts. [Macros], with [spans that survive generation][mc-8], is not in a
 track either. It has the same concrete syntax tree question as the formatter.
 The dispatch question for tuples and tuple structs
 ([Q-category]) waited on Primitive Impls, which is done.
@@ -190,7 +205,7 @@ The dispatch question for tuples and tuple structs
 | [Generic Types]          | epic     | Partial     |
 | [Dependencies]           | epic     | Not started |
 | [Macros]                 | epic     | Not started |
-| [Modules]                | epic     | Partial     |
+| [Modules]                | epic     | Done        |
 | [Projects]               | epic     | Partial     |
 | [Tooling Data]           | epic     | Done        |
 | [Top-Level Declarations] | epic     | Done        |
@@ -244,6 +259,20 @@ The dispatch question for tuples and tuple structs
 | [Repeated Trait Impls]   | feature  | Not started |
 | [Trait Parameter Bounds] | feature  | Not started |
 | [Try Operator]           | feature  | Not started |
+| [Compiled Modules]       | feature  | Not started |
+| [Folder Lib Files]       | feature  | Not started |
+| [Module Constants]       | feature  | Not started |
+| [Names Through Super]    | feature  | Not started |
+| [Nested Use Lists]       | feature  | Not started |
+| [Parent File Names]      | feature  | Not started |
+| [Paths Without Use]      | feature  | Not started |
+| [Prelude Wildcard]       | feature  | Not started |
+| [Project Visibility]     | feature  | Not started |
+| [Re-Exports]             | feature  | Not started |
+| [Static Trait Calls]     | feature  | Not started |
+| [Use Enum Variants]      | feature  | Not started |
+| [Use In Blocks]          | feature  | Not started |
+| [Use Self]               | feature  | Not started |
 | [Code Navigation]        | tooling  | Done        |
 | [Completion]             | tooling  | Done        |
 | [Completion Extras]      | tooling  | Ready       |
@@ -263,8 +292,8 @@ The dispatch question for tuples and tuple structs
 
 ## Critical paths
 
-- **Epics:** generic-types: type parameters → trait bounds → monomorphization
-  → compiled modules. Four stages.
+- **Epics:** generic-types: type parameters → trait bounds → monomorphization. Three stages,
+  and compiled-modules, a feature, comes after them.
 - **Modules:** top-level-declarations (built) → source modules (built) → dependencies. It
   does not wait on monomorphization.
 - **Standard library methods:** primitive-impls (built) and monomorphization
@@ -297,6 +326,10 @@ Known work and bugs that no proposal covers. Nothing here has been rejected.
   on the kirbylang branch `lsp-on-change-delay`, which is not merged.
 - **Cancelling a check** that a later edit replaces.
 - **A book page about editor setup.** Put off.
+- **A path to a built-in type,** such as Rust's `std::primitive::i64`, so that a program can
+  declare a type called `i64`. Decided in [Modules][Q-builtin-names].
+- **A `pub` variable with a private type that nobody wrote.** `pub let first = Order { n: 1 };`
+  compiles when `Order` is private. With the type written, it is an error.
 
 ## Closed
 
@@ -401,9 +434,22 @@ proposal, and generic types doesn't reopen.
 [Where Clauses]: ./proposals/where-clauses/PROPOSAL.md
 [Q-map-where]: ./proposals/map/PROPOSAL.md#q-is-the-map-a-runtime-object-in-c-or-a-struct-in-the-standard-library
 [Modules]: ./proposals/modules/PROPOSAL.md
+[Compiled Modules]: ./proposals/compiled-modules/PROPOSAL.md
+[Folder Lib Files]: ./proposals/folder-lib-files/PROPOSAL.md
+[Module Constants]: ./proposals/module-constants/PROPOSAL.md
+[Names Through Super]: ./proposals/names-through-super/PROPOSAL.md
+[Nested Use Lists]: ./proposals/nested-use-lists/PROPOSAL.md
+[Parent File Names]: ./proposals/parent-file-names/PROPOSAL.md
+[Paths Without Use]: ./proposals/paths-without-use/PROPOSAL.md
+[Prelude Wildcard]: ./proposals/prelude-wildcard/PROPOSAL.md
+[Project Visibility]: ./proposals/project-visibility/PROPOSAL.md
+[Re-Exports]: ./proposals/re-exports/PROPOSAL.md
+[Static Trait Calls]: ./proposals/static-trait-calls/PROPOSAL.md
+[Use Enum Variants]: ./proposals/use-enum-variants/PROPOSAL.md
+[Use In Blocks]: ./proposals/use-in-blocks/PROPOSAL.md
+[Use Self]: ./proposals/use-self/PROPOSAL.md
 [Dependencies]: ./proposals/dependencies/PROPOSAL.md
 [mo-1]: ./proposals/modules/PROPOSAL.md#part-1-module-names
-[mo-8]: ./proposals/modules/PROPOSAL.md#part-8-compiled-modules
 [Pattern Matching]: ./proposals/pattern-matching/PROPOSAL.md
 [Match Guards]: ./proposals/match-guards/PROPOSAL.md
 [Never Type]: ./proposals/never-type/PROPOSAL.md
@@ -551,6 +597,9 @@ proposal, and generic types doesn't reopen.
 [Q-set-literal]: ./proposals/set/PROPOSAL.md#q-is-there-a-literal-and-what-does-it-look-like
 [Q-scope-order]: ./proposals/collection-methods/PROPOSAL.md#q-should-this-start-from-arrays-alone-or-wait-until-tuplessetmap-are-at-least-sketched
 [Q-category]: ./proposals/collection-methods/PROPOSAL.md#q-is-collection-type-one-category-or-two
-[Q-bodyform]: ./proposals/modules/PROPOSAL.md#q-in-what-form-does-a-module-ship-its-generic-bodies
+[Q-builtin-names]: ./proposals/modules/PROPOSAL.md#q-can-a-declaration-take-a-built-in-types-name
+[Q-static-syntax]: ./proposals/static-trait-calls/PROPOSAL.md#q-how-is-it-written
+[Q-variant-patterns]: ./proposals/use-enum-variants/PROPOSAL.md#q-can-the-short-name-be-used-in-a-pattern
+[Q-bodyform]: ./proposals/compiled-modules/PROPOSAL.md#q-in-what-form-does-a-module-ship-its-generic-bodies
 [Q-naming]: ./proposals/modules/PROPOSAL.md#q-is-a-module-named-by-its-file-path-or-by-a-namespace
 [Q-comptime]: ./proposals/top-level-declarations/PROPOSAL.md#q-how-much-is-a-comptime-value

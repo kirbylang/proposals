@@ -1,8 +1,8 @@
 ---
-status: Draft
+status: Closed
 category: epic
 created: 2026-09-18
-from_commit: 0db4d9c4
+from_commit: 9bddd003
 ---
 
 # Proposal: Modules
@@ -12,15 +12,10 @@ modules reach those names
 with a `use` line, and only the ones marked `pub`. A module's name comes from its
 project's name and the file's place in the project, such as `shop::cart`.
 
-The work is in two stages:
+Every module is compiled from its source each time. Modules without their source are the
+[Compiled Modules Proposal].
 
-1. **Source modules** ([Part 1] to [Part 7]). Every module is compiled from its
-   source each time. This needs nothing that is not built.
-2. **Compiled modules** ([Part 8]). A module is shipped without its source. This
-   waits for monomorphization.
-
-The first stage is built. [What is built](#what-is-built) says where it differs from
-the plan.
+All of it is built. [What is built](#what-is-built) says where it differs from the plan.
 
 ---
 
@@ -97,14 +92,13 @@ and a function with a bound, declared in one library file and used with a struct
 from another file, run and build today. Monomorphization changes how the
 compiler produces that code, not how files find each other's names.
 
-Only [Part 8] waits. To copy a generic function for a new type, the compiler needs
-the function's body. A module compiled from source always has it. A module shipped
-without its source has to carry it ([Q-bodyform]).
+Only modules without their source wait ([Compiled Modules Proposal]). To copy a generic function for a new type, the compiler needs
+the function's body. A module compiled from source always has it.
 
 ## What is built
 
 [Part 1] to [Part 7]: source modules, `pub`, `krb check`, the `std` modules, modules in
-the language server, and the end of `libs` ([PR #348], [PR #349], [PR #350]). The
+the language server, and the end of `libs` ([PR #348], [PR #349], [PR #350], [PR #364]). The
 problem statement above describes Kirby before them.
 
 Where it differs from the plan, or settles what the plan left open:
@@ -115,10 +109,8 @@ Where it differs from the plan, or settles what the plan left open:
 - **A private method belongs to the module of the `impl` that has it,** and a private
   field to the module of its type. So an `impl` in another file can call a private
   helper that it declares itself. Rust does the same.
-- **A private field with the name of a method** can be used in its module, but
-  `value.name` means the method there, except in an `impl` of the type. So a getter
-  can have the name of its field. In Rust `value.name()` is always the method and
-  `value.name` is always the field.
+- **A field and a method can share a name.** `value.name` is always the field and
+  `value.name()` always the method, as in Rust.
 - **A program's own `Option`, `Eq` or other [Q-prelude] name** is shown as
   `self::Option` in errors and by a running program, to tell it from the standard one.
 - **`pub` on a variable** is checked against the type that is written. A type that is
@@ -139,7 +131,6 @@ What this proposal covers:
 - Which files may write an `impl`.
 - Splitting the standard library into modules.
 - Removing `libs`.
-- Later, modules shipped without their source.
 
 The following is intentionally left out of scope for this proposal:
 
@@ -216,7 +207,7 @@ What this proposal takes from them:
 
 ### Rules monomorphization needs
 
-These hold from the first stage, so that nothing has to be redone:
+These hold already, so that nothing has to be redone:
 
 - **A name is resolved in the file that wrote it,** to its declaration, before any
   copy of the code is made. A copy keeps the same declarations.
@@ -405,7 +396,8 @@ use shop::money::{format as show};   // show
   no `use shop::cart;` is an error that says which line to add. All the files a
   file needs are then listed at its top.
 - A `use` of a name the file also declares, or of one name twice, is an error.
-- A trait's methods can be called without a `use` of the trait, as today.
+- Calling a method that comes from a trait needs a `use` of the trait, unless the
+  module declares the trait or it is a [Q-prelude] one ([Q-trait-use]).
 
 When a `use` line of the file `krb` is given names the project, `krb` loads every
 `.krb` file under the project's `src`, sorted by path so that errors come in the same
@@ -503,7 +495,7 @@ are in, so `1.add(2)` and `[1, 2].join(", ")` need no `use`.
 add `use` lines. The `-p` option goes too, since a file's `use` lines say what to
 load. `src/project_libs.c` and most of `src/namespaces.c` are deleted.
 
-This is the last part of the first stage, so `libs` works until modules replace
+This is the last part, so `libs` works until modules replace
 all of it. Rules that exist only for `libs` can go earlier when they are in the way,
 such as the one that a file can't use a file listed after it. The tests of `libs` that
 cover names, generics and traits across files become tests of modules.
@@ -511,25 +503,6 @@ cover names, generics and traits across files become tests of modules.
 The language server moves in the same step: it checks an open file with the
 modules it uses. Renaming a file or folder should also change `use` lines, which is
 not built ([Rename Files and Prefixes Proposal]).
-
-#### Part 8: Compiled modules
-
-<!-- [Part 8]: #part-8-compiled-modules -->
-
-**Waits for monomorphization** (Part 5 of the [Generic Types Proposal]).
-
-Kirby can write a compiled program to a file, but it holds no types
-(`src/compiled_unit.h`). To use a module without its source, two things are
-missing:
-
-- **Its interface:** the public names, their types, and which types implement
-  which traits. The type checker needs this ([Q-interface]).
-- **The bodies of its generic code,** so that the compiler can make a copy for a
-  new type ([Q-bodyform]).
-
-The rules of the first stage do not change. What a project ships is its `pub`
-names, and [Q-coherence] is checked with only the project's own source and the
-interfaces of what it uses.
 
 ## Impacts
 
@@ -548,8 +521,9 @@ interfaces of what it uses.
 
 - [Dependencies Proposal]: using another project. Depends on this.
 - [Projects Proposal]: the project file and the root folder. This adds `name`.
-- [Generic Types Proposal]: [Part 8] needs its Part 5. Its Part 6 describes
-  compiled modules and the orphan rule, and is updated to match.
+- [Compiled Modules Proposal]: modules without their source.
+- [Generic Types Proposal]: its Part 6 describes compiled modules and the orphan rule,
+  and is updated to match.
 - [Tooling Data Proposal]: closed. Each file has one id for a whole session, so a
   module needs nothing new. A path relative to the project root ([Q-paths]) also
   gives a module's name. What debug information a compiled module carries is
@@ -566,8 +540,7 @@ interfaces of what it uses.
 - [Formatter Proposal]: removes it.
 - [Scripts Proposal]: a script can't be a module.
 - [Embedded Library Proposal]: whether a host function can belong to a module is
-  [Q-host-names]. Its file format is the start of [Q-interface].
-- [Macros Proposal]: shares [Q-reflect-shared].
+  [Q-host-names].
 - [From and Into Proposal]: `impl From[Meters] for f64` is allowed by
   [Q-coherence].
 
@@ -605,6 +578,8 @@ Prints `$250` and `$100`.
 | `struct_private_members_in_the_same_module`    | Runs, for a function and for the `impl` of another type |
 | `private_method_of_a_block_called_by_the_outer_module_error` | Error at the method                       |
 | `trait_impl_in_a_third_file`                   | Runs                                                    |
+| `trait_method_without_use_errors`              | Says which `use` line to add                            |
+| `private_traits_of_one_name`                   | Runs. Each file finds the methods of its own trait      |
 | `impl_of_a_standard_trait_for_a_standard_type_error` | Error at the trait                                |
 | `program_declares_its_own_date`                | Runs                                                    |
 | `modules_that_use_each_other`                  | Runs, for functions and for types that hold each other  |
@@ -640,11 +615,40 @@ Prints `$250` and `$100`.
 | `outer_name_without_super_error`               | Says to write `super::`                                 |
 | `build_a_program_with_modules`                 | The built program runs without the sources              |
 
+## Outcome
+
+**Status:** Accepted
+
+[Part 1] to [Part 7] are built ([PR #348], [PR #349], [PR #350], [PR #364]).
+[What is built](#what-is-built) lists the differences.
+
+Moved out:
+
+- Part 8 is the [Compiled Modules Proposal].
+- New ideas have a proposal each: [Re-Exports][Re-Exports Proposal],
+  [Use In Blocks][Use In Blocks Proposal], [Use Self][Use Self Proposal],
+  [Paths Without Use][Paths Without Use Proposal],
+  [Folder Lib Files][Folder Lib Files Proposal],
+  [Prelude Wildcard][Prelude Wildcard Proposal],
+  [Project Visibility][Project Visibility Proposal],
+  [Module Constants][Module Constants Proposal],
+  [Static Trait Calls][Static Trait Calls Proposal],
+  [Use Enum Variants][Use Enum Variants Proposal],
+  [Nested Use Lists][Nested Use Lists Proposal],
+  [Names Through Super][Names Through Super Proposal] and
+  [Parent File Names][Parent File Names Proposal].
+
+Not built, and in no proposal. Both are in the [roadmap's list][roadmap-loose]:
+
+- A path to a built-in type ([Q-builtin-names]).
+- An error for a `pub` variable whose private type is worked out from its value.
+
 ## Questions
 
 ### **Q:** Is a module named by its file path or by a namespace?
 
-<!-- [Q-naming]: #q-is-a-module-named-by-its-file-path-or-by-a-namespace -->
+<!-- [Q-builtin-names]: #q-can-a-declaration-take-a-built-in-types-name
+[Q-naming]: #q-is-a-module-named-by-its-file-path-or-by-a-namespace -->
 
 **Status:** Answered
 
@@ -709,7 +713,7 @@ monomorphization.
 
 <!-- [Q-assembly]: #q-how-are-modules-named-resolved-and-assembled -->
 
-**Status:** Partly answered
+**Status:** Answered
 
 #### Answer
 
@@ -719,7 +723,7 @@ monomorphization.
 - `libs` is removed.
 - Finding other projects, and their versions, is in the [Dependencies Proposal].
 
-Still open, for [Part 8]: how a compiled module and its interface are found.
+How a compiled module is found is in the [Compiled Modules Proposal].
 
 ### **Q:** Which declarations carry `pub`, and what are the defaults?
 
@@ -860,7 +864,7 @@ try structs out, and nothing in the language depends on it.
 
 <!-- [Q-use-forms]: #q-which-other-forms-does-use-have -->
 
-**Status:** Partly answered
+**Status:** Answered
 
 - **`use shop::cart as basket;`** Two modules can end with the same name, and
   nothing else lets a file use both.
@@ -873,7 +877,8 @@ try structs out, and nothing in the language depends on it.
 
 2026-12-30: `as` is added, and `*` is left out.
 
-Still open: `pub use`. It is proposed for later, with the [Dependencies Proposal].
+2027-01-01: `pub use` is the [Re-Exports Proposal]. `*` comes back for modules called
+`prelude` only, in the [Prelude Wildcard Proposal].
 
 ### **Q:** What happens to a `use` that is not used?
 
@@ -889,6 +894,44 @@ Still open: `pub use`. It is proposed for later, with the [Dependencies Proposal
 
 2026-12-30: (a). The rule can be configured, and is a warning by default. The
 [Formatter Proposal] removes the line. The compiler says nothing.
+
+### **Q:** Does calling a trait's method need a `use` of the trait?
+
+<!-- [Q-trait-use]: #q-does-calling-a-traits-method-need-a-use-of-the-trait -->
+
+**Status:** Answered
+
+```kirby
+// src/cart.krb
+pub trait Label { fun label(self): string; }
+impl Label for i64 { fun label(self): string = "cart"; }
+```
+
+```kirby
+// src/invoice.krb
+trait Label { fun label(self): string; }
+impl Label for i64 { fun label(self): string = "invoice"; }
+
+pub fun describe(number: i64): string = number.label();
+```
+
+- **(a) No.** `number.label()` is then an error, as the method is in both traits,
+  though `invoice` never names `cart`. A new trait in one project could stop another
+  project from compiling.
+- **(b) Yes,** as in Rust, where it is error E0599 without one (run with rustc 1.100.1).
+
+#### Answer
+
+2026-12-31: (b). The rules are Rust's, each run with rustc 1.100.1:
+
+- A `module` block needs its own line, also for a trait of the module around it.
+- `use shop::cart::Label as CartLabel;` counts. `use shop::cart;` does not.
+- In a function with `T: cart::Label`, a value of type `T` has the trait's methods
+  and those of its supertraits, with no line. `cart::Label.label(5)` needs none either.
+- The traits of [Q-prelude] need none.
+
+One difference is left. Two traits that the same code could use can't both give a type
+a *static* method of one name, as there is no way to write which one is meant.
 
 ### **Q:** Are files that no `use` line leads to loaded?
 
@@ -916,7 +959,8 @@ Today's `libs` behave this way when the file with the `impl` is left out (run).
 
 - **(a) Load all of a project's `src`,** once a `use` line names the
   project. Every `impl` is then always there, and removing an unused `use` can never
-  change a program. Gleam compiles every file in `src`, Go every file of a package.
+  change a program. A `use` of a trait is used when one of its methods is called
+  ([Q-trait-use]). Gleam compiles every file in `src`, Go every file of a package.
   In Rust the same program works, because the `impl` is part of the crate (run with
   rustc 1.100.1). The cost: a mistake in any file of `src` stops `krb run`.
 - **(b) Load only what is used, and allow an `impl` only in the file of its trait or
@@ -934,47 +978,11 @@ Today's `libs` behave this way when the file with the `impl` is left out (run).
 
 <!-- [Q-pub-project]: #q-can-a-name-be-shared-inside-a-project-but-hidden-from-others -->
 
-**Status:** Open. Can wait for the [Dependencies Proposal].
+**Status:** Moved to the [Project Visibility Proposal]
 
 A helper used by two files of a project has to be `pub`, and is then visible to
 every project that uses this one. Rust has `pub(crate)` for it. Until other
 projects can be used, there is no difference.
-
-### **Q:** What exactly does a module interface contain, and in what format?
-
-<!-- [Q-interface]: #q-what-exactly-does-a-module-interface-contain-and-in-what-format -->
-
-**Status:** Open
-
-The interface must carry enough for both a consumer's checker (type shapes and
-signatures) and a consumer's compiler (generic bodies).
-
-Options and sub-questions: what serialization format (an extension of
-`CompiledUnit`, a separate side-file, or both); how it is versioned so a
-consumer can detect an incompatible producer; whether the interface is a
-separate artifact from the bytecode or embedded alongside it. This is the
-central open question of [Part 8]. The [Embedded Library Proposal] proposes the container for a bare
-unit ([Embedded Lbrary Part 9]), and that container exists now: `src/unit_bytes.c`
-(kirbylang #118) writes a `CompiledUnit` as the magic `KRBC`, a format version,
-the Kirby version and the unit, and a unit made by another Kirby version is
-refused. So a bare unit already has an answer to the versioning question; the
-interface would need its own.
-
-### **Q:** In what form does a module ship its generic bodies?
-
-<!-- [Q-bodyform]: #q-in-what-form-does-a-module-ship-its-generic-bodies -->
-
-**Status:** Open
-
-Monomorphizing a module's generic against a new type needs the generic's body
-to travel with the module.
-
-Options: (a) ship the checked AST directly; (b) design a smaller, stable
-intermediate representation derived from it. The AST is simplest and already
-exists but is larger and ties the on-disk format to the AST's shape; a dedicated
-intermediate form is more work but more stable across compiler versions. This
-interacts with how `CompiledUnit` (which stores no types today) is extended, and
-with the [Tooling Data Proposal] (generated/shipped syntax still needs origins).
 
 ### **Q:** Can a declaration take a built-in type's name?
 
@@ -999,20 +1007,6 @@ by. Until then a built-in name is rejected for structs, traits and type aliases
 ([Primitive Impls Proposal]). A type parameter can take such a name. The
 `trait Date` clash is solved by [Part 6].
 
-### **Q:** How do modules interact with compile-time reflection?
-
-<!-- [Q-reflect-shared]: #q-how-do-modules-interact-with-compile-time-reflection -->
-
-**Status:** Open
-
-A module's public interface records a struct's fields and types; compile-time
-reflection (from the macro proposal) needs the same information.
-
-Options: (a) one body of data with two readers — the interface serializes it,
-reflection exposes it; (b) two separate mechanisms. (a) avoids duplication but
-couples the module and macro designs. This question is shared with the macro
-proposal.
-
 ## Glossary
 
 These are both technical and non technical terms used throughout the proposal.
@@ -1025,12 +1019,6 @@ These are both technical and non technical terms used throughout the proposal.
 - **Visibility**: Whether a declaration can be used from other files.
 - **Full name**: A name with its project and module in front, such as
   `shop::cart::Cart`.
-- **Module Interface**: What a compiled module says about itself: its public
-  names, their types and impls, and the bodies of its generic code.
-- **CompiledUnit**: Kirby's compiled form of a program (`src/compiled_unit.h`):
-  bytecode, constants, upvalues, and strings, with no type information.
-- **Monomorphization**: Compiling generic code by making a separate copy for each
-  set of types it is used with. See the [Generic Types Proposal].
 - **Coherence**: The rule that a trait is implemented for a type only once.
 - **Orphan rule**: The rule that decides which project may write an impl.
 
@@ -1045,6 +1033,8 @@ These are both technical and non technical terms used throughout the proposal.
 [Glossary]: #glossary
 [Questions]: #questions
 
+[Q-builtin-names]: #q-can-a-declaration-take-a-built-in-types-name
+[roadmap-loose]: ../../ROADMAP.md#not-in-any-proposal
 [Part 1]: #part-1-module-names
 [Part 2]: #part-2-pub-on-a-top-level-declaration
 [Part 3]: #part-3-use
@@ -1052,10 +1042,23 @@ These are both technical and non technical terms used throughout the proposal.
 [Part 5]: #part-5-who-may-write-an-impl
 [Part 6]: #part-6-the-standard-library-as-modules
 [Part 7]: #part-7-remove-libs
-[Part 8]: #part-8-compiled-modules
 
 <!-- Proposals -->
 
+[Compiled Modules Proposal]: ../compiled-modules/PROPOSAL.md
+[Re-Exports Proposal]: ../re-exports/PROPOSAL.md
+[Use In Blocks Proposal]: ../use-in-blocks/PROPOSAL.md
+[Use Self Proposal]: ../use-self/PROPOSAL.md
+[Paths Without Use Proposal]: ../paths-without-use/PROPOSAL.md
+[Folder Lib Files Proposal]: ../folder-lib-files/PROPOSAL.md
+[Prelude Wildcard Proposal]: ../prelude-wildcard/PROPOSAL.md
+[Project Visibility Proposal]: ../project-visibility/PROPOSAL.md
+[Module Constants Proposal]: ../module-constants/PROPOSAL.md
+[Static Trait Calls Proposal]: ../static-trait-calls/PROPOSAL.md
+[Use Enum Variants Proposal]: ../use-enum-variants/PROPOSAL.md
+[Nested Use Lists Proposal]: ../nested-use-lists/PROPOSAL.md
+[Names Through Super Proposal]: ../names-through-super/PROPOSAL.md
+[Parent File Names Proposal]: ../parent-file-names/PROPOSAL.md
 [Dependencies Proposal]: ../dependencies/PROPOSAL.md
 [Generic Types Proposal]: ../generic-types/PROPOSAL.md
 [From and Into Proposal]: ../from-into/PROPOSAL.md
@@ -1090,13 +1093,10 @@ These are both technical and non technical terms used throughout the proposal.
 
 <!-- Questions -->
 
-[Q-interface]: #q-what-exactly-does-a-module-interface-contain-and-in-what-format
-[Q-bodyform]: #q-in-what-form-does-a-module-ship-its-generic-bodies
 [Q-naming]: #q-is-a-module-named-by-its-file-path-or-by-a-namespace
 [Q-coherence]: #q-what-is-the-coherence-rule-across-modules
 [Q-public]: #q-which-declarations-carry-pub-and-what-are-the-defaults
 [Q-assembly]: #q-how-are-modules-named-resolved-and-assembled
-[Q-reflect-shared]: #q-how-do-modules-interact-with-compile-time-reflection
 [Modules inside a file]: #modules-inside-a-file
 [Q-outer-names]: #q-how-does-a-module-block-use-the-names-around-it
 [Q-super-twice]: #q-can-super-be-repeated
@@ -1106,10 +1106,12 @@ These are both technical and non technical terms used throughout the proposal.
 [Q-root-file]: #q-which-file-is-the-projects-own-module
 [Q-prelude]: #q-which-names-need-no-use-line
 [Q-unused-use]: #q-what-happens-to-a-use-that-is-not-used
+[Q-trait-use]: #q-does-calling-a-traits-method-need-a-use-of-the-trait
 [Q-loaded]: #q-are-files-that-no-use-line-leads-to-loaded
 [Q-use-forms]: #q-which-other-forms-does-use-have
 [PR #348]: https://github.com/kirbylang/kirbylang/pull/348
 [PR #349]: https://github.com/kirbylang/kirbylang/pull/349
 [PR #350]: https://github.com/kirbylang/kirbylang/pull/350
+[PR #364]: https://github.com/kirbylang/kirbylang/pull/364
 [SE-0169]: https://github.com/swiftlang/swift-evolution/blob/main/proposals/0169-improve-interaction-between-private-declarations-and-extensions.md
 [Q-pub-project]: #q-can-a-name-be-shared-inside-a-project-but-hidden-from-others

@@ -909,8 +909,8 @@ in `tests/`.
   check-only question ([Q-check-only]) should be settled together. Its pass
   over the top level reports its errors through `SourceError` like the rest
   ([Part 4]). That proposal is updated to say so.
-- [Modules Proposal] — the bytecode file of [Part 9] is the container that
-  proposal's compiled modules need ([Q-interface]), and its interface data would
+- [Compiled Modules Proposal] — the bytecode file of [Part 9] is the container that
+  proposal needs ([Q-interface]), and its interface data would
   go beside the unit in the same file. Whether host functions become a module
   is [Q-host-names]. That proposal is updated to say so.
 - [Tooling Data Proposal] — its Part 5 added a source name to `compile`
@@ -2330,6 +2330,7 @@ These are both technical and non technical terms used throughout the proposal.
 
 [Top-Level Declarations Proposal]: ../top-level-declarations/PROPOSAL.md
 [Modules Proposal]: ../modules/PROPOSAL.md
+[Compiled Modules Proposal]: ../compiled-modules/PROPOSAL.md
 [Tooling Data Proposal]: ../tooling-support-data/PROPOSAL.md
 [Result Proposal]: ../result/PROPOSAL.md
 [Debugger Proposal]: ../debugger/PROPOSAL.md
@@ -2352,7 +2353,7 @@ These are both technical and non technical terms used throughout the proposal.
 <!-- Other proposals' questions -->
 
 [Q-check-only]: ../top-level-declarations/PROPOSAL.md#q-how-are-tests-that-only-check-compilation-written
-[Q-interface]: ../modules/PROPOSAL.md#q-what-exactly-does-a-module-interface-contain-and-in-what-format
+[Q-interface]: ../compiled-modules/PROPOSAL.md#q-what-does-a-modules-interface-hold-and-in-what-format
 [Q-strip]: ../tooling-support-data/PROPOSAL.md#q-is-tooling-data-always-recorded
 [Q-check]: ../debugger/PROPOSAL.md#q-how-does-the-vm-check-whether-to-stop
 [Q-register]: ../testing/PROPOSAL.md#q-how-are-tests-registered-when-the-top-level-cannot-make-calls

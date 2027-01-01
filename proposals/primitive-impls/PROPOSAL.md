@@ -295,7 +295,7 @@ number and level with `NaN` ([PR #190]).
 | Calling a hidden static trait method | no way to call it | [Generic Types Proposal] [10.10][Q-hidden-static] |
 | `Default` for a tuple | not implemented | [Collection Methods Proposal] ([Q-tuple-traits]) |
 | A tuple of 9 or more items | no impls, and no methods | [Collection Methods Proposal] ([Q-tuple-traits]) |
-| Reaching a built-in type by a path | no paths | [Modules Proposal] ([Q-builtin-names]) |
+| Reaching a built-in type by a path | no path for them | Decided ([Q-builtin-names]), not built. In the [roadmap](../../ROADMAP.md#not-in-any-proposal) |
 
 Two smaller limits have no proposal:
 

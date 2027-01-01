@@ -188,10 +188,21 @@ fun main(): unit {
 
 The finding reads `file.krb:1: 'cart' is not used. [unused-use]`.
 
-One file is enough to know. Every path in code starts with a name from a `use` line
-or one the file declares, and a trait's methods need no `use` of the trait. A local
-that hides the name is not a use of it. Removing the line never drops an `impl`,
+Every path in code starts with a name from a `use` line or one the file declares. A
+local that hides the name is not a use of it. Removing the line never drops an `impl`,
 because all of `src` is loaded ([Modules: Q-loaded][Q-loaded]).
+
+**A trait needs the type checker.** Its `use` line is also used by a call of one of its
+methods ([Modules: Q-trait-use][Q-trait-use]):
+
+```kirby
+use shop::labels::Label;   // used, though the name is not written again
+
+fun main(): unit { @println(5.label()); }
+```
+
+So this one file is not enough to know. The rule runs after type checking, with `src`
+loaded, and the checker records which trait each call found.
 
 ### Implementation Plan
 
@@ -361,6 +372,7 @@ These are both technical and non-technical terms used throughout the proposal.
 
 [Q-level]: #q-level-can-a-project-choose-how-serious-a-rule-is
 [Q-loaded]: ../modules/PROPOSAL.md#q-are-files-that-no-use-line-leads-to-loaded
+[Q-trait-use]: ../modules/PROPOSAL.md#q-does-calling-a-traits-method-need-a-use-of-the-trait
 
 <!-- Proposals -->
 

@@ -245,7 +245,7 @@ The following is intentionally left out of scope for this proposal:
 - `match` and checking that every variant is handled. See the [Pattern Matching Proposal].
 - Generating `Display` or `Eq` for an enum. The sketch writes `Display` by hand. See the [Macros Proposal].
 - Turning a number into a variant
-- Using a variant without writing the enum's name in front of it. [Q-bare-variants] is answered: a pattern writes the enum name. Leaving it out stays with the [Modules Proposal].
+- Using a variant without writing the enum's name in front of it. [Q-bare-variants] is answered: a pattern writes the enum name. Leaving it out with a `use` line is the [Use Enum Variants Proposal].
 - Declaring an enum inside a function or block. The top level rule for declarations stays.
 - The `Result` type's uses: natives that return it and the `?` operator. See the [Result Proposal].
 
@@ -1041,6 +1041,7 @@ These are both technical and non-technical terms used throughout the proposal.
 [Primitive Impls Proposal]: ../primitive-impls/PROPOSAL.md
 [Macros Proposal]: ../macros/PROPOSAL.md
 [Modules Proposal]: ../modules/PROPOSAL.md
+[Use Enum Variants Proposal]: ../use-enum-variants/PROPOSAL.md
 [Debugger Proposal]: ../debugger/PROPOSAL.md
 [Collection Methods Proposal]: ../collection-methods/PROPOSAL.md
 [Ordering Proposal]: ../ordering/PROPOSAL.md

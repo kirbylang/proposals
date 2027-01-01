@@ -338,8 +338,9 @@ when the file never uses it, and the whole line when no name is left:
 +use shop::money::Money;
 ```
 
-- It uses the same function as the linter's `unused-use` rule ([Linter Proposal]),
-  which needs only the one file.
+- It uses the same function as the linter's `unused-use` rule ([Linter Proposal]). For
+  a trait that rule needs the type checker, and the formatter reads only the one file
+  ([Q-trait-lines]).
 - **The check changes.** This is the one edit that changes the tree. The formatter
   removes the names from the tree it parsed first, and [Part 5] compares the output
   with that.
@@ -940,6 +941,23 @@ Today `krb format` needs file paths, and no path is a usage error. Options:
 - **(c) Neither, for now** (proposed). The shell can pass the files:
   `krb format $(find . -name '*.krb')`.
 
+### **Q:** What does the formatter do with a `use` line that may name a trait?
+
+<!-- [Q-trait-lines]: #q-what-does-the-formatter-do-with-a-use-line-that-may-name-a-trait -->
+
+**Status:** Open
+
+In `use shop::labels::Label;`, `Label` can be a trait whose methods the file calls
+without writing `Label` again ([Modules: Q-trait-use][Q-trait-use]). From the one file,
+the line looks unused. Removing it would break the program.
+
+- **(a) The formatter removes no `use` lines.** `krb lint --fix` does it, after type
+  checking. `rustfmt` and `gofmt` leave the lines too, and `cargo fix` removes them.
+- **(b) The formatter reads the file that the line names,** and keeps the line when the
+  name is a trait there. An unused trait then stays until the linter reports it.
+- **(c) The formatter type checks first.** It is then slower, and can't remove a line in
+  a file with a type error.
+
 ### **Q:** Should the repo's own Kirby files be formatted?
 
 <!-- [Q-repo]: #q-should-the-repos-own-kirby-files-be-formatted -->
@@ -1010,6 +1028,7 @@ These are both technical and non-technical terms used throughout the proposal.
 [Part 10]: #part-10-settings
 [Unused use lines]: #unused-use-lines
 [Q-loaded]: ../modules/PROPOSAL.md#q-are-files-that-no-use-line-leads-to-loaded
+[Q-trait-use]: ../modules/PROPOSAL.md#q-does-calling-a-traits-method-need-a-use-of-the-trait
 
 <!-- Questions -->
 
@@ -1021,6 +1040,7 @@ These are both technical and non-technical terms used throughout the proposal.
 [Q-one-line]: #q-when-does-a-block-stay-on-one-line
 [Q-long-lines]: #q-what-happens-to-a-line-that-is-still-too-long
 [Q-dirs]: #q-what-does-the-formatter-do-with-a-folder-or-with-no-path
+[Q-trait-lines]: #q-what-does-the-formatter-do-with-a-use-line-that-may-name-a-trait
 [Q-repo]: #q-should-the-repos-own-kirby-files-be-formatted
 
 <!-- Proposals -->

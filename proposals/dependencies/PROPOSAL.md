@@ -60,7 +60,7 @@ The following is intentionally left out of scope for this proposal:
 
 - **A registry,** a central site that projects are published to and searched on.
   [Q-sources] leaves room for one.
-- **Dependencies without their source.** That is Part 8 of the [Modules Proposal],
+- **Dependencies without their source.** That is the [Compiled Modules Proposal],
   and waits for monomorphization.
 - **Dependencies written in C.**
 - **Running code when a project is fetched or built.** There are no install
@@ -153,9 +153,10 @@ hand from Part 1 on.
 
 ### Related Proposals
 
-- [Modules Proposal]: needed first, up to its Part 5. `pub use`
-  ([Q-use-forms]) and a `pub` that stops at the project ([Q-pub-project]) matter
-  more once other projects can be used.
+- [Modules Proposal]: closed. Needed first, and built.
+- [Re-Exports Proposal] and [Project Visibility Proposal]: matter more once other projects
+  can be used. Not needed by this proposal, but a project can't hide a shared helper from
+  the projects that use it until the second one is built.
 - [Projects Proposal]: the project file, and how the root is found.
 - [Generic Types Proposal]: monomorphization is not needed, because dependencies
   are compiled from source.
@@ -301,6 +302,9 @@ These are both technical and non-technical terms used throughout the proposal.
 <!-- Related proposals -->
 
 [Modules Proposal]: ../modules/PROPOSAL.md
+[Compiled Modules Proposal]: ../compiled-modules/PROPOSAL.md
+[Re-Exports Proposal]: ../re-exports/PROPOSAL.md
+[Project Visibility Proposal]: ../project-visibility/PROPOSAL.md
 [Projects Proposal]: ../projects/PROPOSAL.md
 [Generic Types Proposal]: ../generic-types/PROPOSAL.md
 [Tooling Data Proposal]: ../tooling-support-data/PROPOSAL.md
@@ -308,8 +312,6 @@ These are both technical and non-technical terms used throughout the proposal.
 [Q-cycles]: ../modules/PROPOSAL.md#q-may-two-modules-use-each-other
 [Q-loaded]: ../modules/PROPOSAL.md#q-are-files-that-no-use-line-leads-to-loaded
 [Q-coherence]: ../modules/PROPOSAL.md#q-what-is-the-coherence-rule-across-modules
-[Q-use-forms]: ../modules/PROPOSAL.md#q-which-other-forms-does-use-have
-[Q-pub-project]: ../modules/PROPOSAL.md#q-can-a-name-be-shared-inside-a-project-but-hidden-from-others
 
 <!-- External -->
 

@@ -1114,10 +1114,9 @@ A module is a unit of Kirby code that can be compiled on its own and used by
 other code that may not have its source. This part describes what a module must
 carry and the rules that make cross-module generics and impls well-defined.
 
-The [Modules Proposal] is the current design, and wins where the two differ. It
-builds modules in two stages. Modules compiled from source come first and do not
-need Part 5. This part is about the second stage, modules shipped without their
-source.
+Modules compiled from source are built ([Modules Proposal]) and did not need Part 5. This
+part is about modules shipped without their source. The [Compiled Modules Proposal] is the
+current design for those, and wins where the two differ.
 
 ### 6.1 The problem modules introduce
 
@@ -1744,3 +1743,4 @@ just build                 # produces build/debug/krb
 [mod-public]: ../modules/PROPOSAL.md#q-which-declarations-carry-pub-and-what-are-the-defaults
 [mod-coherence]: ../modules/PROPOSAL.md#q-what-is-the-coherence-rule-across-modules
 [Modules Proposal]: ../modules/PROPOSAL.md
+[Compiled Modules Proposal]: ../compiled-modules/PROPOSAL.md

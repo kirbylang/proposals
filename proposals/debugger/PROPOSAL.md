@@ -502,7 +502,7 @@ Each step is small, starts with a failing test, and leaves behavior without
   ranges, and captured variable names. [Q-paths] and [Q-strip] moved there from
   this proposal, and it holds [Q-line], [Q-files], and [Q-compiled]. Columns are
   not needed for the first version.
-- [Modules Proposal] — a module may be shipped as compiled code without its
+- [Compiled Modules Proposal] — a module may be shipped as compiled code without its
   source, and the debug information lives in that compiled code. It has to be
   decided whether it ships, and how a recorded path makes sense on another
   machine ([Q-paths] and [Q-strip], both now in the [Tooling Data Proposal]).
@@ -687,7 +687,7 @@ These are both technical and non-technical terms used throughout the proposal.
 <!-- Proposals -->
 
 [Tooling Data Proposal]: ../tooling-support-data/PROPOSAL.md
-[Modules Proposal]: ../modules/PROPOSAL.md
+[Compiled Modules Proposal]: ../compiled-modules/PROPOSAL.md
 [Macros Proposal]: ../macros/PROPOSAL.md
 [Generic Types Proposal]: ../generic-types/PROPOSAL.md
 [String Interpolation Proposal]: ../string-interpolation/PROPOSAL.md

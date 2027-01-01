@@ -24,6 +24,7 @@
 - ✅ [code-navigation](/proposals/code-navigation/PROPOSAL.md)
 - ✅ [completion](/proposals/completion/PROPOSAL.md)
 - ✅ [refactorings](/proposals/refactorings/PROPOSAL.md)
+- ✅ [modules](/proposals/modules/PROPOSAL.md)
 
 ## Draft
 
@@ -34,7 +35,6 @@ Grouped by category. See the [roadmap](/ROADMAP.md) for what each category means
 - [dependencies](/proposals/dependencies/PROPOSAL.md)
 - [generic-types](/proposals/generic-types/PROPOSAL.md)
 - [macros](/proposals/macros/PROPOSAL.md)
-- [modules](/proposals/modules/PROPOSAL.md)
 - [projects](/proposals/projects/PROPOSAL.md)
 
 ### Features
@@ -78,6 +78,20 @@ Grouped by category. See the [roadmap](/ROADMAP.md) for what each category means
 - [repeated-trait-impls](/proposals/repeated-trait-impls/PROPOSAL.md)
 - [trait-parameter-bounds](/proposals/trait-parameter-bounds/PROPOSAL.md)
 - [try-operator](/proposals/try-operator/PROPOSAL.md)
+- [compiled-modules](/proposals/compiled-modules/PROPOSAL.md)
+- [folder-lib-files](/proposals/folder-lib-files/PROPOSAL.md)
+- [module-constants](/proposals/module-constants/PROPOSAL.md)
+- [names-through-super](/proposals/names-through-super/PROPOSAL.md)
+- [nested-use-lists](/proposals/nested-use-lists/PROPOSAL.md)
+- [parent-file-names](/proposals/parent-file-names/PROPOSAL.md)
+- [paths-without-use](/proposals/paths-without-use/PROPOSAL.md)
+- [prelude-wildcard](/proposals/prelude-wildcard/PROPOSAL.md)
+- [project-visibility](/proposals/project-visibility/PROPOSAL.md)
+- [re-exports](/proposals/re-exports/PROPOSAL.md)
+- [static-trait-calls](/proposals/static-trait-calls/PROPOSAL.md)
+- [use-enum-variants](/proposals/use-enum-variants/PROPOSAL.md)
+- [use-in-blocks](/proposals/use-in-blocks/PROPOSAL.md)
+- [use-self](/proposals/use-self/PROPOSAL.md)
 
 ### Tooling
 
