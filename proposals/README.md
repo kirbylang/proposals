@@ -25,6 +25,7 @@
 - ✅ [completion](/proposals/completion/PROPOSAL.md)
 - ✅ [refactorings](/proposals/refactorings/PROPOSAL.md)
 - ✅ [modules](/proposals/modules/PROPOSAL.md)
+- ✅ [re-exports](/proposals/re-exports/PROPOSAL.md)
 
 ## Draft
 
@@ -87,7 +88,6 @@ Grouped by category. See the [roadmap](/ROADMAP.md) for what each category means
 - [paths-without-use](/proposals/paths-without-use/PROPOSAL.md)
 - [prelude-wildcard](/proposals/prelude-wildcard/PROPOSAL.md)
 - [project-visibility](/proposals/project-visibility/PROPOSAL.md)
-- [re-exports](/proposals/re-exports/PROPOSAL.md)
 - [static-trait-calls](/proposals/static-trait-calls/PROPOSAL.md)
 - [use-enum-variants](/proposals/use-enum-variants/PROPOSAL.md)
 - [use-in-blocks](/proposals/use-in-blocks/PROPOSAL.md)
@@ -102,6 +102,7 @@ Grouped by category. See the [roadmap](/ROADMAP.md) for what each category means
 - [linter](/proposals/linter/PROPOSAL.md)
 - [lua-transpiler](/proposals/lua-transpiler/PROPOSAL.md)
 - [project-symbol-search](/proposals/project-symbol-search/PROPOSAL.md)
+- [rename-aliases](/proposals/rename-aliases/PROPOSAL.md)
 - [rename-files-and-prefixes](/proposals/rename-files-and-prefixes/PROPOSAL.md)
 - [style-guide](/proposals/style-guide/PROPOSAL.md)
 - [testing](/proposals/testing/PROPOSAL.md)

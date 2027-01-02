@@ -78,12 +78,13 @@ around it, so this makes `use` lines follow the same rule as declarations.
 
 #### Part 1: Looking up names
 
-`usePath()` and `useItem()` in `src/modules.c` look with `declIn()`, which finds only what a module
-declares. When the module is the block's own or one around it, look in its imports too.
+`resolveNameInModule()` in `src/modules.c` finds what a module declares and its `pub use` names,
+and skips its private imports. When the module is the block's own or one around it, those count too.
+`importCanDefineName()` has to agree, as a `use` line can then wait for a private one.
 
 #### Part 2: Order
 
-`use super::Tea;` in a block needs the `use` lines of the file to be read first. They are today.
+`use super::Tea;` in a block needs no more. The `use` lines are resolved in passes, in any order.
 
 #### Part 3: Language server
 
@@ -98,7 +99,8 @@ Completion after `super::` offers the names.
 ### Related Proposals
 
 - [Modules Proposal] — Closed. Added `super` and `self`.
-- [Re-Exports Proposal] — A `pub use` would make the name visible to other files too.
+- [Re-Exports Proposal] — Closed. A `pub use` makes the name visible to other files too, and
+  `super::` already reaches it.
 
 ### Testing Plan
 

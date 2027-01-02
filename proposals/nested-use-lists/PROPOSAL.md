@@ -83,7 +83,7 @@ or the parser makes one `UseNode` for each module.
 
 #### Part 3: Looking up names
 
-`readUseLines()` in `src/modules.c` handles each item with the path in front of it.
+`addImports()` and `finalizeImports()` in `src/modules.c` handle each item with the path in front of it.
 
 #### Part 4: Language server
 

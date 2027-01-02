@@ -77,7 +77,7 @@ Accept `self` as a name between the braces in `useDeclaration()` (`src/parser.c`
 
 #### Part 2: Looking up names
 
-`useItem()` in `src/modules.c` looks an item up inside the module of the path. For `self`, the item is that module, with the last part of the path as its name.
+`resolveImport()` in `src/modules.c` looks an item up inside the module of the path. For `self`, the item is that module, with the last part of the path as its name.
 
 #### Part 3: Language server
 

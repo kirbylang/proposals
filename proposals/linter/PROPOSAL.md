@@ -192,6 +192,8 @@ Every path in code starts with a name from a `use` line or one the file declares
 local that hides the name is not a use of it. Removing the line never drops an `impl`,
 because all of `src` is loaded ([Modules: Q-loaded][Q-loaded]).
 
+A `pub use` is never reported, as its names are for other files ([Re-Exports Proposal]).
+
 **A trait needs the type checker.** Its `use` line is also used by a call of one of its
 methods ([Modules: Q-trait-use][Q-trait-use]):
 
@@ -377,6 +379,7 @@ These are both technical and non-technical terms used throughout the proposal.
 <!-- Proposals -->
 
 [Modules Proposal]: ../modules/PROPOSAL.md
+[Re-Exports Proposal]: ../re-exports/PROPOSAL.md
 [Formatter Proposal]: ../formatter/PROPOSAL.md
 [Never Type Proposal]: ../never-type/PROPOSAL.md
 [Style Guide Proposal]: ../style-guide/PROPOSAL.md

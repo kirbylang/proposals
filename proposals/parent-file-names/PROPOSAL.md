@@ -86,7 +86,8 @@ In Rust, a module in its own file can use the private names of the modules above
 #### Part 1: Visibility
 
 `isInside()` in `src/modules.c` goes up from a module only while it is a block. It would go up
-through files as well. `canUse()`, `reachOf()` and the type checker's `moduleIsInside()` all use it.
+through files as well. `isAccessibleFrom()`, which every check of visibility goes
+through, and the type checker's `moduleIsInside()` both use it.
 
 #### Part 2: Errors
 

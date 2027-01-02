@@ -203,7 +203,7 @@ What this proposal takes from them:
   order for one file.
 - **One pass over the `use` lines is enough.** Rust repeats its pass until nothing
   changes. Without `*`, macros that make declarations, and `pub use`, one pass finds
-  everything. `pub use` would need a second look here.
+  everything. The [Re-Exports Proposal] added `pub use`, and with it repeated passes.
 
 ### Rules monomorphization needs
 

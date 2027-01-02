@@ -154,9 +154,12 @@ hand from Part 1 on.
 ### Related Proposals
 
 - [Modules Proposal]: closed. Needed first, and built.
-- [Re-Exports Proposal] and [Project Visibility Proposal]: matter more once other projects
-  can be used. Not needed by this proposal, but a project can't hide a shared helper from
-  the projects that use it until the second one is built.
+- [Project Visibility Proposal]: matters more once other projects can be used. Not needed by
+  this proposal, but a project can't hide a shared helper from the projects that use it until
+  it is built.
+- [Re-Exports Proposal]: closed. Errors show where a type is declared. For a type of another
+  project, Rust shows the shortest public path instead, as the declared one may go through
+  a module that the reader can't use. To be decided here.
 - [Projects Proposal]: the project file, and how the root is found.
 - [Generic Types Proposal]: monomorphization is not needed, because dependencies
   are compiled from source.

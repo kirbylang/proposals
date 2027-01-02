@@ -121,6 +121,7 @@ the text of the changed value is replaced.
 
 - [Code Navigation Proposal] — Closed. This depends on it, for rename.
 - [Projects Proposal] — may change what `kirby.project.toml` holds.
+- [Rename Aliases Proposal] — renames the names that `use` lines give with `as`.
 - [Modules Proposal] — its first stage is built. It removed prefixes, and added the
   `use` lines that a file rename has to change.
 
@@ -193,3 +194,4 @@ These are both technical and non-technical terms used throughout the proposal.
 [Code Navigation Proposal]: ../code-navigation/PROPOSAL.md
 [Projects Proposal]: ../projects/PROPOSAL.md
 [Modules Proposal]: ../modules/PROPOSAL.md
+[Rename Aliases Proposal]: ../rename-aliases/PROPOSAL.md

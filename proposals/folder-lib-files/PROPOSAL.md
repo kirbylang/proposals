@@ -102,7 +102,7 @@ Go to definition on the module opens its `lib.krb`.
 ### Related Proposals
 
 - [Modules Proposal] — Closed. Made `src/lib.krb` the project's own module.
-- [Re-Exports Proposal] — The `lib.krb` of a folder can offer names from the files beside it.
+- [Re-Exports Proposal] — Closed. The `lib.krb` of a folder can offer names, and modules, from the files beside it.
 - [Rename Files and Prefixes Proposal] — Renaming such a folder renames a module.
 
 ### Testing Plan

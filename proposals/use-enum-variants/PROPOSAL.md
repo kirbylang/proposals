@@ -74,8 +74,9 @@ The following is intentionally left out of scope for this proposal:
 
 #### Part 1: Looking up names
 
-`moduleOfUse()` in `src/modules.c` looks for a module at each part of the path. The last one can
-be an enum. An import then holds the enum and the variant.
+`resolveUsePath()` in `src/modules.c`, and `moduleOfUse()` which reports its errors, look for a
+module at each part of the path. The last one can be an enum. A `Binding` then holds the enum and
+the variant.
 
 #### Part 2: Values
 

@@ -60,7 +60,7 @@ This is a high level view of the proposals and how they relate to each other.
 | 3     | [Paths Without Use]                                                       | modules: source modules                                                                                  | Ready       | `shop::math::add(1, 2)` with no `use` line |
 | 3     | [Prelude Wildcard]                                                        | modules: source modules                                                                                  | Ready       | `use shop::prelude::*;`, and no other `*` |
 | 3     | [Project Visibility]                                                      | modules: source modules                                                                                  | Ready       | `pub` inside the project only. Best before projects are shared |
-| 3     | [Re-Exports]                                                              | modules: source modules                                                                                  | Ready       | `pub use shop::money::Money;` |
+| 3     | [Re-Exports]                                                              | modules: source modules                                                                                  | Done        | `pub use shop::money::Money;`. [PR #367] |
 | 3     | [Static Trait Calls]                                                      | modules: source modules                                                                                  | Ready       | Which trait a static method is from. Syntax is [open][Q-static-syntax] |
 | 3     | [Use Enum Variants]                                                       | modules: source modules                                                                                  | Ready       | `use shop::shapes::Shape::Circle;`. Patterns are [open][Q-variant-patterns] |
 | 3     | [Use In Blocks]                                                           | modules: source modules                                                                                  | Ready       | A `use` line in a function or block |
@@ -113,7 +113,7 @@ in any of them.
 **Tooling.** Editor support (IntelliSense) is the primary goal. Linting,
 formatting and debugging come next, all at the same level.
 
-Next are symbol search, file renames and completion extras. Diagnostics, hover, go to
+Next are symbol search, file and alias renames, and completion extras. Diagnostics, hover, go to
 definition, document symbols, find references, rename, completion, parameter hints and
 refactorings are built.
 
@@ -121,6 +121,7 @@ refactorings are built.
 | ---- | -------------------------------- | --------------------------------------------------- | ----- |
 | T3   | [Project Symbol Search]          | Jump to a declaration by name                       |       |
 | T4   | [Rename Files and Prefixes]      | Update `use` lines when a file is renamed           |       |
+| T4   | [Rename Aliases]                 | Rename an `as` name in every file that uses it      |       |
 | T5   | [Completion Extras]              | Order, templates and names not loaded               |       |
 
 Nothing has to be built before any of these, so they can be built in any order.
@@ -161,7 +162,7 @@ Not in a track, and can be built any time their needs are done:
 [Try Operator], [Non-Stopping Functions], [Option Equality],
 [Comparison Type Inference], [Combined Type Arguments], [Never Variant Match],
 [Collection Variant Equality], [Native Enum Arguments], [Generic Supertraits],
-[Trait Parameter Bounds], [Repeated Trait Impls], [Re-Exports], [Use In Blocks], [Use Self],
+[Trait Parameter Bounds], [Repeated Trait Impls], [Use In Blocks], [Use Self],
 [Nested Use Lists], [Use Enum Variants], [Paths Without Use], [Folder Lib Files],
 [Prelude Wildcard], [Project Visibility], [Parent File Names], [Names Through Super],
 [Module Constants], [Static Trait Calls] and [From and Into]'s first two parts. [Macros], with [spans that survive generation][mc-8], is not in a
@@ -180,6 +181,7 @@ The dispatch question for tuples and tuple structs
 | [Code Navigation]                                                                                             | **type-info**                                                | Done        | Document symbols, find references and rename. [PR #335], [PR #336], [PR #337], [PR #338], [PR #340], [PR #341], [PR #342]|
 | [Completion]                                                                                                  | **error-recovery**                                           | Done        | Completion and parameter hints, in `krb lsp`. Calls of the ten natives that had no signature, and function bodies whose signature has a type error, are now type checked. [PR #343], [PR #344], [PR #345] |
 | [Project Symbol Search]                                                                                       | **code-navigation**                                          | Ready       | `workspace/symbol` |
+| [Rename Aliases]                                                                                              | **code-navigation**, **re-exports**                          | Ready       | Renaming an `as` name in every file that uses it |
 | [Rename Files and Prefixes]                                                                                   | **code-navigation**                                          | Ready       | The `use` lines and the paths in `kirby.project.toml`              |
 | [Refactorings]                                                                                                | **completion**: saved scopes                                 | Done        | [PR #346]. Extract a variable, function or method, and fill in struct fields and match arms, in `krb lsp` |
 | [Completion Extras]                                                                                           | **completion**                                               | Ready       | Order and templates from types, and names from files that are not loaded |
@@ -268,7 +270,7 @@ The dispatch question for tuples and tuple structs
 | [Paths Without Use]      | feature  | Not started |
 | [Prelude Wildcard]       | feature  | Not started |
 | [Project Visibility]     | feature  | Not started |
-| [Re-Exports]             | feature  | Not started |
+| [Re-Exports]             | feature  | Done        |
 | [Static Trait Calls]     | feature  | Not started |
 | [Use Enum Variants]      | feature  | Not started |
 | [Use In Blocks]          | feature  | Not started |
@@ -278,6 +280,7 @@ The dispatch question for tuples and tuple structs
 | [Completion Extras]      | tooling  | Ready       |
 | [Project Symbol Search]  | tooling  | Ready       |
 | [Refactorings]           | tooling  | Done        |
+| [Rename Aliases]         | tooling  | Ready       |
 | [Rename Files and Prefixes] | tooling  | Ready       |
 | [Debugger]               | tooling  | Not started |
 | [Embedded Library]       | tooling  | In progress |
@@ -411,6 +414,7 @@ proposal, and generic types doesn't reopen.
 [Completion Extras]: ./proposals/completion-extras/PROPOSAL.md
 [Project Symbol Search]: ./proposals/project-symbol-search/PROPOSAL.md
 [Refactorings]: ./proposals/refactorings/PROPOSAL.md
+[Rename Aliases]: ./proposals/rename-aliases/PROPOSAL.md
 [Rename Files and Prefixes]: ./proposals/rename-files-and-prefixes/PROPOSAL.md
 [Error Recovery]: ./proposals/error-recovery/PROPOSAL.md
 [For-Each]: ./proposals/for-each/PROPOSAL.md
@@ -523,6 +527,7 @@ proposal, and generic types doesn't reopen.
 [PR #348]: https://github.com/kirbylang/kirbylang/pull/348
 [PR #349]: https://github.com/kirbylang/kirbylang/pull/349
 [PR #350]: https://github.com/kirbylang/kirbylang/pull/350
+[PR #367]: https://github.com/kirbylang/kirbylang/pull/367
 [PR #319]: https://github.com/kirbylang/kirbylang/pull/319
 [PR #245]: https://github.com/kirbylang/kirbylang/pull/245
 [PR #261]: https://github.com/kirbylang/kirbylang/pull/261

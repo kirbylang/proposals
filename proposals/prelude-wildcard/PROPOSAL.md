@@ -92,6 +92,10 @@ Accept `*` as the last part of a `use` path in `useDeclaration()` (`src/parser.c
 Look in the modules of the `*` lines after the file's own names and its imports, and before
 `std::prelude` (`lookUp()` in `src/modules.c`). `moduleHasTrait()` needs the same.
 
+If a prelude can have a `pub use` with `*`, `resolveImports()` has to know it too. Two preludes that
+name each other are then not a mistake, and looking up a name has to stop when it comes back to where
+it started. Rust's lookup has a [check for that][rust-cycle], besides its repeated passes (read).
+
 #### Part 3: Errors
 
 `'*' can only be used with a module called 'prelude'.`
@@ -109,7 +113,7 @@ Completion offers the names, and go to definition on `*` opens the prelude.
 ### Related Proposals
 
 - [Modules Proposal] — Closed. Left `*` out, as a new name in a module can break the files that use it.
-- [Re-Exports Proposal] — Without it, a prelude can only offer names that it declares itself.
+- [Re-Exports Proposal] — Closed. A prelude can offer names that other files declare.
 - [Linter Proposal] — Whether a `*` line can be unused.
 
 ### Testing Plan
@@ -165,3 +169,7 @@ The projects go in `tests/fixtures/modules/`, and the tests in `tests/run/module
 [Modules Proposal]: ../modules/PROPOSAL.md
 [Re-Exports Proposal]: ../re-exports/PROPOSAL.md
 [Linter Proposal]: ../linter/PROPOSAL.md
+
+<!-- Sources -->
+
+[rust-cycle]: https://github.com/rust-lang/rust/blob/8fa4b7bfca30a67e44bb3fd5bb0ce33099975313/compiler/rustc_resolve/src/imports.rs#L313-L367

@@ -83,9 +83,10 @@ Read it wherever `pub` can be written.
 
 #### Part 2: Visibility
 
-`Decl.isPublic` in `src/decl.h` is a `bool`, and becomes one of three values. `canUse()` and
-`reachOf()` in `src/modules.c`, and the same flag on fields and methods in `src/types.h`, compare
-the projects of the two modules.
+`Visibility` in `src/decl.h` is public, or restricted to a module. It gets a third kind, for a
+project. `Decl.isPublic` is a `bool`, and becomes a `Visibility`. `isAccessibleFrom()` and
+`isGreaterThan()` in `src/modules.c` compare the projects of the two modules. The same flag on
+fields and methods is in `src/types.h`.
 
 #### Part 3: Errors
 
@@ -105,7 +106,7 @@ Completion leaves the name out in another project.
 
 - [Modules Proposal] — Closed. Left this question open.
 - [Dependencies Proposal] — Gives it a purpose. Best built before projects are shared, as narrowing a name later breaks its users.
-- [Re-Exports Proposal] — Whether such a name can be in a `pub use`.
+- [Re-Exports Proposal] — Closed. A `pub use` can only name what is `pub`, so it can't name this. Whether `pub(project) use` is allowed has to be decided.
 
 ### Testing Plan
 
